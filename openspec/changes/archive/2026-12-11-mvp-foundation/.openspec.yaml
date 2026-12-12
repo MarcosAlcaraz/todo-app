@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Esqueleto del monorepo (api Fastify, web y admin con React + Vite, paquete shared), Docker Compose con PostgreSQL, endpoint de salud, CI e interfaz en español e inglés."
+dependsOn: []

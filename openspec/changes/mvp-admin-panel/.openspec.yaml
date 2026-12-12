@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Panel web de administrador separado: listado y búsqueda de usuarios, restablecer contraseña, desactivar, reactivar y borrar cuentas."
+dependsOn: ["mvp-auth"]

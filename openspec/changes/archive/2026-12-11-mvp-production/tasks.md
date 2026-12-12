@@ -1,0 +1,73 @@
+# Tasks: mvp-production
+
+- [x] 1.1 Aviso de Turnstile desactivado al arrancar la API
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.2
+  - **Acceptance:** AC-70.2.3
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** al arrancar sin `TURNSTILE_SECRET_KEY` la API registra un aviso (warn) de que Turnstile está desactivado; con la clave no lo registra; el registro sin Turnstile sigue funcionando. Prueba Vitest `apps/api/test/turnstile-startup.test.ts`.
+  - **Verification gate:** cmd:pnpm exec vitest run apps/api/test/turnstile-startup.test.ts apps/api/test/auth-register.test.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.2 scripts/setup-env.sh y .env.example
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.2
+  - **Acceptance:** AC-70.2.1
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `bash scripts/setup-env.sh` en un clon limpio crea `.env` con POSTGRES_PASSWORD, SESSION_SECRET, TOKEN_SECRET, DATA_ENCRYPTION_KEY (32 bytes base64), BACKUP_ENCRYPTION_KEY, ADMIN_PASSWORD aleatorios y VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY; una segunda corrida no cambia valores existentes; `.env.example` documenta las variables nuevas (SITE_ADDRESS, ADMIN_ADDRESS, HTTP_PORT). `tests/setup-env.sh` lo comprueba en un directorio temporal.
+  - **Verification gate:** cmd:bash tests/setup-env.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Respaldo cifrado con retención de 14 (backup.sh, restore y servicio backup)
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.1
+  - **Acceptance:** AC-70.1.3
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `scripts/backup.sh` deja `todo-<fecha>.sql.gz.enc` cifrado con BACKUP_ENCRYPTION_KEY; sin la clave (o con otra) no se descifra; `scripts/restore-backup.sh` lo restaura con la clave; tras más de 14 corridas quedan solo 14; `docker/backup/Dockerfile` (usuario no root, programa 03:00) construye. `tests/backup.sh` usa un contenedor `postgres:16` desechable.
+  - **Verification gate:** cmd:bash tests/backup.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Imágenes web, admin, proxy Caddy y cloudflared con guarda, no root
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.2
+  - **Acceptance:** AC-70.2.4
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** existen `apps/web/Dockerfile`, `apps/admin/Dockerfile`, `docker/Caddyfile` y `docker/cloudflared/`; las imágenes api, web y admin construyen y `docker image inspect` da un `Config.User` no vacío ni root; `.dockerignore` sigue excluyendo `.env`. `tests/prod-images.sh` construye e inspecciona.
+  - **Verification gate:** cmd:bash tests/prod-images.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.5 docker-compose.prod.yml: stack completo arriba en local sin Cloudflare
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.1, US 70.2
+  - **Acceptance:** AC-70.1.1, AC-70.1.2, AC-70.2.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1, 1.2, 1.3, 1.4
+  - **Definition of done:** `docker compose -f docker-compose.prod.yml config` es válido con un `.env` generado y lista api, web, admin, db, cloudflared y backup (más proxy); `up -d --build` sin Turnstile ni token deja la app en `http://localhost`, `GET /api/v1/health` por el proxy responde 200, cloudflared no queda corriendo y solo el proxy publica puerto. `tests/prod-compose.sh` genera `.env` con `setup-env.sh` en un directorio temporal, levanta, comprueba y baja con `down -v`.
+  - **Verification gate:** cmd:bash tests/prod-compose.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.6 README: instalación propia y publicación con Cloudflare
+  - **Change:** mvp-production
+  - **Spec:** `openspec/changes/mvp-production/specs/production-deploy.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US 70.1, US 70.2
+  - **Acceptance:** AC-70.1.4, AC-70.2.5
+  - **Owner profile:** backend
+  - **Dependencies:** 1.5
+  - **Definition of done:** README con la sección `Instala tu propia instancia` (clonar, `bash scripts/setup-env.sh`, `docker compose -f docker-compose.prod.yml up -d --build`, activar Cloudflare opcional) y una guía paso a paso de el servidor propio (clonar, crear el túnel, Access, Turnstile, WAF), sin secretos. `tests/readme-deploy.sh` verifica con grep los encabezados y términos.
+  - **Verification gate:** cmd:bash tests/readme-deploy.sh
+  - **mockup_ref:** n/a

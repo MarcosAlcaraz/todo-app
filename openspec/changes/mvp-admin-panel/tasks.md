@@ -1,0 +1,145 @@
+# Tasks — mvp-admin-panel
+
+- [x] 1.1 Contratos compartidos del panel de admin
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1, US-50.2
+  - **Acceptance:** none
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `packages/shared/src` exporta `AdminUser`, `AdminUserPage`, `AdminRole` y las constantes `ADMIN_USERS_DEFAULT_PAGE_SIZE` (20) y `ADMIN_USERS_MAX_PAGE_SIZE` (100), reexportados desde `index.ts`; `pnpm build` compila los tres apps con ellos.
+  - **Verification gate:** cmd:pnpm build
+  - **mockup_ref:** n/a
+
+- [x] 1.2 Cambio de contraseña propio y marca «debe cambiarla»
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** none
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `PublicUser` incluye `mustChangePassword`; `POST /auth/change-password` (actual incorrecta ⇒ 401, nueva fuera de política ⇒ 422, éxito ⇒ 204, limpia `must_change_password` y `temp_password_expires_at`, borra las demás sesiones y conserva la actual); `authenticate` responde 403 `password_change_required` salvo en `GET /me`, `GET /auth/session`, `POST /auth/logout` y `POST /auth/change-password`; login con contraseña temporal vencida ⇒ 401. Pruebas en `apps/api/test/auth-password.test.ts` (máx. 4).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Sesión del panel de admin (login, logout, sesión, guardia)
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1
+  - **Acceptance:** AC-50.1.3
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2
+  - **Definition of done:** `POST /auth/admin/login|logout` y `GET /auth/admin/session` con cookie `todo_admin_session` y sesión `kind='admin'` de 8 h; `user` con credenciales válidas ⇒ 403 `forbidden` sin sesión ni cookie; admin con `must_change_password` ⇒ 403; la guardia de `/admin/*` acepta la cookie admin (o la sesión web/Bearer existente) y exige rol admin; el hook de Origin cubre también la cookie admin; `GET /admin/ping` sigue pasando con la sesión web (`admin.test.ts` intacto). Pruebas en `apps/api/test/admin-auth.test.ts` (máx. 4).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Listado paginado y búsqueda de usuarios
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1
+  - **Acceptance:** AC-50.1.1, AC-50.1.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1, 1.3
+  - **Definition of done:** `GET /admin/users` en `apps/api/src/modules/admin/` (routes, service, repository) con `page`, `pageSize` (1–100, si no 422) y `q` (subcadena sin distinguir mayúsculas, con `%`, `_` y `\` escapados); devuelve `AdminUserPage` solo con usuario, rol, estado, `createdAt` y `lastAccessAt` (nunca hash ni contenido). Pruebas en `apps/api/test/admin-users.test.ts` (máx. 3: paginación con total, búsqueda `q`, `user` ⇒ 403).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.5 Restablecer contraseña de un usuario
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** AC-50.2.1
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2, 1.4
+  - **Definition of done:** `POST /admin/users/:id/reset-password` según design.md (16 caracteres que cumplen la política, hash argon2id, `must_change_password`, vence a 72 h, borra todas las sesiones y refresh tokens del usuario, `Cache-Control: no-store`, 404, 409 sobre uno mismo; la temporal no se loguea). Pruebas en `apps/api/test/admin-reset.test.ts` (máx. 3: sesión previa ⇒ `/me` 401, login con la temporal ⇒ `mustChangePassword` y 403 en otras rutas hasta cambiarla, 409 sobre uno mismo).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.6 Desactivar y reactivar usuarios
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** AC-50.2.2, AC-50.2.3, AC-50.2.5
+  - **Owner profile:** backend
+  - **Dependencies:** 1.4
+  - **Definition of done:** `POST /admin/users/:id/disable` y `/enable`: desactivar pone `status='disabled'` y borra sus sesiones; login ⇒ 403 `account_disabled`, el token móvil y la cookie previos ⇒ 401; reactivar permite login 200; 404 si no existe; desactivarse a sí mismo ⇒ 409 `cannot_target_self`. Pruebas en `apps/api/test/admin-status.test.ts` (máx. 4).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.7 Borrar usuarios y gestionar el rol admin
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** AC-50.2.4, AC-50.2.5
+  - **Owner profile:** backend
+  - **Dependencies:** 1.6
+  - **Definition of done:** `DELETE /admin/users/:id` con `{confirmUsername}` (204; confirmación distinta ⇒ 422 sin borrar; 409 sobre uno mismo; 404) borra en una transacción el usuario y su fila de `login_throttle`, y una consulta directa confirma que `users`, `sessions` y `refresh_tokens` ya no tienen sus filas; `POST /admin/users/:id/role` (A-019: 409 sobre uno mismo y `last_admin`). Pruebas en `apps/api/test/admin-delete.test.ts` (máx. 6).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 2.1 Pantalla de cambio de contraseña en la web
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** AC-50.2.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.2
+  - **Definition of done:** ruta protegida `/change-password` en `apps/web/src/features/auth/` (contraseña actual y nueva, errores 401 y 422 con mensaje, textos solo en `i18n/es.json` y `en.json` con las mismas claves); `ApiUser` incluye `mustChangePassword`; `RequireAuth` redirige a `/change-password` mientras sea `true` y tras cambiarla entra a `/` con `data-testid="task-list-home"`. Pruebas de componente en `apps/web/src/features/auth/change-password.test.tsx` (máx. 2).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 2.2 Estructura del panel: login, acceso denegado y cliente de API
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1
+  - **Acceptance:** AC-50.1.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.1, 1.3
+  - **Definition of done:** `apps/admin` con `react-router` y `@tanstack/react-query` (versiones exactas iguales a las de `apps/web`), `src/api/` (cliente de `/api/v1`), rutas `/login` (con `h1` «Panel de administración» y selector de idioma), `/denied` (`data-testid="access-denied"`, se muestra cuando el login responde 403 `forbidden`) y `/` protegida que redirige a `/login` sin sesión (`GET /auth/admin/session`); cerrar sesión; textos solo vía i18n con claves idénticas en es y en. Pruebas en `apps/admin/src/features/auth/*.test.tsx` (máx. 3) y `App.test.tsx` actualizado.
+  - **Verification gate:** cmd:pnpm test --project admin
+  - **mockup_ref:** n/a
+
+- [x] 2.3 Lista de usuarios con búsqueda y paginación en el panel
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1
+  - **Acceptance:** AC-50.1.1, AC-50.1.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4, 2.2
+  - **Definition of done:** ruta `/` con tabla accesible (`<table>` con usuario, rol, estado, fecha de alta, último acceso; «nunca» si no hay acceso), `<form role="search">` con `getByLabel('Buscar')` que reinicia a la página 1, paginación anterior/siguiente con total, estados de carga, vacío y error, fechas con `Intl` según el idioma activo. Pruebas en `apps/admin/src/features/users/users-list.test.tsx` (máx. 3).
+  - **Verification gate:** cmd:pnpm test --project admin
+  - **mockup_ref:** n/a
+
+- [x] 2.4 Acciones sobre usuarios en el panel
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.2
+  - **Acceptance:** AC-50.2.1, AC-50.2.4, AC-50.2.5
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.5, 1.6, 1.7, 2.3
+  - **Definition of done:** botones por fila (restablecer contraseña, desactivar/reactivar, borrar, hacer/quitar admin; los de la propia cuenta deshabilitados y el 409 se muestra como mensaje). Restablecer abre un `role="dialog"` con la contraseña temporal, botón copiar y aviso de que no se vuelve a mostrar; al cerrarlo desaparece del DOM y del caché de TanStack Query. Borrar exige escribir el nombre del usuario. Pruebas en `apps/admin/src/features/users/user-actions.test.tsx` (máx. 3).
+  - **Verification gate:** cmd:pnpm test --project admin
+  - **mockup_ref:** n/a
+
+- [x] 2.5 E2E del panel de admin
+  - **Change:** mvp-admin-panel
+  - **Spec:** `openspec/changes/mvp-admin-panel/specs/admin-panel.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-50.1, US-50.2
+  - **Acceptance:** AC-50.1.1, AC-50.1.2, AC-50.1.3, AC-50.2.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 2.1, 2.4
+  - **Definition of done:** `playwright.config.ts` arranca la API con `ADMIN_USERNAME`/`ADMIN_PASSWORD` de prueba (que cumplen la política) y `PUBLIC_ORIGINS` con 5173 y 5174 en `127.0.0.1` y `localhost`; `e2e/admin/users.spec.ts` (proyecto `admin-desktop`, máx. 4 pruebas): admin ve la lista paginada con las cinco columnas, la búsqueda filtra, un `user` ve `access-denied`, y el restablecer muestra la temporal una sola vez, `GET /me` del usuario da 401 y al entrar en la web con la temporal pide cambiarla. Los usuarios se crean por API con el token de prueba de Turnstile; `e2e/admin/home.spec.ts` sigue pasando.
+  - **Verification gate:** playwright:e2e/admin/users.spec.ts
+  - **mockup_ref:** n/a

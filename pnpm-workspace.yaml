@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# React Native 0.88.2 (Expo SDK 58) expects its own metro-config release.
+overrides:
+  '@react-native/metro-config': 0.88.2
+
+allowBuilds:
+  argon2: true
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - i18next@27.2.12

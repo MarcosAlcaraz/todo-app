@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Listas de tareas y CRUD de tareas, con el grupo plegable de completadas con texto tachado, y cifrado en reposo de los datos de usuario."
+dependsOn: ["mvp-auth"]

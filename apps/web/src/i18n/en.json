@@ -1,0 +1,151 @@
+{
+  "app": {
+    "title": "My tasks",
+    "welcome": "Welcome. Organize your day with lists and tasks."
+  },
+  "language": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
+  "welcome": {
+    "title": "Welcome",
+    "body": "This app is a project by Fernando Alcaraz: a to-do list in the style of Microsoft To Do. Its code is public.",
+    "repoLink": "View the repository on GitHub",
+    "continue": "Continue",
+    "error": "Something went wrong. Please try again."
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "passwordHint": "10 to 128 characters, and not a common password.",
+    "loading": "Loading…",
+    "register": {
+      "title": "Create account",
+      "submit": "Sign up",
+      "switch": "Already have an account? Sign in"
+    },
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "switch": "No account yet? Sign up"
+    },
+    "home": {
+      "label": "Task list",
+      "greeting": "Hello, {{username}}."
+    },
+    "changePassword": {
+      "title": "Change password",
+      "required": "You must change your temporary password before continuing.",
+      "current": "Current password",
+      "new": "New password",
+      "submit": "Change password",
+      "errors": {
+        "wrongCurrent": "The current password is not correct.",
+        "invalidNew": "The new password does not meet the policy: 10 to 128 characters and not a common one.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "errors": {
+      "turnstile": "We could not verify you are human. Please try again.",
+      "invalidCredentials": "Wrong username or password.",
+      "disabled": "This account is disabled.",
+      "usernameTaken": "That username is already taken.",
+      "invalidInput": "Check your details: the username must be 3 to 32 characters (lowercase letters, digits, dot or underscore) and the password must meet the policy.",
+      "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "lists": {
+    "sidebar": "Lists",
+    "new": "New list",
+    "newName": "Name of the new list",
+    "create": "Create",
+    "cancel": "Cancel",
+    "rename": "Rename",
+    "renameLabel": "New list name",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteTitle": "Delete the list?",
+    "deleteBody": "The list “{{name}}” and all its tasks will be deleted. This cannot be undone.",
+    "deleteConfirm": "Delete list",
+    "empty": "You have no lists yet.",
+    "loadError": "We could not load your lists.",
+    "actionError": "We could not complete the action. Please try again.",
+    "quota": "You reached the maximum number of lists."
+  },
+  "offline": {
+    "banner": "You are offline. You need internet to view and change your tasks."
+  },
+  "reminders": {
+    "section": "Reminder",
+    "when": "Reminder date and time",
+    "save": "Save reminder",
+    "remove": "Remove reminder",
+    "rowLabel": "Reminder: {{date}}",
+    "saveError": "We could not save the reminder. Please try again.",
+    "pushDenied": "We saved the reminder, but you will not get notifications: permission is blocked or your browser does not support them.",
+    "pushError": "We saved the reminder, but we could not enable notifications on this device."
+  },
+  "tasks": {
+    "addLabel": "Add a task",
+    "empty": "No pending tasks.",
+    "loadError": "We could not load the tasks.",
+    "searchLabel": "Search in the list",
+    "searchIncludeCompleted": "Include completed",
+    "searchResults": "Search results",
+    "searchEmpty": "No results.",
+    "moveTo": "Move to",
+    "actionError": "We could not complete the action. Please try again.",
+    "complete": "Complete “{{title}}”",
+    "edit": "Edit “{{title}}”",
+    "delete": "Delete task",
+    "detailTitle": "Task details",
+    "title": "Title",
+    "notes": "Notes",
+    "save": "Save",
+    "close": "Close",
+    "completed": "Completed ({{count}})",
+    "pending": "Pending tasks",
+    "reorder": "Reorder “{{title}}”",
+    "dragInstructions": "To reorder, press Space, use the up and down arrows and press Space again to drop. Escape cancels.",
+    "dragStart": "Picked up “{{title}}”.",
+    "dragOver": "“{{title}}” is over “{{over}}”.",
+    "dragEnd": "Dropped “{{title}}”.",
+    "dragCancel": "Reordering “{{title}}” was cancelled.",
+    "groupBy": "Group by",
+    "groupFree": "Free order",
+    "groupTag": "Tag",
+    "groupStar": "Star",
+    "groupNoTag": "No tag",
+    "groupImportant": "Important",
+    "groupOthers": "Others",
+    "completedGroup": "Completed tasks",
+    "subtasks": "Subtasks",
+    "subtaskAdd": "Add a subtask",
+    "subtaskComplete": "Complete subtask “{{title}}”",
+    "subtaskDelete": "Delete subtask “{{title}}”",
+    "subtaskCount": "Completed subtasks: {{done}} of {{total}}",
+    "subtaskLoadError": "We could not load the subtasks.",
+    "star": "Mark “{{title}}” as important",
+    "unstar": "Remove importance from “{{title}}”",
+    "tags": "Tags",
+    "tagsAssigned": "Task tags",
+    "tagNew": "New tag",
+    "tagName": "Tag name",
+    "tagColor": "Tag color",
+    "tagColorOption": "Color {{color}}",
+    "tagCreate": "Create tag",
+    "tagDelete": "Delete tag “{{name}}”",
+    "tagAssign": "Tag “{{name}}”",
+    "tagsLoadError": "We could not load the tags.",
+    "tagColor0": "red",
+    "tagColor1": "orange",
+    "tagColor2": "yellow",
+    "tagColor3": "green",
+    "tagColor4": "teal",
+    "tagColor5": "blue",
+    "tagColor6": "purple",
+    "tagColor7": "brown"
+  }
+}

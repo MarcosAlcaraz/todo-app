@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "Mis tareas",
+    "loading": "Cargando…",
+    "offline": "No hay conexión con el servidor.",
+    "retry": "Reintentar"
+  },
+  "server": {
+    "description": "Escribe la dirección del servidor de Mis tareas que quieres usar. La app comprobará que responde antes de pedirte tu usuario.",
+    "url": "Dirección del servidor",
+    "placeholder": "tareas.ejemplo.com",
+    "submit": "Continuar",
+    "insecure": "Conexión sin cifrar (http): tu contraseña viajará en claro. Úsala solo en tu red local.",
+    "errors": {
+      "empty": "Escribe la dirección del servidor.",
+      "invalidUrl": "Esa dirección no es válida. Ejemplo: https://tareas.ejemplo.com",
+      "unreachable": "No se pudo conectar con ese servidor. Revisa la dirección y tu conexión.",
+      "notTodo": "Ese servidor responde, pero no es un servidor de Mis tareas."
+    }
+  },
+  "auth": {
+    "username": "Usuario",
+    "password": "Contraseña",
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Entrar",
+      "noAccount": "¿No tienes cuenta? Créala desde la web."
+    },
+    "logout": "Cerrar sesión",
+    "changePassword": {
+      "title": "Cambiar contraseña",
+      "required": "Debes cambiar tu contraseña temporal antes de continuar.",
+      "current": "Contraseña actual",
+      "new": "Contraseña nueva",
+      "hint": "Entre 10 y 128 caracteres, que no sea una contraseña común.",
+      "submit": "Cambiar contraseña"
+    },
+    "errors": {
+      "invalidCredentials": "Usuario o contraseña incorrectos.",
+      "wrongCurrent": "La contraseña actual no es correcta.",
+      "invalidNew": "La contraseña nueva no cumple la política: entre 10 y 128 caracteres y que no sea común.",
+      "disabled": "Esta cuenta está deshabilitada.",
+      "tooManyAttempts": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
+      "invalidInput": "Revisa el usuario y la contraseña.",
+      "network": "No se pudo conectar con el servidor. Revisa tu conexión.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "server": "Servidor: {{host}}",
+    "changeServer": "Cambiar servidor"
+  },
+  "home": {
+    "greeting": "Hola, {{username}}.",
+    "comingSoon": "Tus listas y tareas llegan en la próxima versión de la app."
+  }
+}

@@ -1,0 +1,26 @@
+# Prettier only checks project code and config, not docs or harness-owned paths.
+node_modules
+dist
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+apps/api/drizzle
+*.md
+.auto
+.auto-work
+.agents
+.claude
+.codex
+.forge
+.opencode
+agent_docs
+templates
+schemas
+scripts
+docs
+openspec
+opencode.json
+apps/mobile/.expo
+apps/mobile/android
+apps/mobile/ios

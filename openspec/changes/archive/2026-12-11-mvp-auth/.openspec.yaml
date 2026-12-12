@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Registro abierto con usuario y contraseña, inicio y cierre de sesión (cookie web y tokens móviles), roles y administrador inicial."
+dependsOn: ["mvp-foundation"]

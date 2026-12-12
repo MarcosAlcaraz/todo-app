@@ -1,0 +1,51 @@
+# Development stack: PostgreSQL + API. Values below are development defaults, not secrets;
+# override them with a local .env (never committed).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-todo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todo_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-todo}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      PORT: '3000'
+      HOST: 0.0.0.0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-todo}:${POSTGRES_PASSWORD:-todo_dev_password}@db:5432/${POSTGRES_DB:-todo}
+      # Development placeholders (not secrets); production values come from .env.
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me}
+      TOKEN_SECRET: ${TOKEN_SECRET:-dev-only-token-secret-change-me}
+      # Dev-only AES-256 key: base64 of the 32 ASCII bytes "dev-only-data-key-not-a-secret!!".
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-ZGV2LW9ubHktZGF0YS1rZXktbm90LWEtc2VjcmV0ISE=} # gitleaks:allow
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      PUBLIC_ORIGINS: ${PUBLIC_ORIGINS:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3000:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/v1/health']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

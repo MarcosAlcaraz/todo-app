@@ -1,0 +1,85 @@
+# Tasks — mvp-auth
+
+- [x] 1.1 Esquema y migración de usuarios, sesiones, refresh tokens y throttle
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.1, US-20.2, US-20.3
+  - **Acceptance:** none
+  - **Owner profile:** database
+  - **Dependencies:** none
+  - **Definition of done:** tablas `users`, `sessions`, `refresh_tokens`, `login_throttle` en `apps/api/src/db/schema.ts` según design.md, migración SQL generada con `pnpm db:generate` en `apps/api/drizzle/`; prueba en `apps/api/test/schema.test.ts` que aplica la migración y verifica unicidad de `username` y borrado en cascada de sesiones.
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.2 Config, hash argon2id, política de contraseña, HMAC de tokens y verificación Turnstile
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.1
+  - **Acceptance:** AC-20.1.5
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** `src/config.ts` (valida variables al arrancar), `src/modules/auth/password.ts` (argon2id, política 10–128 y lista de 10 000 comunes), `tokens.ts` (32 bytes aleatorios + HMAC-SHA256), `turnstile.ts` (siteverify inyectable); pruebas unitarias en `apps/api/test/auth-lib.test.ts` incluyendo que el hash empieza con `$argon2id$` y no contiene la contraseña.
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Registro, login, logout y `GET /me` con cookie de sesión, Origin y throttle
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.1, US-20.2
+  - **Acceptance:** AC-20.1.2, AC-20.1.3, AC-20.1.4, AC-20.1.5, AC-20.2.1, AC-20.2.4, AC-20.2.5, AC-20.2.6
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1, 1.2
+  - **Definition of done:** plugin `apps/api/src/modules/auth/` (routes, service, repository) registrado en `buildApp()`; `authenticate` y `requireRole`; register 201/409/422/400, login 200 con cookie `HttpOnly; Secure; SameSite=Lax`, 401 genérico, 429 tras 5 fallos, logout + `/me` 401; pruebas de integración en `apps/api/test/auth-session.test.ts` (6 como máximo por task; el resto en `auth-register.test.ts`) y consulta directa a la base que confirma hash `$argon2id$`.
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Tokens de acceso y refresh para clientes móviles
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.2
+  - **Acceptance:** AC-20.2.2, AC-20.2.3
+  - **Owner profile:** backend
+  - **Dependencies:** 1.3
+  - **Definition of done:** `POST /auth/token` y `POST /auth/refresh` con rotación por familia y revocación al reutilizar; `authenticate` acepta `Authorization: Bearer`; pruebas en `apps/api/test/auth-token.test.ts` (token autoriza `/me`; refresh rota; refresh usado ⇒ 401).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.5 Administrador inicial y guardia de rutas `/api/v1/admin/*`
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.3
+  - **Acceptance:** AC-20.3.1, AC-20.3.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.3
+  - **Definition of done:** `seedAdmin()` idempotente invocado en `server.ts` tras las migraciones (crea `admin` con `ADMIN_USERNAME`/`ADMIN_PASSWORD` si no hay admin; el admin puede hacer login); plugin `admin` con `requireRole('admin')` y `GET /admin/ping`; pruebas en `apps/api/test/admin.test.ts` (seed con base vacía, `user` ⇒ 403, sin sesión ⇒ 401, admin ⇒ 200).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.6 Pantallas de registro e inicio de sesión en la web
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.1
+  - **Acceptance:** AC-20.1.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3
+  - **Definition of done:** rutas `/register` y `/login` en `apps/web/src` (react-router, cliente `src/api/`, textos solo en `i18n/es.json` y `en.json` con las mismas claves, widget Turnstile con `VITE_TURNSTILE_SITE_KEY`); ruta protegida `/` con `data-testid="task-list-home"`; pruebas de componente en `apps/web/src/features/auth/*.test.tsx` (envío válido navega a `/`; error 409 y 422 muestran mensaje).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.7 E2E del registro en la web
+  - **Change:** mvp-auth
+  - **Spec:** `openspec/changes/mvp-auth/specs/auth.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-20.1
+  - **Acceptance:** AC-20.1.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.6, 1.4
+  - **Definition of done:** `e2e/web/auth.spec.ts`: usuario nuevo con contraseña válida y claves de prueba de Turnstile (D-007) se registra, ve `task-list-home` y `GET /api/v1/me` devuelve rol `user`; la API del e2e arranca con `TURNSTILE_SECRET_KEY` de prueba.
+  - **Verification gate:** playwright:e2e/web/auth.spec.ts
+  - **mockup_ref:** n/a

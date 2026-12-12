@@ -1,0 +1,151 @@
+{
+  "app": {
+    "title": "Mis tareas",
+    "welcome": "Bienvenido. Organiza tu día con listas y tareas."
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  },
+  "welcome": {
+    "title": "Te damos la bienvenida",
+    "body": "Esta app es un proyecto de Fernando Alcaraz: una lista de tareas al estilo Microsoft To Do. Su código es público.",
+    "repoLink": "Ver el repositorio en GitHub",
+    "continue": "Continuar",
+    "error": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "auth": {
+    "username": "Usuario",
+    "password": "Contraseña",
+    "passwordHint": "Entre 10 y 128 caracteres, que no sea una contraseña común.",
+    "loading": "Cargando…",
+    "register": {
+      "title": "Crear cuenta",
+      "submit": "Registrarme",
+      "switch": "¿Ya tienes cuenta? Inicia sesión"
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Entrar",
+      "switch": "¿No tienes cuenta? Regístrate"
+    },
+    "home": {
+      "label": "Lista de tareas",
+      "greeting": "Hola, {{username}}."
+    },
+    "changePassword": {
+      "title": "Cambiar contraseña",
+      "required": "Debes cambiar tu contraseña temporal antes de continuar.",
+      "current": "Contraseña actual",
+      "new": "Contraseña nueva",
+      "submit": "Cambiar contraseña",
+      "errors": {
+        "wrongCurrent": "La contraseña actual no es correcta.",
+        "invalidNew": "La contraseña nueva no cumple la política: entre 10 y 128 caracteres y que no sea común.",
+        "generic": "Algo salió mal. Inténtalo de nuevo."
+      }
+    },
+    "errors": {
+      "turnstile": "No pudimos verificar que eres una persona. Inténtalo de nuevo.",
+      "invalidCredentials": "Usuario o contraseña incorrectos.",
+      "disabled": "Esta cuenta está deshabilitada.",
+      "usernameTaken": "Ese nombre de usuario ya está en uso.",
+      "invalidInput": "Revisa los datos: el usuario debe tener de 3 a 32 caracteres (letras minúsculas, números, punto o guion bajo) y la contraseña cumplir la política.",
+      "tooManyAttempts": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "lists": {
+    "sidebar": "Listas",
+    "new": "Nueva lista",
+    "newName": "Nombre de la nueva lista",
+    "create": "Crear",
+    "cancel": "Cancelar",
+    "rename": "Renombrar",
+    "renameLabel": "Nuevo nombre de la lista",
+    "save": "Guardar",
+    "delete": "Borrar",
+    "deleteTitle": "¿Borrar la lista?",
+    "deleteBody": "Se borrará la lista «{{name}}» y todas sus tareas. Esta acción no se puede deshacer.",
+    "deleteConfirm": "Borrar lista",
+    "empty": "No tienes listas todavía.",
+    "loadError": "No pudimos cargar tus listas.",
+    "actionError": "No pudimos completar la acción. Inténtalo de nuevo.",
+    "quota": "Alcanzaste el máximo de listas."
+  },
+  "offline": {
+    "banner": "Sin conexión. Necesitas internet para ver y cambiar tus tareas."
+  },
+  "reminders": {
+    "section": "Recordatorio",
+    "when": "Fecha y hora del recordatorio",
+    "save": "Guardar recordatorio",
+    "remove": "Quitar recordatorio",
+    "rowLabel": "Recordatorio: {{date}}",
+    "saveError": "No pudimos guardar el recordatorio. Inténtalo de nuevo.",
+    "pushDenied": "Guardamos el recordatorio, pero no recibirás notificaciones: el permiso está bloqueado o tu navegador no las admite.",
+    "pushError": "Guardamos el recordatorio, pero no pudimos activar las notificaciones en este dispositivo."
+  },
+  "tasks": {
+    "addLabel": "Agregar una tarea",
+    "empty": "No hay tareas pendientes.",
+    "loadError": "No pudimos cargar las tareas.",
+    "searchLabel": "Buscar en la lista",
+    "searchIncludeCompleted": "Incluir completadas",
+    "searchResults": "Resultados de búsqueda",
+    "searchEmpty": "Sin resultados.",
+    "moveTo": "Mover a",
+    "actionError": "No pudimos completar la acción. Inténtalo de nuevo.",
+    "complete": "Completar «{{title}}»",
+    "edit": "Editar «{{title}}»",
+    "delete": "Borrar tarea",
+    "detailTitle": "Detalle de la tarea",
+    "title": "Título",
+    "notes": "Notas",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "completed": "Completadas ({{count}})",
+    "pending": "Tareas pendientes",
+    "reorder": "Reordenar «{{title}}»",
+    "dragInstructions": "Para reordenar, pulsa Espacio, usa las flechas arriba y abajo y vuelve a pulsar Espacio para soltar. Escape cancela.",
+    "dragStart": "Tomaste «{{title}}».",
+    "dragOver": "«{{title}}» está sobre «{{over}}».",
+    "dragEnd": "Soltaste «{{title}}».",
+    "dragCancel": "Reordenar «{{title}}» se canceló.",
+    "groupBy": "Agrupar por",
+    "groupFree": "Orden libre",
+    "groupTag": "Etiqueta",
+    "groupStar": "Estrella",
+    "groupNoTag": "Sin etiqueta",
+    "groupImportant": "Importantes",
+    "groupOthers": "Otras",
+    "completedGroup": "Tareas completadas",
+    "subtasks": "Subtareas",
+    "subtaskAdd": "Agregar una subtarea",
+    "subtaskComplete": "Completar subtarea «{{title}}»",
+    "subtaskDelete": "Borrar subtarea «{{title}}»",
+    "subtaskCount": "Subtareas completadas: {{done}} de {{total}}",
+    "subtaskLoadError": "No pudimos cargar las subtareas.",
+    "star": "Marcar como importante «{{title}}»",
+    "unstar": "Quitar importancia de «{{title}}»",
+    "tags": "Etiquetas",
+    "tagsAssigned": "Etiquetas de la tarea",
+    "tagNew": "Nueva etiqueta",
+    "tagName": "Nombre de la etiqueta",
+    "tagColor": "Color de la etiqueta",
+    "tagColorOption": "Color {{color}}",
+    "tagCreate": "Crear etiqueta",
+    "tagDelete": "Borrar etiqueta «{{name}}»",
+    "tagAssign": "Etiqueta «{{name}}»",
+    "tagsLoadError": "No pudimos cargar las etiquetas.",
+    "tagColor0": "rojo",
+    "tagColor1": "naranja",
+    "tagColor2": "amarillo",
+    "tagColor3": "verde",
+    "tagColor4": "turquesa",
+    "tagColor5": "azul",
+    "tagColor6": "morado",
+    "tagColor7": "café"
+  }
+}

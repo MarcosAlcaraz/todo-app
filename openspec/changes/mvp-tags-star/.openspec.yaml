@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Etiquetas con colores (varias por tarea) y marca de estrella (importante)."
+dependsOn: ["mvp-lists-tasks"]

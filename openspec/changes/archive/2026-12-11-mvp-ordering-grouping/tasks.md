@@ -1,0 +1,73 @@
+# Tasks — mvp-ordering-grouping
+
+- [x] 1.1 `positionBetween` y `POST /tasks/:id/move` (solo cambia la tarea movida)
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/task-ordering.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.3
+  - **Acceptance:** AC-40.3.2
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `positionBetween(prev, next)` en `apps/api/src/lib/position.ts` según design.md (claves entre `prev` y `next` en orden `COLLATE "C"`, nunca terminan en `0`, `prev >= next` lanza); ruta `POST /tasks/:id/move` con `{ beforeId: uuid | null }` en `apps/api/src/modules/tasks/` (routes, service, repository) que calcula la posición con la predecesora de `beforeId` en toda la lista y hace un único `UPDATE` de la fila movida; 422 si `beforeId` no es uuid o es la propia tarea, 404 si la tarea o `beforeId` son ajenos, inexistentes o de otra lista, 401 sin sesión; responde `{ task }`; `UpdateTaskRequest` no cambia y `PATCH` sigue sin aceptar `position`; `MoveTaskRequest` en `packages/shared/src` y la ruta en `apps/api/openapi.yaml`; pruebas en `apps/api/test/position.test.ts` (200 inserciones repetidas entre dos claves vecinas siguen ordenadas y sin duplicados; antes del primero; `null` equivale a `positionAfter`) y en `apps/api/test/task-move.test.ts` (con A, B, C mover C antes de A devuelve el orden C, A, B en `GET /lists/:id/tasks`; leyendo `tasks` con SQL directo antes y después, solo cambian `position` y `updated_at` de C y las filas de A y B quedan idénticas; `beforeId: null` manda al final; mover una tarea completada y mover con otra tarea completada de por medio conserva el orden esperado; `beforeId` de otra lista ⇒ 404 sin cambios; otro usuario ⇒ 404; 401 sin sesión).
+  - **Verification gate:** cmd:bash tests/api-with-db.sh position task-move
+  - **mockup_ref:** n/a
+
+- [x] 1.2 `viewMode` en la API de listas
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/list-grouping.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.4
+  - **Acceptance:** AC-40.4.4
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `ListViewMode` (`'free' | 'tag' | 'star'`) y `ListDto.viewMode` en `packages/shared/src`, más `UpdateListRequest` (`name?`, `viewMode?`); `toDto` de `modules/lists/service.ts` devuelve `viewMode`; `PATCH /lists/:id` acepta `name` y/o `viewMode` (ninguno ⇒ 422, `viewMode` fuera del enum ⇒ 422, `name` conserva sus reglas), con un `UPDATE` en el repositorio que solo toca las columnas recibidas y sin tocar `tasks`; `openapi.yaml` actualizado; las pruebas existentes de `lists.test.ts` siguen en verde y `apps/api/test/list-view-mode.test.ts` verifica que una lista nueva trae `free`, que tras `PATCH { viewMode: 'tag' }` un `GET /lists` (sesión nueva del mismo usuario, simulando otro dispositivo) devuelve `tag`, que cambiar el modo deja intactas las `position` de las tareas leídas con SQL directo, que renombrar no cambia el modo, `viewMode: 'x'` ⇒ 422, lista ajena ⇒ 404 y 401 sin sesión.
+  - **Verification gate:** cmd:bash tests/api-with-db.sh list-view-mode lists
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Web: arrastrar para reordenar (ratón, táctil y teclado)
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/task-ordering.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.3
+  - **Acceptance:** AC-40.3.1, AC-40.3.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.1, 1.2
+  - **Definition of done:** `@dnd-kit/core`, `@dnd-kit/sortable` y `@dnd-kit/utilities` agregados a `apps/web/package.json` con versión exacta y `pnpm-lock.yaml` actualizado (`pnpm install --frozen-lockfile` sigue pasando); `api.tasks.move(id, beforeId)` y `api.lists.setViewMode(id, viewMode)` en `apps/web/src/api/client.ts`; `fakeApi` soporta `POST /tasks/:id/move`, `PATCH /lists/:id` con `viewMode` y `viewMode: 'free'` en sus listas semilla; en `features/tasks/TasksPanel.tsx` las tareas pendientes en orden libre son sortables con `PointerSensor` (distancia 8 px), `TouchSensor` (retraso 250 ms, tolerancia 5 px) y `KeyboardSensor` sobre un botón de asa con `aria-label` «Reordenar «X»»; al soltar se actualiza el orden de forma optimista, se llama `api.tasks.move` con la tarea siguiente (`null` al final) y se reemplaza con la tarea devuelta; si falla se revierte y se muestra el aviso `tasks.actionError`; las completadas no se arrastran; el clic en el título, la estrella y la casilla siguen funcionando; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/tasks/ordering.test.tsx` (mover C antes de A con el teclado en el asa deja C, A, B y llama `move` con el id de A; un fallo de `move` revierte el orden y muestra el aviso; las completadas no tienen asa).
+  - **Verification gate:** cmd:pnpm test --project web ordering
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Web: agrupar por etiqueta o estrella y conservar el modo
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/list-grouping.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.4
+  - **Acceptance:** AC-40.4.1, AC-40.4.2, AC-40.4.3, AC-40.4.4
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3
+  - **Definition of done:** selector «Agrupar por» (Orden libre / Etiqueta / Estrella) en `TasksPanel`; `ListsPage` pasa `viewMode` a `TasksPanel` y recibe `onViewModeChange` para actualizar su estado de listas tras `api.lists.setViewMode` (un fallo muestra `tasks.actionError` y deja el modo anterior); la vista agrupada se deriva de la lista ordenada por `position` sin escribirla: por etiqueta un grupo por etiqueta usada (orden por nombre), una tarea con dos etiquetas aparece en ambos grupos y las sin etiqueta van al final en «Sin etiqueta»; por estrella «Importantes» y luego «Otras» (los grupos vacíos se omiten); cada grupo es una sección con encabezado `h3` y su `ul`; en modos agrupados no hay asa de arrastre; las completadas siguen en su grupo «Completadas»; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/tasks/grouping.test.tsx` (una tarea con dos etiquetas sale en ambos grupos y la sin etiqueta en «Sin etiqueta»; estrella muestra «Importantes» antes de «Otras»; con orden C, A, B, agrupar por etiqueta y volver a orden libre muestra C, A, B y no se llamó `move`; una lista con `viewMode: 'star'` abre ya agrupada por estrella).
+  - **Verification gate:** cmd:pnpm test --project web grouping
+  - **mockup_ref:** n/a
+
+- [x] 1.5 E2E: orden libre con arrastrar en escritorio y táctil
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/task-ordering.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.3
+  - **Acceptance:** AC-40.3.1, AC-40.3.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3
+  - **Definition of done:** `e2e/web/ordering.spec.ts` (patrón de `star.spec.ts`: `registerNewUser`, `skipOnWebkit`, locale `es-MX`, crea A, B y C): AC-40.3.1 arrastra con el ratón C sobre A (en el proyecto de escritorio) y espera el orden C, A, B también tras `page.reload()`; AC-40.3.3 en el proyecto `web-mobile-chromium` hace la pulsación larga con eventos táctiles de CDP (`Input.dispatchTouchEvent`: touchStart, pausa mayor a 300 ms, touchMove, touchEnd) y espera C, A, B tras recargar; el test táctil se omite con `test.skip` en proyectos que no son `web-mobile-chromium` y el de ratón en los móviles, de modo que cada proyecto ejecuta el que le corresponde.
+  - **Verification gate:** playwright:e2e/web/ordering.spec.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.6 E2E: agrupar por etiqueta y estrella sin perder el orden libre
+  - **Change:** mvp-ordering-grouping
+  - **Spec:** `openspec/changes/mvp-ordering-grouping/specs/list-grouping.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.4
+  - **Acceptance:** AC-40.4.1, AC-40.4.2, AC-40.4.3, AC-40.4.4
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4
+  - **Definition of done:** `e2e/web/grouping.spec.ts` (`registerNewUser`, `skipOnWebkit`, locale `es-MX`) con un test por criterio: AC-40.4.1 crea tareas con una etiqueta, con dos y sin etiqueta, elige «Etiqueta» y comprueba un grupo por etiqueta, la de dos etiquetas en ambos y la otra en «Sin etiqueta»; AC-40.4.2 con tareas con y sin estrella, elige «Estrella» y comprueba «Importantes» antes que «Otras»; AC-40.4.3 deja el orden libre C, A, B (por la API de reordenar o arrastre), agrupa por etiqueta, vuelve a «Orden libre» y comprueba C, A, B; AC-40.4.4 elige «Estrella», `page.reload()` conserva el modo y un segundo contexto de navegador que inicia sesión con el mismo usuario también lo ve.
+  - **Verification gate:** playwright:e2e/web/grouping.spec.ts
+  - **mockup_ref:** n/a

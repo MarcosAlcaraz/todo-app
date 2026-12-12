@@ -1,0 +1,97 @@
+# Tasks — mvp-pwa-reminders
+
+- [x] 1.1 Esquema y migración de recordatorios y suscripciones push
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** none
+  - **Owner profile:** database
+  - **Dependencies:** none
+  - **Definition of done:** en `apps/api/src/db/schema.ts` el enum `reminder_status` y las tablas `reminders` y `push_subscriptions` según design.md (`reminders.task_id` único con FK a `tasks` y `user_id` con FK a `users`, ambas ON DELETE CASCADE; `push_subscriptions.endpoint` único; índices `(status, remind_at)` y `(user_id)`), migración SQL 0003 generada con `pnpm db:generate` en `apps/api/drizzle/`; `createTestDb().truncate()` en `apps/api/test/helpers.ts` incluye las dos tablas; `tests/api-db-strict.sh` (nuevo: exporta `DATABASE_URL`, por defecto `postgres://postgres:test@127.0.0.1:55432/postgres`, falla si `pg_isready` no alcanza la base y ejecuta `pnpm test --project api "$@"`) para que las pruebas con base no se salten en silencio; prueba en `apps/api/test/schema-reminders.test.ts` que aplica la migración y verifica que un segundo recordatorio para la misma tarea falla por unicidad, que borrar la tarea, la lista o el usuario borra su recordatorio, que borrar el usuario borra sus suscripciones y que `endpoint` repetido falla.
+  - **Verification gate:** cmd:bash tests/api-db-strict.sh schema-reminders
+  - **mockup_ref:** n/a
+
+- [x] 1.2 Configuración VAPID y API de suscripciones push
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** AC-60.3.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** dependencia `web-push` (y `@types/web-push`) con versión exacta en `apps/api/package.json`; `config.ts` lee `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` opcionales juntas (todas o ninguna; solo algunas ⇒ error de arranque que nombra las variables sin imprimir sus valores) y `config.test.ts` cubre ambos casos; plugin `apps/api/src/modules/push/` (routes, service, repository) registrado en `buildApp()` con `GET /push/vapid-public-key` (503 `push_disabled` sin configuración), `POST /push/subscriptions` (201 al crear, 200 al reasignar un `endpoint` existente al usuario actual con claves nuevas; `endpoint` `https:` ≤ 2048 y claves `p256dh`/`auth` base64url no vacías, si no 422; más de 10 por usuario 422 `quota_exceeded`) y `DELETE /push/subscriptions` (204, solo borra las del usuario) según design.md; DTOs y `MAX_PUSH_SUBSCRIPTIONS_PER_USER = 10` en `packages/shared/src` y contrato en `apps/api/openapi.yaml`; pruebas en `apps/api/test/push-subscriptions.test.ts` (guardar una suscripción válida la deja en la tabla del usuario; repetir el mismo `endpoint` no duplica; la 11.ª ⇒ 422; endpoint `http:` ⇒ 422; 401 sin sesión; sin VAPID `vapid-public-key` ⇒ 503 y con VAPID devuelve la clave pública).
+  - **Verification gate:** cmd:bash tests/api-db-strict.sh push-subscriptions config
+  - **mockup_ref:** n/a
+
+- [x] 1.3 API de recordatorios y cancelación al completar o borrar la tarea
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** AC-60.3.5
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** plugin `apps/api/src/modules/reminders/` (routes, service, repository) registrado en `buildApp()` con `PUT /tasks/:id/reminder` (`remindAt` ISO futuro y `timeZone` IANA válida, si no 422 `invalid_reminder`; tarea completada 422 `task_completed`; crea o reemplaza y deja `pending`) y `DELETE /tasks/:id/reminder` (204); `TaskDto` en `packages/shared/src` gana `reminder: { remindAt, timeZone, status } | null` calculado con `LEFT JOIN` en la misma consulta de `GET /lists/:id/tasks`, `GET /tasks/:id` y crear/editar tarea (sin N+1); `PATCH /tasks/:id` con `completed: true` pasa el recordatorio `pending` a `cancelled` en la misma transacción y borrar la tarea lo elimina por cascada; `openapi.yaml` documenta rutas y el campo nuevo; pruebas en `apps/api/test/reminder-cancel.test.ts` (poner recordatorio ⇒ `task.reminder.status = pending`; reemplazarlo conserva una sola fila; completar la tarea ⇒ fila `cancelled` leída con SQL directo y el programador, vía `reminders` pendientes, ya no la ve; borrar la tarea ⇒ cero filas en `reminders`; fecha pasada ⇒ 422; tarea de otro usuario ⇒ 404; 401 sin sesión).
+  - **Verification gate:** cmd:bash tests/api-db-strict.sh reminder-cancel
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Programador de recordatorios y envío Web Push con VAPID
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** AC-60.3.3, AC-60.3.4
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2, 1.3
+  - **Definition of done:** `apps/api/src/jobs/reminders.ts` con la interfaz `PushSender`, `createWebPushSender(config)` (envuelve `web-push` con `vapidDetails`, TTL 24 h) y `runReminderTick({ db, cipher, sender, now, log })` dentro de una transacción con `pg_try_advisory_xact_lock`, más `startReminderScheduler` (`setInterval` 30 s con `unref()`, se detiene en `onClose`), iniciado en `server.ts` solo cuando hay VAPID, todo según design.md: vencidos de más de 24 h pasan a `missed`; los vencidos `pending` de tareas no completadas se envían con payload `{ title, taskId, url }` (título descifrado con el AAD de `tasks.title`) a todas las suscripciones del usuario; éxito en al menos una ⇒ `sent` con `sent_at`; 404 o 410 ⇒ la suscripción se borra y no se reintenta; otro error se registra sin título ni claves y se reintenta en el siguiente tick; sin suscripciones queda `pending`; pruebas en `apps/api/test/reminders-scheduler.test.ts` con `PushSender` falso y base real (recordatorio vencido con suscripción ⇒ un envío con el título y `status = sent`; dos suscripciones ⇒ dos envíos; el sender que responde 410 ⇒ la suscripción desaparece, el siguiente tick no vuelve a llamarla; error 500 ⇒ sigue `pending` y se reintenta; vencido hace 25 h ⇒ `missed` sin envío; recordatorio futuro ⇒ no se envía; dos ticks simultáneos con el bloqueo ⇒ un solo envío) y en `apps/api/test/web-push-vapid.test.ts` (con `webpush.generateRequestDetails` y un par VAPID generado en la prueba: la cabecera `Authorization` empieza con `vapid t=` y contiene `k=` con la clave pública, `Content-Encoding` es `aes128gcm` y el cuerpo no contiene el título en claro).
+  - **Verification gate:** cmd:bash tests/api-db-strict.sh reminders-scheduler web-push-vapid
+  - **mockup_ref:** n/a
+
+- [x] 1.5 Web: PWA instalable, Service Worker y aviso de sin conexión
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/pwa.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.2
+  - **Acceptance:** AC-60.2.1
+  - **Owner profile:** frontend
+  - **Dependencies:** none
+  - **Definition of done:** `vite-plugin-pwa` y `workbox-precaching`/`workbox-routing` (versiones exactas) en `apps/web`; `vite.config.ts` con `strategies: 'injectManifest'`, `srcDir: 'src'`, `filename: 'sw.ts'`, manifiesto (`name`, `short_name`, `start_url: '/'`, `scope: '/'`, `display: 'standalone'`, colores, íconos 192×192 y 512×512 PNG y uno `maskable`) servido como `/manifest.webmanifest`, `preview.port` y script `preview` en 4173 y `preview.proxy` de `/api` a `127.0.0.1:3000`; íconos PNG versionados en `apps/web/public/icons/`; `index.html` con `<link rel="manifest">` y `theme-color`; `src/sw.ts` con `precacheAndRoute(self.__WB_MANIFEST)` y `NavigationRoute` a `index.html` con `denylist: [/^\/api\//]`, sin cachear nada de `/api`; registro del SW en `main.tsx` (`virtual:pwa-register`, tipos en `vite-env.d.ts`); `OfflineBanner` en `App.tsx` (`role="status"`, visible cuando `navigator.onLine` es falso, escucha `online`/`offline`) con textos en `i18n/es.json` y `en.json` con las mismas claves; prueba de componente `apps/web/src/OfflineBanner.test.tsx` (muestra el aviso al disparar `offline` y lo oculta con `online`); `tests/pwa-manifest.sh` (ejecuta `pnpm --filter @todo/web build`, levanta `vite preview` en 4173 en segundo plano con `trap` para detenerlo, espera la URL con un máximo de reintentos, pide `/manifest.webmanifest` con `curl` y verifica con `node` que trae `name`, `start_url`, `display` igual a `standalone` e íconos de 192x192 y 512x512, y que cada `src` de ícono responde 200 con `content-type` `image/png`; sale distinto de 0 si algo falla).
+  - **Verification gate:** cmd:bash tests/pwa-manifest.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.6 Web: recordatorio en el detalle de la tarea, permiso y suscripción push
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** AC-60.3.1, AC-60.3.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3, 1.5
+  - **Definition of done:** métodos `reminders.set/remove` y `push.publicKey/subscribe` en `apps/web/src/api/client.ts` y soporte en `apps/web/src/test/fakeApi.ts` (incluido `reminder` en `TaskDto`); en `features/tasks/` el detalle de la tarea tiene la sección «Recordatorio» (`datetime-local` etiquetado, «Guardar recordatorio», «Quitar recordatorio») y la fila muestra la fecha del recordatorio pendiente con `aria-label`; `features/reminders/push.ts` con `ensurePushSubscription()` según design.md (pide `Notification.requestPermission()` solo si el permiso es `default` y solo al guardar un recordatorio, nunca al cargar la app ni al abrir el detalle; con `granted` se suscribe con la clave pública del servidor y llama `POST /push/subscriptions` con `subscription.toJSON()`; con `denied` o sin soporte guarda el recordatorio y muestra el aviso; un fallo del push no revierte el recordatorio); `src/sw.ts` gana los manejadores `push` (muestra `title` del payload con `data.url`) y `notificationclick` (enfoca una ventana abierta o abre `data.url`); `TasksPanel` abre el detalle de la tarea indicada por `?task=<id>`; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas en `apps/web/src/features/reminders/reminders.test.tsx` con dobles de `Notification` y `navigator.serviceWorker` (abrir la app y el detalle no llama `requestPermission`; guardar el primer recordatorio con permiso `default` lo llama una vez; con permiso `granted` suscribe y envía la suscripción a la API una vez; con `denied` guarda el recordatorio, no suscribe y muestra el aviso; quitar el recordatorio llama a la API).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.7 E2E: aviso de sin conexión con la web instalada (proyecto Playwright de PWA)
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/pwa.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.2
+  - **Acceptance:** AC-60.2.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.5
+  - **Definition of done:** `playwright.config.ts` gana el proyecto `web-pwa` (Desktop Chrome, `testDir: './e2e/web'`, `testMatch: 'pwa-*.spec.ts'`, `baseURL: 'http://127.0.0.1:4173'`) y los demás proyectos `web-*` ignoran `pwa-*.spec.ts` con `testIgnore`; un `webServer` nuevo (`pnpm --filter @todo/web build && pnpm --filter @todo/web preview`, url `http://127.0.0.1:4173`, `reuseExistingServer` fuera de CI, `VITE_TURNSTILE_SITE_KEY` de prueba); la API del e2e añade `http://127.0.0.1:4173` a `PUBLIC_ORIGINS` y un par VAPID desechable generado con `node:crypto` (`prime256v1`, base64url, nunca un secreto real) en `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`; `e2e/web/pwa-offline.spec.ts` (patrón de `tasks.spec.ts`: `registerNewUser`, `skipOnWebkit`, locale `es-MX`) con un test para AC-60.2.2: carga la web, espera `navigator.serviceWorker.ready` y que `navigator.serviceWorker.controller` exista tras una recarga, pone el contexto sin conexión (`context.setOffline(true)`), recarga y comprueba que el aviso `role="status"` de sin conexión es visible y que la página no es la de error del navegador (el `#root` está montado).
+  - **Verification gate:** playwright:e2e/web/pwa-offline.spec.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.8 E2E: permiso y suscripción push al poner el primer recordatorio
+  - **Change:** mvp-pwa-reminders
+  - **Spec:** `openspec/changes/mvp-pwa-reminders/specs/reminders.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-60.3
+  - **Acceptance:** AC-60.3.1, AC-60.3.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.6, 1.7
+  - **Definition of done:** `e2e/web/pwa-reminders.spec.ts` (proyecto `web-pwa` de 1.7, `registerNewUser`, `skipOnWebkit`, locale `es-MX`) con un test por criterio, usando `page.addInitScript` para simular `Notification.permission`/`requestPermission` (contador de llamadas en `window`) y `PushManager.prototype.subscribe` (devuelve una suscripción falsa con endpoint `https://push.example.test/e2e-<id>` y claves base64url válidas, porque Chromium headless no habla con FCM): AC-60.3.1 crea una tarea, comprueba que tras registrarse y abrir su detalle `requestPermission` no se ha llamado, pone un recordatorio futuro y comprueba que se llamó exactamente una vez; AC-60.3.2 con el permiso concedido pone un recordatorio, espera la petición real `POST /api/v1/push/subscriptions` con estado 201, comprueba su cuerpo (`endpoint` y `keys`) y que la tarea recargada con `page.reload()` muestra el recordatorio.
+  - **Verification gate:** playwright:e2e/web/pwa-reminders.spec.ts
+  - **mockup_ref:** n/a

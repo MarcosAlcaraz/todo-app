@@ -1,0 +1,93 @@
+# Tasks — mvp-foundation
+
+- [x] 1.1 Endpoint de salud `GET /api/v1/health`
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/platform.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.1
+  - **Acceptance:** AC-10.1.1
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** plugin `apps/api/src/modules/health/routes.ts` registrado en `buildApp()` bajo `/api/v1`; responde 200 `{"status":"ok"}`; pruebas con `app.inject()` (200 con cuerpo, y 404 en ruta desconocida).
+  - **Verification gate:** cmd:pnpm test --project api
+
+- [x] 1.2 Helpers de idioma en `packages/shared`
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/i18n.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.2
+  - **Acceptance:** AC-10.2.1, AC-10.2.2
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `LOCALE_STORAGE_KEY` y `resolveLocale(stored, languages)` exportados desde `packages/shared/src/index.ts` (guardado válido gana; `en*` da `en`; otro da `es`); 4 pruebas en `packages/shared/test`.
+  - **Verification gate:** cmd:pnpm test --project shared
+
+- [x] 1.3 Dockerfile de la API y Docker Compose de desarrollo
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/platform.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.1
+  - **Acceptance:** AC-10.1.1
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** `apps/api/Dockerfile` (multi-stage, usuario no root), `docker-compose.yml` con `db` (postgres:16 con healthcheck) y `api` (healthcheck a `/api/v1/health`, puertos en 127.0.0.1), `.env.example` actualizado sin secretos reales, `.dockerignore`, y `tests/compose-health.sh` que levanta el stack, espera 200 con `{"status":"ok"}` y lo baja al final.
+  - **Verification gate:** cmd:bash tests/compose-health.sh
+
+- [x] 1.4 i18n en la web de usuario (catálogos, selector, pantalla inicial)
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/i18n.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.2
+  - **Acceptance:** AC-10.2.1, AC-10.2.2, AC-10.2.3, AC-10.2.4
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.2
+  - **Definition of done:** `i18next` y `react-i18next` (versión exacta) en `apps/web`; `src/i18n/{es,en}.json`, `src/i18n/index.ts`, `LanguageSelector`, pantalla inicial traducida y `document.documentElement.lang` actualizado; `src/i18n/catalogs.test.ts` compara las claves de ambos catálogos; pruebas de render en ambos idiomas y de persistencia; ninguna cadena visible fuera de los catálogos.
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.5 i18n en el panel de admin (catálogos, selector, pantalla inicial)
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/i18n.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.2
+  - **Acceptance:** AC-10.2.4
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.2
+  - **Definition of done:** misma estructura que 1.4 en `apps/admin` con sus propios catálogos `es`/`en`, selector y prueba de paridad `src/i18n/catalogs.test.ts`.
+  - **Verification gate:** cmd:pnpm test --project admin
+  - **mockup_ref:** n/a
+
+- [x] 1.6 e2e de la web: pantalla inicial, idioma y persistencia
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/i18n.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.1, US-10.2
+  - **Acceptance:** AC-10.1.3, AC-10.2.1, AC-10.2.2, AC-10.2.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4
+  - **Definition of done:** `e2e/web/i18n.spec.ts` cubre navegador `en-US` (inglés), `fr-FR` (español), cambio a English sin recarga con persistencia tras `reload`, y ausencia de `console.error`/`pageerror` en la pantalla inicial.
+  - **Verification gate:** playwright:e2e/web/i18n.spec.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.7 e2e del panel de admin: pantalla inicial sin errores
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/platform.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.1
+  - **Acceptance:** AC-10.1.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.5
+  - **Definition of done:** `e2e/admin/home.spec.ts` abre el admin, comprueba el título traducido, el cambio de idioma y que no hay `console.error` ni `pageerror`.
+  - **Verification gate:** playwright:e2e/admin/home.spec.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.8 CI completo y script de calidad
+  - **Change:** mvp-foundation
+  - **Spec:** `openspec/changes/mvp-foundation/specs/platform.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-10.1
+  - **Acceptance:** AC-10.1.2
+  - **Owner profile:** fullstack
+  - **Dependencies:** 1.3, 1.6, 1.7
+  - **Definition of done:** `tests/quality.sh` ejecuta `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build` y `pnpm test` y falla si alguno falla; `.github/workflows/ci.yml` conserva el job `check` y agrega los jobs `e2e` (Chromium, proyectos `web-desktop` y `admin-desktop`) y `compose` (`bash tests/compose-health.sh`); el README documenta `docker compose up -d` y `pnpm dev`.
+  - **Verification gate:** cmd:bash tests/quality.sh

@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+.git
+.auto
+.env
+.env.*
+!.env.example
+e2e
+docs
+playwright-report
+test-results
+coverage
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/.expo

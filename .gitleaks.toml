@@ -1,0 +1,10 @@
+title = "todo-app gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake temporary password used as a mocked API response in a unit test (not a credential)"
+paths = ['''apps/admin/src/features/users/user-actions\.test\.tsx''']
+regexTarget = "match"
+regexes = ['''Tmp-Pass-Abc123xyz''']

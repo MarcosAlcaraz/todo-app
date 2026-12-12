@@ -1,0 +1,1489 @@
+openapi: 3.0.3
+info:
+  title: Todo API
+  version: 0.1.0
+  description:
+    'Same-origin REST API under /api/v1 (ADR-002). Web clients authenticate with the `todo_session`
+    cookie (HttpOnly, Secure, SameSite=Lax); mobile clients with a Bearer access token. Cookie-authenticated
+    state-changing requests must carry an allowed `Origin` (403 otherwise).
+
+    '
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Liveness
+      responses:
+        '200':
+          description: ok
+  /auth/register:
+    post:
+      summary: Open registration (role user); signs the user in with a session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  description: Normalized to lowercase; ^[a-z0-9._]{3,32}$
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+                turnstileToken:
+                  type: string
+                  description: Required when the API has TURNSTILE_SECRET_KEY
+      responses:
+        '201':
+          $ref: '#/components/responses/UserWithCookie'
+        '400':
+          description: Turnstile token missing or invalid
+        '409':
+          description: Username already taken
+        '422':
+          description: Username malformed or password outside the policy
+  /auth/login:
+    post:
+      summary: Web login
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserWithCookie'
+        '401':
+          description: Generic invalid credentials
+        '403':
+          description: Account disabled
+        '429':
+          description: 5 failures in 15 minutes locked the username
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+  /auth/logout:
+    post:
+      summary: Invalidates the current session (idempotent) and clears the cookie
+      responses:
+        '204':
+          description: Done
+  /auth/token:
+    post:
+      summary: Mobile login (access + refresh token)
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenPair'
+        '401':
+          description: Generic invalid credentials
+        '403':
+          description: Account disabled
+        '429':
+          description: Locked
+          see Retry-After: null
+  /auth/refresh:
+    post:
+      summary: Rotates the pair; reusing a used refresh token revokes the session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenPair'
+        '401':
+          description: Invalid
+          expired or reused refresh token: null
+  /auth/session:
+    get:
+      summary: Session probe for the web bootstrap; never 401 (user is null when signed out)
+      responses:
+        '200':
+          description: The authenticated user, or null without a valid session or token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    allOf:
+                      - $ref: '#/components/schemas/User'
+                    nullable: true
+  /me:
+    get:
+      summary: Current user
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: No valid session or token
+  /admin/ping:
+    get:
+      summary: Admin-only anchor route (every /admin/* requires role admin)
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: ok
+        '401':
+          description: Not authenticated
+        '403':
+          description: Role is not admin
+  /lists:
+    get:
+      summary: Lists of the current user, ordered by position
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The lists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lists:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/List'
+        '401':
+          description: No valid session or token
+    post:
+      summary: Create a list at the end (max 100 per user)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        $ref: '#/components/requestBodies/ListName'
+      responses:
+        '201':
+          $ref: '#/components/responses/ListBody'
+        '401':
+          description: No valid session or token
+        '422':
+          description: Invalid name (1-100 characters) or quota_exceeded
+  /lists/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: One list
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          $ref: '#/components/responses/ListBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+    patch:
+      summary: Rename a list and/or change how it groups its tasks (never touches task positions)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                viewMode:
+                  $ref: '#/components/schemas/ListViewMode'
+      responses:
+        '200':
+          $ref: '#/components/responses/ListBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+        '422':
+          description: Invalid name or viewMode, or neither given
+    delete:
+      summary: Delete a list and, in cascade, its tasks
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+  /lists/{id}/tasks:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Tasks of a list ordered by position (the client splits pending and completed)
+      security:
+        - cookie: []
+        - bearer: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: >-
+            Search text (trimmed; max 500 characters). When non-empty, only tasks whose title or
+            notes contain it (case- and accent-insensitive) are returned, ordered by position.
+            Absent or empty keeps the full list.
+          schema:
+            type: string
+            maxLength: 500
+        - name: includeCompleted
+          in: query
+          required: false
+          description: >-
+            Only read together with `q`. `true` also returns completed tasks; any other value
+            returns only pending ones.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The tasks; rows that cannot be decrypted are omitted and logged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+        '401':
+          description: No valid session or token
+        '404':
+          description: List missing or owned by another user
+    post:
+      summary: Add a task at the end of the list (max 2000 per list)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                notes:
+                  type: string
+                  nullable: true
+                  maxLength: 10000
+      responses:
+        '201':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: List missing or owned by another user
+        '422':
+          description: Invalid input or quota_exceeded
+  /tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: One task
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+        '500':
+          description: data_unreadable
+          the stored value failed authentication: null
+    patch:
+      summary: Edit title or notes, or complete/uncomplete (position never changes)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                notes:
+                  type: string
+                  nullable: true
+                  maxLength: 10000
+                completed:
+                  type: boolean
+                starred:
+                  type: boolean
+                  description: Important mark (star); never changes position or completed
+                listId:
+                  type: string
+                  format: uuid
+                  description: >-
+                    Moves the task to another list of the user, at its end. Same list is a no-op.
+                    Subtasks, tags, star and reminder travel with the task.
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task missing or owned by another user, or listId missing or owned by another user
+        '422':
+          description: Invalid input (e.g. starred is not a boolean, listId not a uuid) or quota_exceeded (destination list full)
+    delete:
+      summary: Delete a task (its subtasks are deleted by cascade)
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+  /tasks/{id}/move:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Move a task in front of another (free order); only the moved task's position changes
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - beforeId
+              properties:
+                beforeId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Task to go in front of; null = end of the list
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task or beforeId missing, owned by another user or in another list
+        '422':
+          description: beforeId is not a uuid or null, or is the task itself
+  /tasks/{id}/tags:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Replace the tag set of a task (idempotent; max 20, duplicates ignored)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tagIds
+              properties:
+                tagIds:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task, or any tag, missing or owned by another user
+        '422':
+          description: tagIds is not an array of uuids, or has more than 20 distinct tags
+  /tags:
+    get:
+      summary: Tags of the user ordered by creation (available in every list)
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The tags
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TagFull'
+        '401':
+          description: No valid session or token
+    post:
+      summary: Create a tag (max 100 per user)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - color
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                color:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+      responses:
+        '201':
+          $ref: '#/components/responses/TagBody'
+        '401':
+          description: No valid session or token
+        '422':
+          description: invalid_input, or quota_exceeded beyond 100 tags
+  /tags/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      summary: Rename or recolor a tag
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                color:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+      responses:
+        '200':
+          $ref: '#/components/responses/TagBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+        '422':
+          description: Invalid input
+    delete:
+      summary: Delete a tag; it disappears from every task that had it and the tasks are kept
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+  /tasks/{id}/subtasks:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Subtasks of a task ordered by position (insertion order)
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The subtasks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subtasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Subtask'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task missing or owned by another user
+    post:
+      summary: Add a subtask at the end (max 100 per task)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+      responses:
+        '201':
+          $ref: '#/components/responses/SubtaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task missing or owned by another user
+        '422':
+          description: invalid_input, or quota_exceeded beyond 100 subtasks
+  /subtasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      summary: Edit the title or complete/uncomplete (position never changes)
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                completed:
+                  type: boolean
+      responses:
+        '200':
+          $ref: '#/components/responses/SubtaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+        '422':
+          description: Invalid input
+    delete:
+      summary: Delete a subtask
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: No valid session or token
+        '404':
+          description: Missing or owned by another user
+  /auth/change-password:
+    post:
+      summary:
+        'Own password change. Keeps the current session, closes the others and clears the "must
+        change" mark set by an admin reset. Usable while the password change is pending.
+
+        '
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - currentPassword
+                - newPassword
+              properties:
+                currentPassword:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+      responses:
+        '204':
+          description: Changed
+        '401':
+          description: No session
+          or the current password is wrong: null
+        '422':
+          description: New password outside the policy
+  /auth/admin/login:
+    post:
+      summary: Admin panel login (8 h fixed session, cookie todo_admin_session)
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          description: The admin; sets the todo_admin_session cookie
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Generic invalid credentials (also an expired temporary password)
+        '403':
+          description:
+            'error `forbidden` (valid account without the admin role; no session is created),
+            `account_disabled` or `password_change_required`
+
+            '
+        '429':
+          description: Locked
+          see Retry-After: null
+  /auth/admin/logout:
+    post:
+      summary: Ends the admin panel session and clears its cookie (idempotent)
+      responses:
+        '204':
+          description: Done
+  /auth/admin/session:
+    get:
+      summary: Admin panel session probe; never 401 (user is null when signed out)
+      responses:
+        '200':
+          description: The admin, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    allOf:
+                      - $ref: '#/components/schemas/User'
+                    nullable: true
+  /admin/users:
+    get:
+      summary: Paginated user list (account data only, A-020)
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: q
+          in: query
+          description: Case-insensitive substring of the username (LIKE wildcards are literal)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page ordered by created_at desc, username asc
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminUser'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          description: Not authenticated
+        '403':
+          description: Role is not admin
+        '422':
+          description: page or pageSize out of range
+  /admin/users/{id}/reset-password:
+    post:
+      summary:
+        'Sets a 16-character temporary password (valid 72 h), closes every session of the user
+        and forces a change at next sign-in. The password is returned once, never stored.
+
+        '
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Sent with Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  temporaryPassword:
+                    type: string
+        '404':
+          description: Unknown user
+        '409':
+          description: cannot_target_self
+  /admin/users/{id}/disable:
+    post:
+      summary: Disables the account and deletes its sessions
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminUserBody'
+        '404':
+          description: Unknown user
+        '409':
+          description: cannot_target_self
+          or last_admin: null
+  /admin/users/{id}/enable:
+    post:
+      summary: Re-enables the account (old credentials do not come back)
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminUserBody'
+        '404':
+          description: Unknown user
+  /admin/backups:
+    get:
+      summary: Encrypted database copies on the server, newest first (admin only)
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The copies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backups:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminBackup'
+        '401':
+          description: No valid session or token
+        '403':
+          description: Not an admin
+        '503':
+          description: backups_disabled, BACKUP_DIR or BACKUP_ENCRYPTION_KEY is not set
+    post:
+      summary: Take a backup now (kept with the daily ones, newest 10)
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backup:
+                    $ref: '#/components/schemas/AdminBackup'
+        '409':
+          description: busy, another backup or restore is running
+        '503':
+          description: backups_disabled
+  /admin/backups/{id}/restore:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^(todo|prerestore)-\d{8}-\d{6}$'
+    post:
+      summary: Replace the whole database with a copy; a prerestore safety copy is taken first
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - confirm
+              properties:
+                confirm:
+                  type: string
+                  description: Must equal the backup id
+      responses:
+        '200':
+          description: Restored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  restored:
+                    type: string
+                  safetyCopy:
+                    type: string
+        '404':
+          description: Unknown or invalid id
+        '409':
+          description: busy
+        '422':
+          description: confirmation_mismatch
+        '503':
+          description: backups_disabled
+  /admin/users/{id}/role:
+    post:
+      summary: Grants or removes the admin role
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                    - user
+                    - admin
+      responses:
+        '200':
+          $ref: '#/components/responses/AdminUserBody'
+        '404':
+          description: Unknown user
+        '409':
+          description: cannot_target_self
+          or last_admin: null
+        '422':
+          description: Invalid role
+  /admin/users/{id}:
+    delete:
+      summary: Deletes the account and all its data
+      security:
+        - adminCookie: []
+        - cookie: []
+        - bearer: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - confirmUsername
+              properties:
+                confirmUsername:
+                  type: string
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          description: Unknown user
+        '409':
+          description: cannot_target_self
+          or last_admin: null
+        '422':
+          description: confirmation_mismatch
+  /tasks/{id}/reminder:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Create or replace the reminder of a task (one per task); leaves it pending
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - remindAt
+                - timeZone
+              properties:
+                remindAt:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 with zone or UTC, in the future
+                timeZone:
+                  type: string
+                  description: IANA time zone
+      responses:
+        '200':
+          $ref: '#/components/responses/TaskBody'
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task missing or owned by another user
+        '422':
+          description: invalid_reminder (past date, bad format or zone) or task_completed
+    delete:
+      summary: Remove the reminder of a task
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '204':
+          description: Removed (also when the task had none)
+        '401':
+          description: No valid session or token
+        '404':
+          description: Task missing or owned by another user
+  /push/vapid-public-key:
+    get:
+      summary: VAPID public key the browser subscribes with
+      security:
+        - cookie: []
+        - bearer: []
+      responses:
+        '200':
+          description: The key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey:
+                    type: string
+        '401':
+          description: No valid session or token
+        '503':
+          description: push_disabled, VAPID is not configured
+  /push/subscriptions:
+    post:
+      summary: Save a Web Push subscription (max 10 per user)
+      description:
+        An endpoint that already exists is reassigned to the current user with the new keys
+        (200).
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - endpoint
+                - keys
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+                  description: https URL
+                keys:
+                  type: object
+                  required:
+                    - p256dh
+                    - auth
+                  properties:
+                    p256dh:
+                      type: string
+                      description: base64url
+                    auth:
+                      type: string
+                      description: base64url
+      responses:
+        '200':
+          description: Existing endpoint reassigned or refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscription'
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscription'
+        '401':
+          description: No valid session or token
+        '422':
+          description: invalid_input, or quota_exceeded beyond 10 subscriptions
+    delete:
+      summary: Delete the caller's subscription for an endpoint
+      security:
+        - cookie: []
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - endpoint
+              properties:
+                endpoint:
+                  type: string
+      responses:
+        '204':
+          description: Deleted (a foreign or unknown endpoint also answers 204)
+        '401':
+          description: No valid session or token
+        '422':
+          description: invalid_input
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: todo_session
+    bearer:
+      type: http
+      scheme: bearer
+    adminCookie:
+      type: apiKey
+      in: cookie
+      name: todo_admin_session
+  schemas:
+    AdminBackup:
+      type: object
+      properties:
+        id:
+          type: string
+          example: todo-20261211-030000
+        kind:
+          type: string
+          enum:
+            - todo
+            - prerestore
+        createdAt:
+          type: string
+          format: date-time
+        sizeBytes:
+          type: integer
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+        mustChangePassword:
+          type: boolean
+          description:
+            While true every route but /me, /auth/session, /auth/logout and /auth/change-password
+            answers 403 password_change_required
+    ListViewMode:
+      type: string
+      enum: [free, tag, star]
+    List:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        viewMode:
+          $ref: '#/components/schemas/ListViewMode'
+        position:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        listId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        position:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        subtaskTotal:
+          type: integer
+          minimum: 0
+          description: Number of subtasks of the task
+        subtaskDone:
+          type: integer
+          minimum: 0
+          description: Completed subtasks (shown as done/total)
+        starred:
+          type: boolean
+          description: Important mark (star)
+        tags:
+          type: array
+          description: Assigned tags ordered by the tag's creation time
+          items:
+            $ref: '#/components/schemas/Tag'
+        reminder:
+          nullable: true
+          description: Reminder of the task, or null when it has none
+          allOf:
+            - $ref: '#/components/schemas/Reminder'
+    Tag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+    TagFull:
+      allOf:
+        - $ref: '#/components/schemas/Tag'
+        - type: object
+          properties:
+            createdAt:
+              type: string
+              format: date-time
+    Subtask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        completed:
+          type: boolean
+        position:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        role:
+          type: string
+          enum:
+            - user
+            - admin
+        status:
+          type: string
+          enum:
+            - active
+            - disabled
+        createdAt:
+          type: string
+          format: date-time
+        lastAccessAt:
+          type: string
+          format: date-time
+          nullable: true
+    Reminder:
+      type: object
+      properties:
+        remindAt:
+          type: string
+          format: date-time
+          description: UTC instant
+        timeZone:
+          type: string
+          example: America/Mexico_City
+        status:
+          type: string
+          enum:
+            - pending
+            - sent
+            - missed
+            - cancelled
+    PushSubscription:
+      type: object
+      properties:
+        subscription:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            endpoint:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+  requestBodies:
+    ListName:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 100
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - username
+              - password
+            properties:
+              username:
+                type: string
+              password:
+                type: string
+  responses:
+    ListBody:
+      description: The list
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              list:
+                $ref: '#/components/schemas/List'
+    SubtaskBody:
+      description: The subtask
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              subtask:
+                $ref: '#/components/schemas/Subtask'
+    TagBody:
+      description: The tag
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              tag:
+                $ref: '#/components/schemas/TagFull'
+    TaskBody:
+      description: The task
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              task:
+                $ref: '#/components/schemas/Task'
+    UserWithCookie:
+      description: The user; sets the todo_session cookie
+      headers:
+        Set-Cookie:
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user:
+                $ref: '#/components/schemas/User'
+    TokenPair:
+      description: Access token (15 min) and refresh token (30 days)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              accessToken:
+                type: string
+              refreshToken:
+                type: string
+              tokenType:
+                type: string
+                example: Bearer
+              expiresIn:
+                type: integer
+                example: 900
+    AdminUserBody:
+      description: The updated user
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user:
+                $ref: '#/components/schemas/AdminUser'
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid

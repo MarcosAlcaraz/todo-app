@@ -1,0 +1,73 @@
+# Tasks — mvp-tags-star
+
+- [x] 1.1 Esquema y migración de etiquetas y asignaciones
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.1
+  - **Acceptance:** none
+  - **Owner profile:** database
+  - **Dependencies:** none
+  - **Definition of done:** tablas `tags` (`name_enc` not null, `color` con check `^#[0-9a-fA-F]{6}$`, FK `user_id` ON DELETE CASCADE, índice `(user_id)`) y `task_tags` (PK `(task_id, tag_id)`, FK a `tasks`, `tags` y `users` todas ON DELETE CASCADE, índice `(tag_id)`) en `apps/api/src/db/schema.ts` según design.md, migración SQL generada con `pnpm db:generate` en `apps/api/drizzle/` (`tasks.starred` ya existe: no se toca); `createTestDb().truncate()` en `apps/api/test/helpers.ts` incluye las tablas nuevas; prueba en `apps/api/test/schema-tags.test.ts` que aplica la migración y verifica que borrar una etiqueta borra sus `task_tags` sin borrar la tarea, que borrar una tarea o un usuario limpia las asignaciones, que `name_enc` no admite null y que un color inválido viola el check.
+  - **Verification gate:** cmd:bash tests/api-with-db.sh schema-tags
+  - **mockup_ref:** n/a
+
+- [x] 1.2 API de etiquetas: crear, listar, editar y borrar
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.1
+  - **Acceptance:** AC-40.1.1
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** plugin `apps/api/src/modules/tags/` (routes, service, repository) registrado en `buildApp()` con `GET/POST /tags` y `PATCH/DELETE /tags/:id` según design.md; nombre cifrado con `crypto.ts` (AAD `tags.name:<id>`, id generado en la app); validaciones 422 (nombre 1–50 tras trim, color `#RRGGBB`, cuota 100 `quota_exceeded`); etiqueta ajena o inexistente ⇒ 404; `TagDto`, requests, `TAG_NAME_MAX`, `MAX_TAGS_PER_USER`, `MAX_TAGS_PER_TASK` y `TAG_COLORS` en `packages/shared/src` y contrato en `apps/api/openapi.yaml`; pruebas en `apps/api/test/tags.test.ts` (una etiqueta creada se lista para el usuario y es visible al consultar tareas de dos listas distintas, ver 1.3; nombre no aparece en claro en SQL directo; color inválido ⇒ 422; nombre vacío ⇒ 422; otro usuario ⇒ 404 y no la ve en `GET /tags`; 401 sin sesión).
+  - **Verification gate:** cmd:bash tests/api-with-db.sh tags.test
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Tareas con etiquetas y estrella en la API, y borrado de etiqueta en cascada
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.1, US-40.2
+  - **Acceptance:** AC-40.1.1, AC-40.1.2, AC-40.1.3, AC-40.2.1, AC-40.2.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2
+  - **Definition of done:** `TaskDto` en `packages/shared/src` gana `starred: boolean` y `tags: TagDto[]`; el repositorio de tareas lee las etiquetas de todas las tareas de la lista con una sola consulta (sin N+1) para `GET /lists/:id/tasks`, `GET /tasks/:id`, crear y editar; `PATCH /tasks/:id` acepta `starred` (no booleano ⇒ 422) sin cambiar `position` ni `completed`; `PUT /tasks/:id/tags` `{ tagIds }` reemplaza el conjunto (máx. 20, repetidos ignorados, etiqueta ajena o inexistente ⇒ 404, tarea ajena ⇒ 404) y devuelve la tarea; `openapi.yaml` documenta todo; pruebas en `apps/api/test/task-tags-star.test.ts` (dos etiquetas asignadas aparecen con nombre y color en `GET /lists/:id/tasks`; marcar estrella persiste en un `GET` posterior y desmarcar la quita, con `position` intacta) y en `apps/api/test/tag-cascade.test.ts` (tras `DELETE /tags/{id}` la etiqueta desaparece de las tres tareas que la tenían, las tres tareas siguen existiendo, y `task_tags` leído con SQL directo queda en cero filas para esa etiqueta); `tests/tags-cascade.sh` exporta `DATABASE_URL` (por defecto el de `tests/api-with-db.sh`), falla si falta la base y ejecuta solo `tag-cascade`, de modo que no se salta en silencio.
+  - **Verification gate:** cmd:bash tests/tags-cascade.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Web: estrella en la fila de la tarea
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/star.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.2
+  - **Acceptance:** AC-40.2.1, AC-40.2.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3
+  - **Definition of done:** `UpdateTaskRequest` ya admite `starred` y `fakeApi`/`makeTask` en `apps/web/src/test/fakeApi.ts` soportan `starred` y `tags` (el `PATCH` aplica `starred`); en `features/tasks/TasksPanel.tsx` cada fila tiene un botón de estrella con `aria-pressed`, `aria-label` «Marcar como importante «X»» / «Quitar importancia de «X»» y glifo ★ (rellena) o ☆ (vacía), que llama `api.tasks.update(id, { starred })` y reemplaza la tarea; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/tasks/star.test.tsx` (clic marca y `aria-pressed` pasa a true con ★; segundo clic lo quita; un fallo de la API muestra el aviso y no cambia el estado).
+  - **Verification gate:** cmd:pnpm test --project web star
+  - **mockup_ref:** n/a
+
+- [x] 1.5 Web: etiquetas, creación, asignación y borrado en el detalle de la tarea
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.1
+  - **Acceptance:** AC-40.1.1, AC-40.1.2, AC-40.1.3
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4
+  - **Definition of done:** métodos `tags.*` y `tasks.setTags` en `apps/web/src/api/client.ts` y soporte en `fakeApi` (borrar una etiqueta la quita de las tareas en memoria); en `features/tasks/` la fila muestra las etiquetas como chips con color de fondo y nombre, y el detalle tiene la sección «Etiquetas» con casillas de las etiquetas del usuario (asignar/quitar vía `setTags`), formulario «Nueva etiqueta» (nombre + selector de color de `TAG_COLORS`, crea y asigna) y botón «Borrar etiqueta «X»» que actualiza las filas en pantalla; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/tasks/tags.test.tsx` (crear una etiqueta con color la muestra en la sección; asignar dos muestra ambos chips con su color de fondo; borrar la etiqueta quita el chip de la fila y la tarea sigue visible).
+  - **Verification gate:** cmd:pnpm test --project web tags
+  - **mockup_ref:** n/a
+
+- [ ] 1.6 E2E de etiquetas y estrella en la web
+  - **Change:** mvp-tags-star
+  - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-40.1, US-40.2
+  - **Acceptance:** AC-40.1.1, AC-40.1.2, AC-40.2.1, AC-40.2.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.5
+  - **Definition of done:** `e2e/web/tags.spec.ts` y `e2e/web/star.spec.ts` (patrón de `subtasks.spec.ts`: `registerNewUser`, `skipOnWebkit`, locale `es-MX`) con un test por criterio: AC-40.1.1 crea una etiqueta con nombre y color en el detalle de una tarea de la lista A, crea una segunda lista y comprueba que la etiqueta aparece disponible allí; AC-40.1.2 asigna dos etiquetas a una tarea y comprueba que la fila muestra ambos chips con su `background-color` (también tras `page.reload()`); AC-40.2.1 clic en la estrella ⇒ `aria-pressed=true` y se conserva tras `page.reload()`; AC-40.2.2 segundo clic ⇒ `aria-pressed=false`, también tras recargar.
+  - **Verification gate:** playwright:e2e/web/tags.spec.ts e2e/web/star.spec.ts
+  - **mockup_ref:** n/a

@@ -1,0 +1,224 @@
+/* Estilos del panel de admin; la base (tokens, controles, tarjetas) viene de @todo/shared. */
+
+.card[data-testid='access-denied'] {
+  text-align: center;
+}
+
+.card[data-testid='access-denied'] > p {
+  margin: 0 0 20px;
+  color: var(--text-2);
+}
+
+/* ---------- Usuarios ---------- */
+
+.users-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.users-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.users-header h2 {
+  flex: 1;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.users-header span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.users-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+}
+
+.users-search label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.users-search input {
+  flex: 1;
+  padding-left: 34px;
+  background: var(--fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Ccircle cx='6' cy='6' r='4.6' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3Cpath d='M9.5 9.5L13 13' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat 12px center;
+  border-color: transparent;
+}
+
+.users-search input:focus {
+  background-color: var(--surface);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.users-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.users-table th,
+.users-table td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--separator);
+}
+
+.users-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.users-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.users-table tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.users-table tbody th {
+  font-weight: 600;
+}
+
+.users-table td {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.user-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.user-actions button {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.users-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* Diálogo del admin: flota centrado y oscurece el resto con su propia sombra. */
+.dialog.dialog-floating {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  width: min(400px, calc(100vw - 32px));
+  text-align: left;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 100vmax rgba(0, 0, 0, 0.32),
+    var(--shadow-lg);
+  animation: fade-in 0.18s var(--ease);
+}
+
+.dialog-floating p {
+  margin-bottom: 12px;
+}
+
+.dialog-floating label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.dialog-floating input {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.dialog-floating button {
+  margin: 4px 6px 0 0;
+}
+
+@media (max-width: 640px) {
+  .users-header h2 {
+    font-size: 28px;
+  }
+}
+
+/* ---------- Navegación de secciones (control segmentado) ---------- */
+
+.admin-nav {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 28px;
+  padding: 3px;
+  background: var(--fill);
+  border-radius: 10px;
+}
+
+.admin-nav a {
+  padding: 6px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  border-radius: 8px;
+  transition: background-color 0.2s var(--ease);
+}
+
+.admin-nav a:hover {
+  text-decoration: none;
+}
+
+.admin-nav a[aria-current='page'] {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.page-intro {
+  max-width: 640px;
+  margin-top: -8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.dialog-floating .btn-danger:not(:disabled) {
+  color: #fff;
+  background: var(--danger);
+}

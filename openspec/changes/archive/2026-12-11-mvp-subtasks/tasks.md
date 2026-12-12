@@ -1,0 +1,61 @@
+# Tasks — mvp-subtasks
+
+- [x] 1.1 Esquema y migración de subtareas
+  - **Change:** mvp-subtasks
+  - **Spec:** `openspec/changes/mvp-subtasks/specs/subtasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.3
+  - **Acceptance:** none
+  - **Owner profile:** database
+  - **Dependencies:** none
+  - **Definition of done:** tabla `subtasks` en `apps/api/src/db/schema.ts` según design.md (FK `task_id` → `tasks` y `user_id` → `users`, ambas ON DELETE CASCADE; `title_enc` not null; índices `(task_id, position)` y `(user_id)`), migración SQL generada con `pnpm db:generate` en `apps/api/drizzle/`; `createTestDb().truncate()` en `apps/api/test/helpers.ts` incluye la tabla; prueba en `apps/api/test/schema-subtasks.test.ts` que aplica la migración y verifica que borrar una tarea, una lista o un usuario borra sus subtareas y que `title_enc` no admite null.
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.2 API de subtareas: crear, listar, editar, completar y borrar
+  - **Change:** mvp-subtasks
+  - **Spec:** `openspec/changes/mvp-subtasks/specs/subtasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.3
+  - **Acceptance:** AC-30.3.1, AC-30.3.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** plugin `apps/api/src/modules/subtasks/` (routes, service, repository) registrado en `buildApp()` con `GET/POST /tasks/:id/subtasks` y `PATCH/DELETE /subtasks/:id` según design.md; título cifrado con `crypto.ts` (AAD `subtasks.title:<id>`, id generado en la app); nueva subtarea al final por `positionAfter`; `completed` no cambia `position`; validaciones 422 (título 1–500 tras trim, cuota 100 `quota_exceeded`); tarea o subtarea ajena o inexistente ⇒ 404; DTO `SubtaskDto`, requests y `MAX_SUBTASKS_PER_TASK` en `packages/shared/src` y contrato en `apps/api/openapi.yaml`; pruebas en `apps/api/test/subtasks.test.ts` (dos subtareas agregadas se listan en orden; completar una cambia `completed` y conserva `position`; el título no aparece en claro en SQL directo; otro usuario ⇒ 404; título vacío ⇒ 422; 401 sin sesión).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Contador de subtareas en las tareas y borrado en cascada por la API
+  - **Change:** mvp-subtasks
+  - **Spec:** `openspec/changes/mvp-subtasks/specs/subtasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.3
+  - **Acceptance:** AC-30.3.1, AC-30.3.2, AC-30.3.3
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2
+  - **Definition of done:** `TaskDto` en `packages/shared/src` gana `subtaskTotal` y `subtaskDone`; el repositorio de tareas los calcula por agregación en la misma consulta (sin N+1) para `GET /lists/:id/tasks`, `GET /tasks/:id`, crear y editar tarea, y `openapi.yaml` los documenta; pruebas en `apps/api/test/task-subtask-counts.test.ts` (tarea con dos subtareas ⇒ `0/2`; tras completar una ⇒ `1/2`; tarea sin subtareas ⇒ `0/0`; borrar la tarea por `DELETE /tasks/{id}` deja cero filas en `subtasks` leídas con SQL directo y `GET /tasks/{id}/subtasks` de esa tarea responde 404); `tests/subtasks-cascade.sh` exporta `DATABASE_URL` (por defecto el de `tests/api-with-db.sh`), falla si falta la base y ejecuta solo `task-subtask-counts`, de modo que no se salta en silencio.
+  - **Verification gate:** cmd:bash tests/subtasks-cascade.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Web: subtareas en el detalle de la tarea y contador en la fila
+  - **Change:** mvp-subtasks
+  - **Spec:** `openspec/changes/mvp-subtasks/specs/subtasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.3
+  - **Acceptance:** AC-30.3.1, AC-30.3.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.3
+  - **Definition of done:** métodos `subtasks.*` en `apps/web/src/api/client.ts` y soporte en `apps/web/src/test/fakeApi.ts`; en `features/tasks/` el detalle de la tarea tiene la sección «Subtareas» con campo «Agregar una subtarea» (Enter envía y limpia), casilla por subtarea (completada con `text-decoration: line-through`) y borrar; la fila de la tarea muestra `done/total` cuando hay subtareas (con `aria-label` «Subtareas completadas: X de Y»), actualizado localmente al agregar, completar y borrar; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/tasks/subtasks.test.tsx` (agregar dos muestra el orden y `0/2`; completar una la tacha y muestra `1/2`; borrar una actualiza el contador).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.5 E2E de subtareas en la web
+  - **Change:** mvp-subtasks
+  - **Spec:** `openspec/changes/mvp-subtasks/specs/subtasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.3
+  - **Acceptance:** AC-30.3.1, AC-30.3.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4
+  - **Definition of done:** `e2e/web/subtasks.spec.ts` (patrón de `tasks.spec.ts`: `registerNewUser`, `skipOnWebkit`, locale `es-MX`) con un test por criterio: AC-30.3.1 abre una tarea, agrega dos subtareas con Enter, comprueba que aparecen en orden y que la fila muestra `0/2` (también tras `page.reload()`); AC-30.3.2 completa una subtarea, comprueba que se tacha (`text-decoration-line: line-through`) y que el contador muestra `1/2`.
+  - **Verification gate:** playwright:e2e/web/subtasks.spec.ts
+  - **mockup_ref:** n/a

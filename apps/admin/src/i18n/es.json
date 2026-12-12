@@ -1,0 +1,149 @@
+{
+  "app": {
+    "title": "Panel de administración",
+    "welcome": "Bienvenido al panel de administración."
+  },
+  "language": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  },
+  "auth": {
+    "username": "Usuario",
+    "password": "Contraseña",
+    "loading": "Cargando…",
+    "logout": "Cerrar sesión",
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Entrar"
+    },
+    "denied": {
+      "title": "Acceso denegado",
+      "message": "Tu cuenta no tiene permiso para usar el panel de administración.",
+      "back": "Volver al inicio de sesión"
+    },
+    "errors": {
+      "invalidCredentials": "Usuario o contraseña incorrectos.",
+      "disabled": "Esta cuenta está deshabilitada.",
+      "mustChange": "Cambia tu contraseña temporal en la aplicación web antes de entrar al panel.",
+      "invalidInput": "Revisa los datos e inténtalo de nuevo.",
+      "tooManyAttempts": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "users": {
+    "title": "Usuarios",
+    "caption": "Cuentas registradas",
+    "signedInAs": "Sesión de {{username}}",
+    "loading": "Cargando usuarios…",
+    "error": "No se pudo cargar la lista de usuarios.",
+    "empty": "No hay usuarios que coincidan.",
+    "never": "Nunca",
+    "search": {
+      "label": "Buscar",
+      "submit": "Buscar usuario"
+    },
+    "columns": {
+      "username": "Usuario",
+      "role": "Rol",
+      "status": "Estado",
+      "createdAt": "Fecha de alta",
+      "lastAccessAt": "Último acceso",
+      "actions": "Acciones"
+    },
+    "roles": {
+      "user": "Usuario",
+      "admin": "Administrador"
+    },
+    "statuses": {
+      "active": "Activo",
+      "disabled": "Desactivado"
+    },
+    "pagination": {
+      "label": "Paginación de usuarios",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "summary": "Página {{page}} de {{pages}} ({{total}} usuarios)"
+    },
+    "actions": {
+      "reset": "Restablecer la contraseña de {{username}}",
+      "resetShort": "Restablecer contraseña",
+      "disable": "Desactivar a {{username}}",
+      "disableShort": "Desactivar",
+      "enable": "Reactivar a {{username}}",
+      "enableShort": "Reactivar",
+      "makeRole": {
+        "admin": "Hacer administrador a {{username}}",
+        "user": "Quitar el rol de administrador a {{username}}"
+      },
+      "makeRoleShort": {
+        "admin": "Hacer admin",
+        "user": "Quitar admin"
+      },
+      "delete": "Borrar a {{username}}",
+      "deleteShort": "Borrar"
+    },
+    "reset": {
+      "title": "Contraseña temporal de {{username}}",
+      "warning": "Cópiala ahora: no se volverá a mostrar. Vence en 72 horas y se pedirá cambiarla al entrar.",
+      "copy": "Copiar contraseña",
+      "copied": "Copiada",
+      "close": "Cerrar"
+    },
+    "delete": {
+      "title": "Borrar a {{username}}",
+      "warning": "Se eliminarán la cuenta y todos sus datos. No se puede deshacer.",
+      "label": "Escribe {{username}} para confirmar",
+      "confirm": "Borrar definitivamente",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "self": "No puedes hacer esto sobre tu propia cuenta.",
+      "lastAdmin": "Debe quedar al menos un administrador activo.",
+      "notFound": "El usuario ya no existe.",
+      "confirmation": "El nombre escrito no coincide con el usuario.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "nav": {
+    "label": "Secciones",
+    "users": "Usuarios",
+    "backups": "Respaldos"
+  },
+  "backups": {
+    "title": "Respaldos",
+    "intro": "Cada día a las 03:00 (UTC) se guarda una copia cifrada de toda la base de datos. Se conservan las últimas 10; antes de restaurar se guarda además una copia previa.",
+    "createNow": "Respaldar ahora",
+    "creating": "Respaldando…",
+    "created": "Respaldo creado.",
+    "caption": "Copias guardadas en el servidor",
+    "loading": "Cargando respaldos…",
+    "error": "No se pudieron cargar los respaldos.",
+    "empty": "Todavía no hay respaldos. El primero se hará hoy a las 03:00 (UTC), o pulsa «Respaldar ahora».",
+    "disabled": "Los respaldos no están configurados en este servidor (faltan BACKUP_DIR y BACKUP_ENCRYPTION_KEY).",
+    "busy": "Ya hay un respaldo o una restauración en curso. Inténtalo en un momento.",
+    "actionError": "No se pudo completar la operación.",
+    "columns": {
+      "date": "Fecha",
+      "kind": "Tipo",
+      "size": "Tamaño",
+      "actions": "Acciones"
+    },
+    "kinds": {
+      "todo": "Diario",
+      "prerestore": "Previo a restauración"
+    },
+    "restore": "Restaurar",
+    "restoreLabel": "Restaurar la copia del {{date}}",
+    "dialog": {
+      "title": "Restaurar la copia del {{date}}",
+      "warning": "Todos los datos actuales de todos los usuarios se reemplazarán por los de esta copia, incluidas las sesiones: quien haya entrado después de la copia tendrá que volver a iniciar sesión. Antes se guardará una copia previa por si necesitas volver atrás.",
+      "label": "Escribe {{id}} para confirmar",
+      "confirm": "Restaurar",
+      "restoring": "Restaurando…",
+      "cancel": "Cancelar",
+      "done": "Base de datos restaurada. Copia previa: {{safetyCopy}}. Inicia sesión de nuevo para continuar.",
+      "login": "Ir a iniciar sesión"
+    }
+  }
+}

@@ -1,0 +1,285 @@
+/**
+ * Shared contracts between the API, the web app and the admin panel:
+ * API prefix, supported locales and (later) request/response types.
+ */
+export const API_PREFIX = '/api/v1';
+
+export const SUPPORTED_LOCALES = ['es', 'en'] as const;
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = 'es';
+
+/** Limits of lists and tasks (design.md of mvp-lists-tasks). */
+export const LIST_NAME_MAX = 100;
+export const TASK_TITLE_MAX = 500;
+export const TASK_NOTES_MAX = 10000;
+export const MAX_LISTS = 100;
+export const MAX_TASKS_PER_LIST = 2000;
+/** Subtasks of a task (design.md of mvp-subtasks); the title reuses TASK_TITLE_MAX. */
+export const MAX_SUBTASKS_PER_TASK = 100;
+
+/** Tags (design.md of mvp-tags-star). */
+export const TAG_NAME_MAX = 50;
+export const MAX_TAGS_PER_USER = 100;
+export const MAX_TAGS_PER_TASK = 20;
+/** Fixed palette offered by the UI; the API accepts any `#RRGGBB`. */
+export const TAG_COLORS = [
+  '#e53935',
+  '#fb8c00',
+  '#fdd835',
+  '#43a047',
+  '#00acc1',
+  '#1e88e5',
+  '#8e24aa',
+  '#6d4c41',
+] as const;
+
+/** Tag as embedded in a task. */
+export interface TagDto {
+  id: string;
+  name: string;
+  /** `#RRGGBB` */
+  color: string;
+}
+
+/** Tag as returned by `/tags`. */
+export interface TagFullDto extends TagDto {
+  createdAt: string;
+}
+
+/** How a list shows its tasks: free order, grouped by tag or grouped by star. */
+export type ListViewMode = 'free' | 'tag' | 'star';
+export const LIST_VIEW_MODES: readonly ListViewMode[] = ['free', 'tag', 'star'];
+
+export interface ListDto {
+  id: string;
+  name: string;
+  viewMode: ListViewMode;
+  position: string;
+  createdAt: string;
+}
+
+/** Web Push subscriptions per user (design.md of mvp-pwa-reminders, D-013). */
+export const MAX_PUSH_SUBSCRIPTIONS_PER_USER = 10;
+
+export type ReminderStatus = 'pending' | 'sent' | 'missed' | 'cancelled';
+
+/** Reminder of a task: UTC instant plus the IANA zone of the browser that set it. */
+export interface ReminderDto {
+  remindAt: string;
+  timeZone: string;
+  status: ReminderStatus;
+}
+
+export interface SetReminderRequest {
+  /** ISO 8601 with zone or UTC; must be in the future. */
+  remindAt: string;
+  /** IANA zone, e.g. `America/Mexico_City`. */
+  timeZone: string;
+}
+
+export interface PushSubscriptionRequest {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+export interface PushSubscriptionDto {
+  id: string;
+  endpoint: string;
+  createdAt: string;
+}
+export interface PushSubscriptionResponse {
+  subscription: PushSubscriptionDto;
+}
+export interface VapidPublicKeyResponse {
+  publicKey: string;
+}
+
+export interface TaskDto {
+  id: string;
+  listId: string;
+  title: string;
+  notes: string | null;
+  completed: boolean;
+  completedAt: string | null;
+  position: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Subtasks of the task and how many are completed (`done/total` in the row). */
+  subtaskTotal: number;
+  subtaskDone: number;
+  /** `null` when the task has no reminder row. */
+  reminder: ReminderDto | null;
+  /** Important mark (star). */
+  starred: boolean;
+  /** Assigned tags ordered by the tag's creation time. */
+  tags: TagDto[];
+}
+
+export interface SubtaskDto {
+  id: string;
+  taskId: string;
+  title: string;
+  completed: boolean;
+  position: string;
+  createdAt: string;
+}
+
+export interface ListsResponse {
+  lists: ListDto[];
+}
+export interface ListResponse {
+  list: ListDto;
+}
+export interface TasksResponse {
+  tasks: TaskDto[];
+}
+export interface TaskResponse {
+  task: TaskDto;
+}
+export interface SubtasksResponse {
+  subtasks: SubtaskDto[];
+}
+export interface SubtaskResponse {
+  subtask: SubtaskDto;
+}
+
+export interface TagsResponse {
+  tags: TagFullDto[];
+}
+export interface TagResponse {
+  tag: TagFullDto;
+}
+export interface CreateTagRequest {
+  name: string;
+  color: string;
+}
+export interface UpdateTagRequest {
+  name?: string;
+  color?: string;
+}
+export interface SetTaskTagsRequest {
+  tagIds: string[];
+}
+
+export interface CreateListRequest {
+  name: string;
+}
+export interface UpdateListRequest {
+  name?: string;
+  viewMode?: ListViewMode;
+}
+export interface CreateTaskRequest {
+  title: string;
+  notes?: string | null;
+}
+export interface CreateSubtaskRequest {
+  title: string;
+}
+export interface UpdateSubtaskRequest {
+  title?: string;
+  completed?: boolean;
+}
+/** `beforeId`: the task the moved one goes in front of; `null` = end of the list. */
+export interface MoveTaskRequest {
+  beforeId: string | null;
+}
+export interface UpdateTaskRequest {
+  title?: string;
+  notes?: string | null;
+  completed?: boolean;
+  starred?: boolean;
+  /** Moves the task to the end of another list of the user. */
+  listId?: string;
+}
+
+/** The signed-in account as the API returns it (`GET /me`, login): never credentials. */
+export interface AuthUser {
+  id: string;
+  username: string;
+  role: 'user' | 'admin';
+  /** True after an admin reset: the account may only change its password (A-017). */
+  mustChangePassword: boolean;
+  welcomeDismissed: boolean;
+}
+
+export interface MeResponse {
+  user: AuthUser;
+}
+
+/** Body of `POST /auth/token` (mobile login, ADR-003). */
+export interface TokenRequest {
+  username: string;
+  password: string;
+}
+
+/** Body of `POST /auth/refresh`: a refresh token is single-use; reusing one revokes the session. */
+export interface RefreshRequest {
+  refreshToken: string;
+}
+
+/** Answer of `POST /auth/token` and `POST /auth/refresh`: opaque access token (15 min) + refresh. */
+export interface TokenPairResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: 'Bearer';
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+}
+
+/** localStorage key where web and admin persist the user's language choice. */
+export const LOCALE_STORAGE_KEY = 'todo.locale';
+
+/** Roles an account can hold; the admin panel shows and edits them. */
+export type AdminRole = 'user' | 'admin';
+
+/** One row of the admin user list: account data only, never credentials or user content (A-020). */
+export interface AdminUser {
+  id: string;
+  username: string;
+  role: AdminRole;
+  status: 'active' | 'disabled';
+  /** ISO 8601 */
+  createdAt: string;
+  /** ISO 8601; `null` when the account never signed in. */
+  lastAccessAt: string | null;
+}
+
+/** Response of `GET /admin/users`. */
+export interface AdminUserPage {
+  items: AdminUser[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export const ADMIN_USERS_DEFAULT_PAGE_SIZE = 20;
+export const ADMIN_USERS_MAX_PAGE_SIZE = 100;
+
+/** `todo`: daily or on-demand copy (10 kept); `prerestore`: safety copy taken before a restore (3 kept). */
+export type AdminBackupKind = 'todo' | 'prerestore';
+
+/** One encrypted database copy on the server (`GET /admin/backups`). */
+export interface AdminBackup {
+  /** File name without `.sql.gz.enc`, e.g. `todo-20261211-030000`; also the restore confirmation. */
+  id: string;
+  kind: AdminBackupKind;
+  /** ISO 8601 (UTC) */
+  createdAt: string;
+  sizeBytes: number;
+}
+
+function isLocale(value: unknown): value is Locale {
+  return (SUPPORTED_LOCALES as readonly unknown[]).includes(value);
+}
+
+/**
+ * Picks the UI language: a valid stored choice wins; otherwise the first browser
+ * language starting with `en` gives `en`; anything else gives `es`.
+ */
+export function resolveLocale(
+  stored: string | null | undefined,
+  languages: readonly string[],
+): Locale {
+  if (isLocale(stored)) return stored;
+  const first = languages.find((l) => l.toLowerCase().startsWith('en'));
+  return first ? 'en' : DEFAULT_LOCALE;
+}

@@ -1,0 +1,55 @@
+{
+  "app": {
+    "name": "My tasks",
+    "loading": "Loading…",
+    "offline": "Can't reach the server.",
+    "retry": "Retry"
+  },
+  "server": {
+    "description": "Enter the address of the My tasks server you want to use. The app checks that it answers before asking for your username.",
+    "url": "Server address",
+    "placeholder": "tasks.example.com",
+    "submit": "Continue",
+    "insecure": "Unencrypted connection (http): your password travels in clear text. Use it only on your local network.",
+    "errors": {
+      "empty": "Enter the server address.",
+      "invalidUrl": "That address is not valid. Example: https://tasks.example.com",
+      "unreachable": "Couldn't connect to that server. Check the address and your connection.",
+      "notTodo": "That server answers, but it is not a My tasks server."
+    }
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "noAccount": "No account? Create one on the web."
+    },
+    "logout": "Sign out",
+    "changePassword": {
+      "title": "Change password",
+      "required": "You must change your temporary password before continuing.",
+      "current": "Current password",
+      "new": "New password",
+      "hint": "Between 10 and 128 characters, not a common password.",
+      "submit": "Change password"
+    },
+    "errors": {
+      "invalidCredentials": "Wrong username or password.",
+      "wrongCurrent": "The current password is not correct.",
+      "invalidNew": "The new password does not meet the policy: 10 to 128 characters and not a common one.",
+      "disabled": "This account is disabled.",
+      "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
+      "invalidInput": "Check the username and password.",
+      "network": "Couldn't connect to the server. Check your connection.",
+      "generic": "Something went wrong. Try again."
+    },
+    "server": "Server: {{host}}",
+    "changeServer": "Change server"
+  },
+  "home": {
+    "greeting": "Hi, {{username}}.",
+    "comingSoon": "Your lists and tasks arrive in the next version of the app."
+  }
+}

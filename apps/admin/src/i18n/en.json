@@ -1,0 +1,149 @@
+{
+  "app": {
+    "title": "Admin panel",
+    "welcome": "Welcome to the admin panel."
+  },
+  "language": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "loading": "Loading…",
+    "logout": "Sign out",
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in"
+    },
+    "denied": {
+      "title": "Access denied",
+      "message": "Your account is not allowed to use the admin panel.",
+      "back": "Back to sign in"
+    },
+    "errors": {
+      "invalidCredentials": "Wrong username or password.",
+      "disabled": "This account is disabled.",
+      "mustChange": "Change your temporary password in the web app before entering the panel.",
+      "invalidInput": "Check your details and try again.",
+      "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "caption": "Registered accounts",
+    "signedInAs": "Signed in as {{username}}",
+    "loading": "Loading users…",
+    "error": "The user list could not be loaded.",
+    "empty": "No matching users.",
+    "never": "Never",
+    "search": {
+      "label": "Search",
+      "submit": "Search users"
+    },
+    "columns": {
+      "username": "Username",
+      "role": "Role",
+      "status": "Status",
+      "createdAt": "Created",
+      "lastAccessAt": "Last access",
+      "actions": "Actions"
+    },
+    "roles": {
+      "user": "User",
+      "admin": "Administrator"
+    },
+    "statuses": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "pagination": {
+      "label": "User list pagination",
+      "previous": "Previous",
+      "next": "Next",
+      "summary": "Page {{page}} of {{pages}} ({{total}} users)"
+    },
+    "actions": {
+      "reset": "Reset the password of {{username}}",
+      "resetShort": "Reset password",
+      "disable": "Disable {{username}}",
+      "disableShort": "Disable",
+      "enable": "Re-enable {{username}}",
+      "enableShort": "Enable",
+      "makeRole": {
+        "admin": "Make {{username}} an administrator",
+        "user": "Remove the administrator role from {{username}}"
+      },
+      "makeRoleShort": {
+        "admin": "Make admin",
+        "user": "Remove admin"
+      },
+      "delete": "Delete {{username}}",
+      "deleteShort": "Delete"
+    },
+    "reset": {
+      "title": "Temporary password for {{username}}",
+      "warning": "Copy it now: it will not be shown again. It expires in 72 hours and must be changed on sign-in.",
+      "copy": "Copy password",
+      "copied": "Copied",
+      "close": "Close"
+    },
+    "delete": {
+      "title": "Delete {{username}}",
+      "warning": "The account and all its data will be removed. This cannot be undone.",
+      "label": "Type {{username}} to confirm",
+      "confirm": "Delete permanently",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "self": "You cannot do this on your own account.",
+      "lastAdmin": "At least one active administrator must remain.",
+      "notFound": "The user no longer exists.",
+      "confirmation": "The typed name does not match the user.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "nav": {
+    "label": "Sections",
+    "users": "Users",
+    "backups": "Backups"
+  },
+  "backups": {
+    "title": "Backups",
+    "intro": "Every day at 03:00 (UTC) an encrypted copy of the whole database is saved. The latest 10 are kept; a safety copy is also taken before each restore.",
+    "createNow": "Back up now",
+    "creating": "Backing up…",
+    "created": "Backup created.",
+    "caption": "Copies stored on the server",
+    "loading": "Loading backups…",
+    "error": "Could not load the backups.",
+    "empty": "No backups yet. The first one runs today at 03:00 (UTC), or press “Back up now”.",
+    "disabled": "Backups are not configured on this server (BACKUP_DIR and BACKUP_ENCRYPTION_KEY are missing).",
+    "busy": "A backup or restore is already running. Try again in a moment.",
+    "actionError": "The operation could not be completed.",
+    "columns": {
+      "date": "Date",
+      "kind": "Type",
+      "size": "Size",
+      "actions": "Actions"
+    },
+    "kinds": {
+      "todo": "Daily",
+      "prerestore": "Before restore"
+    },
+    "restore": "Restore",
+    "restoreLabel": "Restore the copy from {{date}}",
+    "dialog": {
+      "title": "Restore the copy from {{date}}",
+      "warning": "All current data of every user will be replaced by this copy, sessions included: anyone who signed in after it will have to sign in again. A safety copy is saved first in case you need to go back.",
+      "label": "Type {{id}} to confirm",
+      "confirm": "Restore",
+      "restoring": "Restoring…",
+      "cancel": "Cancel",
+      "done": "Database restored. Safety copy: {{safetyCopy}}. Sign in again to continue.",
+      "login": "Go to sign in"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+# Edge proxy (ADR-006). TLS is terminated by Cloudflare (or not used on a local install),
+# so Caddy serves plain HTTP on 8080 inside the network; compose publishes it as HTTP_PORT.
+# SITE_ADDRESS / ADMIN_ADDRESS come from .env; defaults serve http://localhost and
+# http://admin.localhost. Use `http://` in front of a real hostname to keep Caddy on plain HTTP.
+{
+	admin off
+	auto_https off
+	http_port 8080
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+}
+
+{$SITE_ADDRESS:http://localhost} {
+	import security_headers
+	header Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+{$ADMIN_ADDRESS:http://admin.localhost} {
+	import security_headers
+	header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		reverse_proxy admin:8080
+	}
+}

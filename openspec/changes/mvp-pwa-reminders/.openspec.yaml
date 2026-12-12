@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "PWA instalable con modo sin conexión básico y recordatorios con notificaciones Web Push enviadas por un programador en la API."
+dependsOn: ["mvp-lists-tasks"]

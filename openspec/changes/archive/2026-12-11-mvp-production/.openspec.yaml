@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-11
+goal: "Imágenes de Docker y compose de producción que cualquiera puede construir y correr, con proxy, cloudflared opcional, respaldos cifrados y guías de instalación propia y de publicación con Cloudflare."
+dependsOn: ["mvp-admin-panel", "mvp-welcome", "mvp-pwa-reminders", "mvp-ordering-grouping", "mvp-search-move"]

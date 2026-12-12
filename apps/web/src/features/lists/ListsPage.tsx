@@ -1,0 +1,202 @@
+import type { ListDto } from '@todo/shared';
+import { LIST_NAME_MAX } from '@todo/shared';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { api, ApiError } from '../../api/client';
+import { TasksPanel } from '../tasks/TasksPanel';
+import { ConfirmDialog } from './ConfirmDialog';
+
+/** Protected home: sidebar with the user's lists plus the open list's tasks. */
+export function ListsPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { listId } = useParams();
+  const [lists, setLists] = useState<ListDto[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [deleting, setDeleting] = useState<ListDto | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.lists
+      .list()
+      .then((r) => active && setLists(r))
+      .catch(() => active && setLoadFailed(true));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fail = useCallback(
+    (error: unknown) =>
+      setMessage(
+        error instanceof ApiError && error.code === 'quota_exceeded'
+          ? t('lists.quota')
+          : t('lists.actionError'),
+      ),
+    [t],
+  );
+
+  async function createList(e: FormEvent) {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    setMessage(null);
+    try {
+      const list = await api.lists.create(name);
+      setLists((prev) => [...(prev ?? []), list]);
+      setNewName('');
+      setCreating(false);
+      void navigate(`/lists/${list.id}`);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  async function renameList(e: FormEvent, id: string) {
+    e.preventDefault();
+    const name = renameValue.trim();
+    if (!name) return;
+    setMessage(null);
+    try {
+      const updated = await api.lists.rename(id, name);
+      setLists((prev) => (prev ?? []).map((l) => (l.id === id ? updated : l)));
+      setRenamingId(null);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  async function confirmDelete(list: ListDto) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.lists.remove(list.id);
+      const remaining = (lists ?? []).filter((l) => l.id !== list.id);
+      setLists(remaining);
+      setDeleting(null);
+      if (list.id === listId) void navigate(remaining[0] ? `/lists/${remaining[0].id}` : '/');
+    } catch (error) {
+      setDeleting(null);
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const current = lists?.find((l) => l.id === listId) ?? null;
+  const first = lists?.[0];
+  if (!listId && first) return <Navigate to={`/lists/${first.id}`} replace />;
+
+  return (
+    <section data-testid="task-list-home" aria-label={t('auth.home.label')} className="lists-page">
+      <nav aria-label={t('lists.sidebar')} className="sidebar">
+        <h2>{t('lists.sidebar')}</h2>
+        {loadFailed && <p role="alert">{t('lists.loadError')}</p>}
+        <ul>
+          {(lists ?? []).map((list) => (
+            <li key={list.id}>
+              {renamingId === list.id ? (
+                <form onSubmit={(e) => void renameList(e, list.id)}>
+                  <input
+                    aria-label={t('lists.renameLabel')}
+                    value={renameValue}
+                    maxLength={LIST_NAME_MAX}
+                    autoFocus
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setRenamingId(null);
+                    }}
+                  />
+                  <button type="submit">{t('lists.save')}</button>
+                  <button type="button" onClick={() => setRenamingId(null)}>
+                    {t('lists.cancel')}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <Link
+                    to={`/lists/${list.id}`}
+                    aria-current={list.id === listId ? 'page' : undefined}
+                  >
+                    {list.name}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`${t('lists.rename')}: ${list.name}`}
+                    onClick={() => {
+                      setRenamingId(list.id);
+                      setRenameValue(list.name);
+                    }}
+                  >
+                    {t('lists.rename')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${t('lists.delete')}: ${list.name}`}
+                    onClick={() => setDeleting(list)}
+                  >
+                    {t('lists.delete')}
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        {creating ? (
+          <form onSubmit={(e) => void createList(e)}>
+            <input
+              aria-label={t('lists.newName')}
+              value={newName}
+              maxLength={LIST_NAME_MAX}
+              autoFocus
+              onChange={(e) => setNewName(e.target.value)}
+            />
+            <button type="submit">{t('lists.create')}</button>
+            <button type="button" onClick={() => setCreating(false)}>
+              {t('lists.cancel')}
+            </button>
+          </form>
+        ) : (
+          <button type="button" onClick={() => setCreating(true)}>
+            {t('lists.new')}
+          </button>
+        )}
+        {message && <p role="alert">{message}</p>}
+      </nav>
+      <div className="list-content">
+        {current ? (
+          <TasksPanel
+            key={current.id}
+            listId={current.id}
+            listName={current.name}
+            viewMode={current.viewMode}
+            lists={lists ?? []}
+            onViewModeChange={(updated) =>
+              setLists((prev) => (prev ?? []).map((l) => (l.id === updated.id ? updated : l)))
+            }
+          />
+        ) : (
+          lists && lists.length === 0 && <p>{t('lists.empty')}</p>
+        )}
+      </div>
+      {deleting && (
+        <ConfirmDialog
+          title={t('lists.deleteTitle')}
+          body={t('lists.deleteBody', { name: deleting.name })}
+          confirmLabel={t('lists.deleteConfirm')}
+          cancelLabel={t('lists.cancel')}
+          busy={busy}
+          onConfirm={() => void confirmDelete(deleting)}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+    </section>
+  );
+}

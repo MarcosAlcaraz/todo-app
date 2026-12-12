@@ -1,0 +1,121 @@
+# Tasks — mvp-lists-tasks
+
+- [x] 1.1 Esquema y migración de listas y tareas
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.1, US-30.2
+  - **Acceptance:** none
+  - **Owner profile:** database
+  - **Dependencies:** none
+  - **Definition of done:** tablas `lists` y `tasks` (y enum `list_view_mode`) en `apps/api/src/db/schema.ts` según design.md, migración SQL generada con `pnpm db:generate` en `apps/api/drizzle/`; `createTestDb().truncate()` en `apps/api/test/helpers.ts` incluye las tablas nuevas; prueba en `apps/api/test/schema-lists.test.ts` que aplica la migración y verifica el borrado en cascada usuario → listas → tareas y que `title_enc` no admite null.
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.2 Cifrado AES-256-GCM de campos y validación de `DATA_ENCRYPTION_KEY`
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/encryption.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.6
+  - **Acceptance:** AC-30.6.4, AC-30.6.5
+  - **Owner profile:** backend
+  - **Dependencies:** none
+  - **Definition of done:** `apps/api/src/lib/crypto.ts` (formato `v1.<iv>.<ct+tag>`, AAD `<tabla>.<columna>:<id>`, error tipado al fallar la autenticación) y `loadConfig` con `dataEncryptionKey: Buffer` que rechaza clave ausente o que no decodifica a 32 bytes con un mensaje claro sin imprimir la clave; `apps/api/test/helpers.ts` `testConfig` provee una clave de prueba; pruebas en `apps/api/test/crypto.test.ts` y `apps/api/test/config.test.ts` (round trip; mismo texto cifra distinto cada vez; alterar un byte o mover a otro id lanza error; sin clave y con clave de 16 bytes `loadConfig` lanza mencionando `DATA_ENCRYPTION_KEY`).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.3 Entorno: DATA_ENCRYPTION_KEY en compose, Playwright y CI
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/encryption.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.6
+  - **Acceptance:** AC-30.6.5
+  - **Owner profile:** fullstack
+  - **Dependencies:** 1.2
+  - **Definition of done:** `DATA_ENCRYPTION_KEY` con un valor de desarrollo (32 bytes en base64, marcado como no secreto) en `docker-compose.yml`, en el `env` del servidor API de `playwright.config.ts` y en los jobs de CI de `.github/workflows/ci.yml` que arrancan la API; `.env.example` conserva la variable vacía; `tests/api-boot-key.sh` arranca `apps/api/src/server.ts` con `tsx` sin la variable y comprueba que sale con código distinto de 0 y que la salida menciona `DATA_ENCRYPTION_KEY`.
+  - **Verification gate:** cmd:bash tests/api-boot-key.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.4 API de listas con lista inicial `Tareas` y aislamiento por usuario
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.1, US-30.6
+  - **Acceptance:** AC-30.1.1, AC-30.1.2, AC-30.1.3
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1, 1.2
+  - **Definition of done:** `apps/api/src/lib/position.ts` (`positionAfter`, con prueba de orden) y plugin `apps/api/src/modules/lists/` (routes, service, repository) registrado en `buildApp()` con `GET/POST /lists`, `GET/PATCH/DELETE /lists/:id`; nombre cifrado con `crypto.ts`, validación 1–100 y cuota de 100 (422); lista ajena o inexistente ⇒ 404; `registerUser` crea la lista `Tareas` en la misma transacción; DTO y límites en `packages/shared/src`; `apps/api/openapi.yaml` actualizado; pruebas en `apps/api/test/lists.test.ts` (lista inicial tras registro; crear/renombrar/borrar con borrado en cascada de tareas; usuario B recibe 404 en `GET /lists/{id}` de A; 401 sin sesión; 422 por nombre vacío).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.5 API de tareas: crear, leer, editar, completar y borrar
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.2, US-30.6
+  - **Acceptance:** AC-30.2.1, AC-30.2.2, AC-30.2.3, AC-30.2.5, AC-30.2.6, AC-30.6.3
+  - **Owner profile:** backend
+  - **Dependencies:** 1.4
+  - **Definition of done:** plugin `apps/api/src/modules/tasks/` con `GET/POST /lists/:id/tasks` y `GET/PATCH/DELETE /tasks/:id` según design.md; título y notas cifrados con AAD por fila (id generado en la app); nueva tarea al final por `positionAfter`; `completed` solo cambia `completed_at`, nunca `position`; validaciones 422 (título 1–500, notas ≤ 10 000, cuota 2 000); tarea ajena ⇒ 404; DTO y límites en `packages/shared/src` y `openapi.yaml`; pruebas en `apps/api/test/tasks.test.ts` (agregar queda al final y llega descifrada; editar título y notas persiste; completar y desmarcar conserva `position`; borrar y luego `GET /tasks/{id}` ⇒ 404; otro usuario ⇒ 404; título vacío ⇒ 422).
+  - **Verification gate:** cmd:pnpm test --project api
+  - **mockup_ref:** n/a
+
+- [x] 1.6 Pruebas de cifrado en reposo: fila, `pg_dump` y valor alterado
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/encryption.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.6
+  - **Acceptance:** AC-30.6.1, AC-30.6.2, AC-30.6.3, AC-30.6.4
+  - **Owner profile:** backend
+  - **Dependencies:** 1.5
+  - **Definition of done:** `apps/api/test/encryption-at-rest.test.ts` crea una lista y tareas (`Comprar leche` con notas) por la API y verifica: la fila leída con SQL directo no contiene el texto y empieza con `v1.`; el volcado de `pg_dump` de esa base no contiene ningún título, nota ni nombre de lista; la API los devuelve descifrados; tras alterar un byte de `title_enc` con SQL, `GET /tasks/{id}` responde 500 `data_unreadable`, la colección omite la fila y el log de error se emitió sin el valor; `tests/encryption-at-rest.sh` exporta `DATABASE_URL` (por defecto el de `tests/api-with-db.sh`), falla si falta `pg_dump` o la base y ejecuta solo ese archivo de prueba, de modo que no se salta en silencio.
+  - **Verification gate:** cmd:bash tests/encryption-at-rest.sh
+  - **mockup_ref:** n/a
+
+- [x] 1.7 Web: cliente de API, listas (crear, renombrar, borrar con confirmación)
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.1
+  - **Acceptance:** AC-30.1.1, AC-30.1.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.4
+  - **Definition of done:** métodos `lists.*` en `apps/web/src/api/client.ts`; `features/lists/` con barra lateral, nueva lista, renombrar en línea y diálogo `role="alertdialog"` de confirmación para borrar; la ruta protegida `/` conserva `data-testid="task-list-home"` y abre la primera lista, `/lists/:listId` abre una; textos solo en `i18n/es.json` y `en.json` con las mismas claves; pruebas de componente en `apps/web/src/features/lists/lists.test.tsx` (muestra `Tareas`; crear y renombrar llaman a la API; borrar exige confirmar y cancelar no borra).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.8 Web: tareas con grupo Completadas plegable
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.2
+  - **Acceptance:** AC-30.2.1, AC-30.2.2, AC-30.2.3, AC-30.2.4, AC-30.2.5
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.5, 1.7
+  - **Definition of done:** métodos `tasks.*` en el cliente; `features/tasks/` con campo «Agregar una tarea» (Enter envía y limpia), casilla de completar, panel de edición de título y notas, borrar, y encabezado `Completadas (N)` con `aria-expanded` que pliega y despliega; completadas con `text-decoration: line-through`; pendientes y completadas se separan en el cliente conservando el orden de `position`; textos en ambos catálogos i18n; pruebas de componente en `apps/web/src/features/tasks/tasks.test.tsx` (Enter agrega al final; completar mueve a Completadas tachada; clic en el encabezado alterna y muestra el conteo; desmarcar regresa a su sitio).
+  - **Verification gate:** cmd:pnpm test --project web
+  - **mockup_ref:** n/a
+
+- [x] 1.9 E2E de listas en la web
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.1
+  - **Acceptance:** AC-30.1.1, AC-30.1.2
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.7
+  - **Definition of done:** `e2e/web/lists.spec.ts` registra un usuario nuevo (con el patrón de `auth.spec.ts`, incluida la espera del token de Turnstile) y comprueba que existe la lista `Tareas`; crea una lista, la renombra, agrega una tarea, borra la lista confirmando y verifica que desaparece junto con su tarea; un test por criterio, sin prueba cruzada a otro navegador (los proyectos `web-mobile-webkit` omiten lo que depende de la cookie `Secure`).
+  - **Verification gate:** playwright:e2e/web/lists.spec.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.10 E2E de tareas en la web
+  - **Change:** mvp-lists-tasks
+  - **Spec:** `openspec/changes/mvp-lists-tasks/specs/lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US-30.2
+  - **Acceptance:** AC-30.2.1, AC-30.2.2, AC-30.2.3, AC-30.2.4, AC-30.2.5
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.8
+  - **Definition of done:** `e2e/web/tasks.spec.ts` con un test por criterio: agregar con Enter queda al final de las pendientes; editar título y notas persiste tras `page.reload()`; completar mueve la tarea a `Completadas` con el texto tachado; el encabezado pliega y despliega y muestra el conteo; desmarcar devuelve la tarea a su posición anterior entre las pendientes.
+  - **Verification gate:** playwright:e2e/web/tasks.spec.ts
+  - **mockup_ref:** n/a

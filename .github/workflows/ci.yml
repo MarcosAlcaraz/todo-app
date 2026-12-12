@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: todo
+          POSTGRES_PASSWORD: todo_dev_password
+          POSTGRES_DB: todo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U todo -d todo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://todo:todo_dev_password@localhost:5432/todo
+      # CI-only AES-256 key: base64 of the 32 ASCII bytes "dev-only-data-key-not-a-secret!!".
+      DATA_ENCRYPTION_KEY: ZGV2LW9ubHktZGF0YS1rZXktbm90LWEtc2VjcmV0ISE= # gitleaks:allow
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @todo/shared build
+
+      - name: Install browsers
+        run: pnpm exec playwright install --with-deps chromium webkit
+
+      - name: E2E (Chromium)
+        run: pnpm e2e --project=web-desktop --project=admin-desktop
+
+      # Session flows on Safari's engine: the cookie must not be Secure over http (COOKIE_SECURE).
+      - name: E2E (WebKit mobile)
+        run: pnpm e2e --project=web-mobile-webkit
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  mobile:
+    # Android app (apps/mobile): lint, typecheck and Vitest run in `check`; this job proves the
+    # JavaScript bundle builds. The APK itself is built on the server (scripts/build-apk.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @todo/shared build
+
+      - name: Android bundle
+        run: pnpm --filter @todo/mobile export:android
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compose health
+        run: bash tests/compose-health.sh
+
+  images:
+    # PR: build every image (no push). main: build and push to GHCR tagged with the commit SHA.
+    # The only environment is local (docker compose), so there is no remote deploy step.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Delivery check
+        run: bash tests/delivery-check.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build images
+        if: github.event_name != 'push'
+        run: |
+          for app in api web admin; do
+            docker build -f "apps/$app/Dockerfile" -t "todo-$app:ci" .
+          done
+
+      - name: Build and push images
+        if: github.event_name == 'push'
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for app in api web admin; do
+            docker build -f "apps/$app/Dockerfile" -t "$repo/todo-$app:${GITHUB_SHA::7}" -t "$repo/todo-$app:latest" .
+            docker push --all-tags "$repo/todo-$app"
+          done
