@@ -16,3 +16,22 @@ export function authErrorKey(error: unknown, context: 'login' | 'changePassword'
       return 'auth.errors.generic';
   }
 }
+
+/** i18n key for a failed list/task/subtask/tag call. */
+export function dataErrorKey(error: unknown): string {
+  if (!(error instanceof ApiError) || error.status === 0) return 'errors.network';
+  switch (error.code) {
+    case 'invalid_input':
+      return 'errors.invalidInput';
+    case 'quota_exceeded':
+      return 'errors.quota';
+    case 'not_found':
+      return 'errors.notFound';
+    case 'invalid_reminder':
+      return 'errors.invalidReminder';
+    case 'task_completed':
+      return 'errors.taskCompleted';
+    default:
+      return 'errors.generic';
+  }
+}

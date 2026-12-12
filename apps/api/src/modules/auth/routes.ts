@@ -7,6 +7,10 @@ import type {
 } from 'fastify';
 import type { AppConfig } from '../../config.js';
 import type { Database } from '../../db/client.js';
+import type { SessionDto } from '@todo/shared';
+import { deviceOf } from '../../lib/device.js';
+import { isUuid } from '../../lib/http.js';
+import * as repo from './repository.js';
 import { createAuthService, type AuthFailure, type PublicUser } from './service.js';
 import type { TurnstileVerifier } from './turnstile.js';
 
@@ -187,7 +191,7 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
     if (!(await verifyTurnstile(token, request.ip))) {
       return fail(reply, 400, 'turnstile_failed', 'Turnstile verification failed');
     }
-    const result = await service.register(body.username, body.password);
+    const result = await service.register(body.username, body.password, deviceOf(request));
     if (!result.ok) return sendFailure(reply, result);
     setSessionCookie(reply, result.session.token, result.session.expiresAt);
     return reply.code(201).send({ user: result.user });
@@ -195,7 +199,7 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
 
   api.post('/auth/login', async (request, reply) => {
     const { username, password } = bodyOf(request);
-    const result = await service.login(username, password);
+    const result = await service.login(username, password, deviceOf(request));
     if (!result.ok) return sendFailure(reply, result);
     setSessionCookie(reply, result.session.token, result.session.expiresAt);
     return { user: result.user };
@@ -210,7 +214,7 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
 
   api.post('/auth/token', async (request, reply) => {
     const { username, password } = bodyOf(request);
-    const result = await service.issueTokens(username, password);
+    const result = await service.issueTokens(username, password, deviceOf(request));
     if (!result.ok) return sendFailure(reply, result);
     return result.tokens;
   });
@@ -270,6 +274,40 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
     if (!user) return fail(reply, 401, 'unauthorized', 'Authentication required');
     return { user };
   });
+
+  // account-sessions: the devices signed in to the account.
+  api.get('/me/sessions', { preHandler: authenticate }, async (request) => {
+    const rows = await repo.listUserSessions(db, request.user!.id);
+    const list: SessionDto[] = rows.map((row) => ({
+      id: row.id,
+      kind: row.kind as SessionDto['kind'],
+      device: row.device,
+      createdAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt.toISOString(),
+      current: row.id === request.sessionId,
+    }));
+    return { sessions: list };
+  });
+
+  api.delete<{ Params: { id: string } }>(
+    '/me/sessions/:id',
+    { preHandler: authenticate },
+    async (request, reply) => {
+      const { id } = request.params;
+      // This device signs out with /auth/logout, which also clears its cookie.
+      if (id === request.sessionId) {
+        return fail(reply, 422, 'current_session', 'Use logout to end the current session');
+      }
+      if (!isUuid(id) || !(await repo.deleteUserSession(db, request.user!.id, id))) {
+        return fail(reply, 404, 'not_found', 'Not found');
+      }
+      return reply.code(204).send();
+    },
+  );
+
+  api.post('/me/sessions/revoke-others', { preHandler: authenticate }, async (request) => ({
+    revoked: await repo.deleteOtherUserSessions(db, request.user!.id, request.sessionId!),
+  }));
 
   // Anonymous-friendly session probe for the web bootstrap: 200 with `user: null` when signed out,
   // so a logged-out page load does not log a 401 in the browser console (AC-10.1.3).

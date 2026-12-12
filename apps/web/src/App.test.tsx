@@ -28,13 +28,26 @@ describe('web App', () => {
 
   it('renders the initial screen in Spanish by default', () => {
     renderApp();
-    expect(screen.getByRole('heading', { level: 1, name: 'Mis tareas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "It's Done - ToDo" })).toBeInTheDocument();
+    expect(screen.getByLabelText('Idioma')).toBeInTheDocument();
+  });
+
+  it('applies and remembers the theme and accent chosen on this device', async () => {
+    renderApp();
+    await userEvent.selectOptions(screen.getByLabelText('Tema'), 'dark');
+    await userEvent.selectOptions(screen.getByLabelText('Color'), 'teal');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.accent).toBe('teal');
+    expect(window.localStorage.getItem('todo.theme')).toBe('dark');
+    expect(window.localStorage.getItem('todo.accent')).toBe('teal');
+    await userEvent.selectOptions(screen.getByLabelText('Tema'), 'system');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
   it('switches to English without reload, persists the choice and updates <html lang>', async () => {
     renderApp();
     await userEvent.selectOptions(screen.getByLabelText('Idioma'), 'en');
-    expect(screen.getByRole('heading', { level: 1, name: 'My tasks' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Language')).toBeInTheDocument();
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
     expect(document.documentElement.lang).toBe('en');
   });

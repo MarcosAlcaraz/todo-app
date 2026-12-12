@@ -59,10 +59,17 @@ export const listsPlugin: FastifyPluginCallback<ListsPluginOptions> = (api, opti
     return { list: result.list };
   });
 
+  api.post<{ Params: { id: string } }>('/lists/:id/reset', guard, async (request, reply) => {
+    if (!isUuid(request.params.id)) return notFound(reply);
+    const result = await service.reset(userId(request), request.params.id);
+    if (!result.ok) return sendFailure(request, reply, result);
+    return { list: result.list };
+  });
+
   api.delete<{ Params: { id: string } }>('/lists/:id', guard, async (request, reply) => {
     if (!isUuid(request.params.id)) return notFound(reply);
     const result = await service.remove(userId(request), request.params.id);
-    if (!result.ok) return notFound(reply);
+    if (!result.ok) return sendFailure(request, reply, result);
     return reply.code(204).send();
   });
 

@@ -13,9 +13,9 @@ test('AC-10.1.3 admin home renders translated, switches language, no console err
 
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Panel de administración' }),
+    page.getByRole('heading', { level: 1, name: "Administración · It's Done" }),
   ).toBeVisible();
   await page.getByLabel('Idioma').selectOption('en');
-  await expect(page.getByRole('heading', { level: 1, name: 'Admin panel' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: "Admin · It's Done" })).toBeVisible();
   expect(errors).toEqual([]);
 });

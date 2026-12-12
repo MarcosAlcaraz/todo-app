@@ -11,7 +11,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { radius, useTheme } from './theme';
+import { font, radius, useTheme } from './theme';
 
 export function Screen({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -116,23 +116,24 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: 24, gap: 16, flexGrow: 1, justifyContent: 'center' },
-  title: { fontSize: 28, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 22 },
+  title: { fontSize: 28, fontFamily: font.bold },
+  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
   field: { gap: 6 },
-  label: { fontSize: 14 },
+  label: { fontFamily: font.regular, fontSize: 14 },
   input: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    fontFamily: font.regular,
     fontSize: 16,
   },
   button: {
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingVertical: 14,
     alignItems: 'center',
     minHeight: 48,
     justifyContent: 'center',
   },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  buttonText: { fontSize: 16, fontFamily: font.semibold },
 });

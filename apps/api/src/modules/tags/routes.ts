@@ -51,6 +51,22 @@ export const tagsPlugin: FastifyPluginCallback<TagsPluginOptions> = (api, option
     return { tag: result.tag };
   });
 
+  api.put('/tags/order', guard, async (request, reply) => {
+    const result = await service.reorder(userId(request), bodyOf(request).ids);
+    if (!result.ok) return sendFailure(request, reply, result);
+    return { tags: result.tags };
+  });
+
+  api.post<IdParams>('/tags/:id/merge', guard, async (request, reply) => {
+    const into = bodyOf(request).into;
+    if (!isUuid(request.params.id) || (typeof into === 'string' && !isUuid(into))) {
+      return notFound(reply);
+    }
+    const result = await service.merge(userId(request), request.params.id, into);
+    if (!result.ok) return sendFailure(request, reply, result);
+    return { tag: result.tag };
+  });
+
   api.delete<IdParams>('/tags/:id', guard, async (request, reply) => {
     if (!isUuid(request.params.id)) return notFound(reply);
     const result = await service.remove(userId(request), request.params.id);

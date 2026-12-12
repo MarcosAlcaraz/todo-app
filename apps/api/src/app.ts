@@ -15,6 +15,9 @@ import { createTurnstileVerifier, type TurnstileVerifier } from './modules/auth/
 import { createCipher } from './lib/crypto.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { listsPlugin } from './modules/lists/routes.js';
+import { transferPlugin } from './modules/transfer/routes.js';
+import { focusPlugin } from './modules/focus/routes.js';
+import { preferencesPlugin } from './modules/preferences/routes.js';
 import { pushPlugin } from './modules/push/routes.js';
 import { remindersPlugin } from './modules/reminders/routes.js';
 import { subtasksPlugin } from './modules/subtasks/routes.js';
@@ -71,6 +74,9 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
         api.register(remindersPlugin, { db, cipher });
         api.register(pushPlugin, { db, vapid: config.vapid });
         api.register(tagsPlugin, { db, cipher });
+        api.register(preferencesPlugin, { db });
+        api.register(focusPlugin, { db, cipher });
+        api.register(transferPlugin, { db, cipher });
       }
       done();
     },

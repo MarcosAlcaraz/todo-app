@@ -5,12 +5,21 @@ import type { TokenStore } from './token-store';
 export type Session = ReturnType<typeof createSession>;
 
 /** Session lifecycle of the app, without React: login, restore, logout, change password. */
-export function createSession({ api, store }: { api: ApiClient; store: TokenStore }) {
+export function createSession({
+  api,
+  store,
+  device,
+}: {
+  api: ApiClient;
+  store: TokenStore;
+  /** Label of this phone for «Signed-in devices». */
+  device?: () => string | undefined;
+}) {
   const me = async () => (await api.request<MeResponse>('GET', '/me')).user;
 
   /** Saves the pair only while `/me` confirms it; a failure leaves nothing behind. */
   async function login(username: string, password: string): Promise<AuthUser> {
-    const body: TokenRequest = { username, password };
+    const body: TokenRequest = { username, password, device: device?.() };
     const pair = await api.requestPublic<TokenPairResponse>('POST', '/auth/token', body);
     await store.save({ accessToken: pair.accessToken, refreshToken: pair.refreshToken });
     try {

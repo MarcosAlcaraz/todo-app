@@ -1,17 +1,22 @@
 import type { ListDto } from '@todo/shared';
-import { LIST_NAME_MAX } from '@todo/shared';
+import { LIST_NAME_MAX, listTree, TASK_VIEW_KINDS } from '@todo/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../api/client';
 import { TasksPanel } from '../tasks/TasksPanel';
+import { ProcessInbox } from '../views/ProcessInbox';
+import { ViewPanel } from '../views/ViewPanel';
 import { ConfirmDialog } from './ConfirmDialog';
+import { refreshBadge } from '../settings/badge';
+import { ListSettings } from './ListSettings';
 
-/** Protected home: sidebar with the user's lists plus the open list's tasks. */
-export function ListsPage() {
+/** Protected home: sidebar with views and lists, plus the open list, view or inbox processing. */
+export function ListsPage({ process = false }: { process?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { listId } = useParams();
+  const { listId, kind: rawKind } = useParams();
+  const kind = TASK_VIEW_KINDS.find((k) => k === rawKind) ?? null;
   const [lists, setLists] = useState<ListDto[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -21,6 +26,8 @@ export function ListsPage() {
   const [renameValue, setRenameValue] = useState('');
   const [deleting, setDeleting] = useState<ListDto | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -32,6 +39,57 @@ export function ListsPage() {
       active = false;
     };
   }, []);
+
+  // The icon badge follows Today: refresh it when progress changes (debounced).
+  const progressKey = (lists ?? []).map((l) => `${l.id}:${l.doneCount}/${l.taskCount}`).join();
+  useEffect(() => {
+    if (!lists) return;
+    const timer = setTimeout(() => void refreshBadge(), 800);
+    return () => clearTimeout(timer);
+  }, [progressKey, lists]);
+
+  const replaceList = (updated: ListDto) =>
+    setLists((prev) => (prev ?? []).map((l) => (l.id === updated.id ? updated : l)));
+
+  const onProgress = useCallback(
+    (taskCount: number, doneCount: number) =>
+      setLists((prev) =>
+        prev
+          ? prev.map((l) =>
+              l.id === listId && (l.taskCount !== taskCount || l.doneCount !== doneCount)
+                ? { ...l, taskCount, doneCount }
+                : l,
+            )
+          : prev,
+      ),
+    [listId],
+  );
+
+  /** Saves list settings; archiving also moves children, so it reloads every list. */
+  async function onListChange(updated: ListDto, refetch = false) {
+    replaceList(updated);
+    if (!refetch) return;
+    try {
+      const fresh = await api.lists.list();
+      setLists(fresh);
+      if (updated.archived && updated.id === listId) {
+        const next = listTree(fresh).active[0]?.list;
+        void navigate(next ? `/lists/${next.id}` : '/');
+      }
+    } catch {
+      setMessage(t('lists.actionError'));
+    }
+  }
+
+  async function restore(list: ListDto) {
+    setMessage(null);
+    try {
+      await api.lists.update(list.id, { archived: false });
+      setLists(await api.lists.list());
+    } catch (error) {
+      fail(error);
+    }
+  }
 
   const fail = useCallback(
     (error: unknown) =>
@@ -91,64 +149,135 @@ export function ListsPage() {
   }
 
   const current = lists?.find((l) => l.id === listId) ?? null;
-  const first = lists?.[0];
-  if (!listId && first) return <Navigate to={`/lists/${first.id}`} replace />;
+  const tree = listTree(lists ?? []);
+  const first = tree.active[0]?.list;
+  const inbox = lists?.find((l) => l.inbox) ?? null;
+  if (!listId && !kind && !process && first) {
+    return <Navigate to={`/lists/${first.id}`} replace />;
+  }
+
+  const renderItem = (list: ListDto) =>
+    renamingId === list.id ? (
+      <form onSubmit={(e) => void renameList(e, list.id)}>
+        <input
+          aria-label={t('lists.renameLabel')}
+          value={renameValue}
+          maxLength={LIST_NAME_MAX}
+          autoFocus
+          onChange={(e) => setRenameValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setRenamingId(null);
+          }}
+        />
+        <button type="submit">{t('lists.save')}</button>
+        <button type="button" onClick={() => setRenamingId(null)}>
+          {t('lists.cancel')}
+        </button>
+      </form>
+    ) : (
+      <>
+        <Link to={`/lists/${list.id}`} aria-current={list.id === listId ? 'page' : undefined}>
+          <span
+            className="list-dot"
+            style={list.color ? { background: list.color } : undefined}
+            aria-hidden="true"
+          />
+          <span className="list-name">{list.name}</span>
+          {list.inbox && (
+            <span className="inbox-mark" aria-hidden="true" title={t('lists.inbox')}>
+              📥
+            </span>
+          )}
+        </Link>
+        {list.taskCount > 0 && (
+          <span
+            className="list-progress"
+            aria-label={t('lists.progress', {
+              done: list.doneCount,
+              total: list.taskCount,
+            })}
+          >
+            {list.doneCount}/{list.taskCount}
+          </span>
+        )}
+        <button
+          type="button"
+          aria-label={`${t('lists.rename')}: ${list.name}`}
+          onClick={() => {
+            setRenamingId(list.id);
+            setRenameValue(list.name);
+          }}
+        >
+          {t('lists.rename')}
+        </button>
+        {!list.inbox && (
+          <button
+            type="button"
+            aria-label={`${t('lists.delete')}: ${list.name}`}
+            onClick={() => setDeleting(list)}
+          >
+            {t('lists.delete')}
+          </button>
+        )}
+      </>
+    );
 
   return (
     <section data-testid="task-list-home" aria-label={t('auth.home.label')} className="lists-page">
       <nav aria-label={t('lists.sidebar')} className="sidebar">
+        <ul className="view-links" aria-label={t('views.title')}>
+          {TASK_VIEW_KINDS.map((k) => (
+            <li key={k}>
+              <Link to={`/views/${k}`} aria-current={k === kind ? 'page' : undefined}>
+                {t(`views.${k}`)}
+              </Link>
+            </li>
+          ))}
+        </ul>
         <h2>{t('lists.sidebar')}</h2>
         {loadFailed && <p role="alert">{t('lists.loadError')}</p>}
         <ul>
-          {(lists ?? []).map((list) => (
+          {tree.active.map(({ list, children }) => (
             <li key={list.id}>
-              {renamingId === list.id ? (
-                <form onSubmit={(e) => void renameList(e, list.id)}>
-                  <input
-                    aria-label={t('lists.renameLabel')}
-                    value={renameValue}
-                    maxLength={LIST_NAME_MAX}
-                    autoFocus
-                    onChange={(e) => setRenameValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setRenamingId(null);
-                    }}
-                  />
-                  <button type="submit">{t('lists.save')}</button>
-                  <button type="button" onClick={() => setRenamingId(null)}>
-                    {t('lists.cancel')}
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <Link
-                    to={`/lists/${list.id}`}
-                    aria-current={list.id === listId ? 'page' : undefined}
-                  >
-                    {list.name}
-                  </Link>
-                  <button
-                    type="button"
-                    aria-label={`${t('lists.rename')}: ${list.name}`}
-                    onClick={() => {
-                      setRenamingId(list.id);
-                      setRenameValue(list.name);
-                    }}
-                  >
-                    {t('lists.rename')}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${t('lists.delete')}: ${list.name}`}
-                    onClick={() => setDeleting(list)}
-                  >
-                    {t('lists.delete')}
-                  </button>
-                </>
+              {renderItem(list)}
+              {children.length > 0 && (
+                <ul className="sublists" aria-label={t('lists.sublistsOf', { name: list.name })}>
+                  {children.map((child) => (
+                    <li key={child.id}>{renderItem(child)}</li>
+                  ))}
+                </ul>
               )}
             </li>
           ))}
         </ul>
+        {tree.archived.length > 0 && (
+          <details className="archived-lists">
+            <summary>{t('lists.archived', { count: tree.archived.length })}</summary>
+            <ul>
+              {tree.archived.map((list) => (
+                <li key={list.id}>
+                  <span className="list-name">{list.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`${t('lists.restore')}: ${list.name}`}
+                    onClick={() => void restore(list)}
+                  >
+                    {t('lists.restore')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <Link to="/tags" className="tags-link">
+          {t('tagsPage.title')}
+        </Link>
+        <Link to="/focus" className="tags-link">
+          {t('focus.title')}
+        </Link>
+        <Link to="/settings" className="tags-link">
+          {t('settings.title')}
+        </Link>
         {creating ? (
           <form onSubmit={(e) => void createList(e)}>
             <input
@@ -171,17 +300,34 @@ export function ListsPage() {
         {message && <p role="alert">{message}</p>}
       </nav>
       <div className="list-content">
-        {current ? (
-          <TasksPanel
-            key={current.id}
-            listId={current.id}
-            listName={current.name}
-            viewMode={current.viewMode}
-            lists={lists ?? []}
-            onViewModeChange={(updated) =>
-              setLists((prev) => (prev ?? []).map((l) => (l.id === updated.id ? updated : l)))
-            }
-          />
+        {kind ? (
+          <ViewPanel key={kind} kind={kind} lists={lists ?? []} />
+        ) : process ? (
+          inbox && <ProcessInbox inbox={inbox} lists={lists ?? []} />
+        ) : current ? (
+          <>
+            {current.inbox && current.taskCount > current.doneCount && (
+              <Link to="/inbox/process" className="process-link">
+                {t('process.start')}
+              </Link>
+            )}
+            <ListSettings
+              key={`settings-${current.id}`}
+              list={current}
+              lists={lists ?? []}
+              onChange={(updated, refetch) => void onListChange(updated, refetch)}
+              onReset={() => setResetCount((n) => n + 1)}
+            />
+            <TasksPanel
+              key={`${current.id}-${resetCount}`}
+              onProgress={onProgress}
+              listId={current.id}
+              listName={current.name}
+              viewMode={current.viewMode}
+              lists={lists ?? []}
+              onViewModeChange={replaceList}
+            />
+          </>
         ) : (
           lists && lists.length === 0 && <p>{t('lists.empty')}</p>
         )}

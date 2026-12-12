@@ -44,11 +44,14 @@ export interface TagDto {
 /** Tag as returned by `/tags`. */
 export interface TagFullDto extends TagDto {
   createdAt: string;
+  position: string;
+  /** Tasks that carry the tag. */
+  taskCount: number;
 }
 
 /** How a list shows its tasks: free order, grouped by tag or grouped by star. */
-export type ListViewMode = 'free' | 'tag' | 'star';
-export const LIST_VIEW_MODES: readonly ListViewMode[] = ['free', 'tag', 'star'];
+export type ListViewMode = 'free' | 'tag' | 'star' | 'priority' | 'due';
+export const LIST_VIEW_MODES: readonly ListViewMode[] = ['free', 'tag', 'star', 'priority', 'due'];
 
 export interface ListDto {
   id: string;
@@ -56,6 +59,17 @@ export interface ListDto {
   viewMode: ListViewMode;
   position: string;
   createdAt: string;
+  /** Palette color (`TAG_COLORS`) or null. */
+  color: string | null;
+  archived: boolean;
+  /** Parent list (one level of sub-lists) or null. */
+  parentId: string | null;
+  /** A reusable list can reopen all its tasks at once. */
+  reusable: boolean;
+  /** The user's inbox (quick capture): cannot be deleted, archived or nested. */
+  inbox: boolean;
+  taskCount: number;
+  doneCount: number;
 }
 
 /** Web Push subscriptions per user (design.md of mvp-pwa-reminders, D-013). */
@@ -68,11 +82,33 @@ export interface ReminderDto {
   remindAt: string;
   timeZone: string;
   status: ReminderStatus;
+  /** Minutes before the due date (moves with it); null for a fixed time. */
+  beforeDue: number | null;
+}
+
+/** reminders-plus: offsets offered for relative and default reminders (minutes before due). */
+export const REMINDER_OFFSETS: readonly number[] = [0, 15, 60, 1440];
+export const MAX_BEFORE_DUE_MINUTES = 10080;
+/** Time used for relative reminders of tasks with a date but no time. */
+export const DEFAULT_DUE_TIME = '09:00';
+/** Snooze choices (minutes). */
+export const SNOOZE_MINUTES: readonly number[] = [10, 60, 1440];
+
+export interface Preferences {
+  /** Reminder added to tasks that get a date; null = none. */
+  defaultReminderMinutes: number | null;
+  /** Zone for default reminders (the device that set it). */
+  timeZone: string | null;
+}
+export interface PreferencesResponse {
+  preferences: Preferences;
 }
 
 export interface SetReminderRequest {
-  /** ISO 8601 with zone or UTC; must be in the future. */
-  remindAt: string;
+  /** ISO 8601 with zone or UTC; must be in the future. Omit when using `beforeDue`. */
+  remindAt?: string;
+  /** Minutes before the due date (needs one); the reminder then moves with the date. */
+  beforeDue?: number;
   /** IANA zone, e.g. `America/Mexico_City`. */
   timeZone: string;
 }
@@ -112,6 +148,29 @@ export interface TaskDto {
   starred: boolean;
   /** Assigned tags ordered by the tag's creation time. */
   tags: TagDto[];
+  /** Day the task is for (`YYYY-MM-DD`, floating: no time zone). */
+  dueDate: string | null;
+  /** Optional time of that day (`HH:MM`); never set without `dueDate`. */
+  dueTime: string | null;
+  /** Day from which the task matters; before it, it waits (`YYYY-MM-DD`). */
+  startDate: string | null;
+  /** Parked for some day: out of Today and Upcoming even with a date. */
+  someday: boolean;
+  /** 0 none, 1 urgent … 4 low. */
+  priority: Priority;
+  /** Repeats from the due date; completing creates the next occurrence. */
+  recurrence: Recurrence | null;
+}
+
+/** Scheduling fields accepted when creating or updating a task (null clears). */
+export interface TaskScheduleInput {
+  dueDate?: string | null;
+  dueTime?: string | null;
+  startDate?: string | null;
+  someday?: boolean;
+  priority?: Priority;
+  /** Needs a due date; clearing the date clears it. */
+  recurrence?: Recurrence | null;
 }
 
 export interface SubtaskDto {
@@ -166,8 +225,24 @@ export interface CreateListRequest {
 export interface UpdateListRequest {
   name?: string;
   viewMode?: ListViewMode;
+  color?: string | null;
+  archived?: boolean;
+  parentId?: string | null;
+  reusable?: boolean;
 }
-export interface CreateTaskRequest {
+/** Cross-list views: `GET /views/:kind`. */
+export type TaskViewKind = 'today' | 'upcoming' | 'completed';
+export const TASK_VIEW_KINDS: readonly TaskViewKind[] = ['today', 'upcoming', 'completed'];
+/** Days ahead shown by Upcoming. */
+export const UPCOMING_DAYS = 7;
+
+export interface MergeTagRequest {
+  into: string;
+}
+export interface ReorderTagsRequest {
+  ids: string[];
+}
+export interface CreateTaskRequest extends TaskScheduleInput {
   title: string;
   notes?: string | null;
 }
@@ -182,7 +257,7 @@ export interface UpdateSubtaskRequest {
 export interface MoveTaskRequest {
   beforeId: string | null;
 }
-export interface UpdateTaskRequest {
+export interface UpdateTaskRequest extends TaskScheduleInput {
   title?: string;
   notes?: string | null;
   completed?: boolean;
@@ -209,6 +284,8 @@ export interface MeResponse {
 export interface TokenRequest {
   username: string;
   password: string;
+  /** Label shown in «Signed-in devices», e.g. «Pixel 8 · Android 15». */
+  device?: string;
 }
 
 /** Body of `POST /auth/refresh`: a refresh token is single-use; reusing one revokes the session. */
@@ -282,4 +359,28 @@ export function resolveLocale(
   if (isLocale(stored)) return stored;
   const first = languages.find((l) => l.toLowerCase().startsWith('en'));
   return first ? 'en' : DEFAULT_LOCALE;
+}
+export * from './brand.js';
+export * from './dates.js';
+import type { Priority } from './dates.js';
+import type { Recurrence } from './recurrence.js';
+export * from './grouping.js';
+export * from './list-tree.js';
+export * from './recurrence.js';
+export * from './focus.js';
+export * from './transfer.js';
+
+/** account-sessions: a signed-in device of the account. */
+export interface SessionDto {
+  id: string;
+  kind: 'web' | 'mobile';
+  /** «Firefox · Linux», «Pixel 8 · Android 15»; null when unknown. */
+  device: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  /** The session making this request. */
+  current: boolean;
+}
+export interface SessionsResponse {
+  sessions: SessionDto[];
 }

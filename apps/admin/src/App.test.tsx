@@ -28,7 +28,7 @@ describe('admin App', () => {
   it('renders the login screen in Spanish by default', () => {
     renderApp();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Panel de administración' }),
+      screen.getByRole('heading', { level: 1, name: "Administración · It's Done" }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Iniciar sesión' })).toBeInTheDocument();
   });
@@ -36,7 +36,9 @@ describe('admin App', () => {
   it('switches to English without reload and persists the choice', async () => {
     renderApp();
     await userEvent.selectOptions(screen.getByLabelText('Idioma'), 'en');
-    expect(screen.getByRole('heading', { level: 1, name: 'Admin panel' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: "Admin · It's Done" }),
+    ).toBeInTheDocument();
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
     expect(document.documentElement.lang).toBe('en');
   });

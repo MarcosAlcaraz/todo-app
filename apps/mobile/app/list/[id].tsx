@@ -1,0 +1,293 @@
+import type { ListDto, TaskDto, UpdateTaskRequest } from '@todo/shared';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { dataErrorKey } from '../../src/i18n/errors';
+import { groupTasks, localIsoDate } from '@todo/shared';
+import { replaceById, splitTasks } from '../../src/lib/tasks';
+import { undoQueue } from '../../src/lib/undo';
+import { requestSync } from '../../src/notifications';
+import { todo } from '../../src/session-context';
+import { useListMenu } from '../../src/ui/list-menu';
+import { useGroupLabels } from '../../src/ui/schedule';
+import { UndoBar, useUndoOffer } from '../../src/ui/undo';
+import { Body, Button, ErrorText } from '../../src/ui/components';
+import { font, radius, useTheme } from '../../src/ui/theme';
+import {
+  AddField,
+  HeaderButton,
+  listStyles,
+  PromptDialog,
+  SectionTitle,
+  TaskRow,
+} from '../../src/ui/todo';
+
+const SEARCH_DELAY_MS = 300;
+
+export default function ListScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const groupLabels = useGroupLabels();
+  const [list, setList] = useState<ListDto | null>(null);
+  const [tasks, setTasks] = useState<TaskDto[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [query, setQuery] = useState('');
+  const [includeCompleted, setIncludeCompleted] = useState(false);
+  const [results, setResults] = useState<TaskDto[] | null>(null);
+
+  const load = useCallback(() => {
+    Promise.all([todo.lists.get(id), todo.tasks.of(id)])
+      .then(([loadedList, loadedTasks]) => {
+        setList(loadedList);
+        setTasks(loadedTasks);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(dataErrorKey(e)))
+      .finally(() => setRefreshing(false));
+  }, [id]);
+
+  useFocusEffect(load);
+
+  // Search runs a moment after the last keystroke; a blank query shows the normal view.
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+    const timer = setTimeout(() => {
+      todo.tasks
+        .of(id, { q, includeCompleted })
+        .then(setResults)
+        .catch((e: unknown) => setError(dataErrorKey(e)));
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [id, query, includeCompleted]);
+
+  const apply = (taskId: string, next: TaskDto | null) => {
+    setTasks((prev) => (prev ? replaceById(prev, taskId, next) : prev));
+    setResults((prev) => (prev ? replaceById(prev, taskId, next) : prev));
+  };
+
+  /** Shows the change at once and reverts it if the server refuses. */
+  async function change(task: TaskDto, changes: Pick<UpdateTaskRequest, 'completed' | 'starred'>) {
+    apply(task.id, { ...task, ...changes });
+    try {
+      apply(task.id, await todo.tasks.update(task.id, changes));
+      if ('completed' in changes) requestSync(todo);
+      // A recurring task creates (or, when reopened, takes back) its next occurrence.
+      if ('completed' in changes && task.recurrence) load();
+      if (changes.completed === true) {
+        undoQueue.offer(
+          t('undo.completed', { title: task.title }),
+          () => void change({ ...task, completed: true }, { completed: false }),
+        );
+      }
+    } catch (e) {
+      apply(task.id, task);
+      setError(dataErrorKey(e));
+    }
+  }
+
+  async function add(title: string) {
+    try {
+      const created = await todo.tasks.create(id, title);
+      setTasks((prev) => [...(prev ?? []), created]);
+      setError(null);
+      return true;
+    } catch (e) {
+      setError(dataErrorKey(e));
+      return false;
+    }
+  }
+
+  const menu = useListMenu({
+    onChange: (saved, refetch) => {
+      setList(saved);
+      if (refetch && saved.archived) router.back();
+    },
+    onRename: () => setRenaming(true),
+    onDeleted: () => router.back(),
+    onReset: () => load(),
+    onError: setError,
+  });
+
+  // A delete waiting in the undo bar hides its task; once committed the task leaves the list.
+  const offer = useUndoOffer();
+  const hidden = offer?.hiddenTaskId;
+  useEffect(
+    () =>
+      undoQueue.subscribe((_, closed) => {
+        if (closed?.how === 'commit' && closed.hiddenTaskId) {
+          const gone = closed.hiddenTaskId;
+          setTasks((prev) => (prev ? replaceById(prev, gone, null) : prev));
+          setResults((prev) => (prev ? replaceById(prev, gone, null) : prev));
+        }
+      }),
+    [],
+  );
+  const visible = (all: TaskDto[]) => (hidden ? all.filter((x) => x.id !== hidden) : all);
+
+  const searching = query.trim().length > 0;
+  const { pending, completed } = splitTasks(visible(tasks ?? []));
+  const sections = searching
+    ? [{ key: 'results', title: null as string | null, data: visible(results ?? []) }]
+    : [
+        ...groupTasks(pending, list?.viewMode ?? 'free', groupLabels, localIsoDate()).map((g) => ({
+          key: g.key,
+          title: g.label,
+          data: g.tasks,
+        })),
+        ...(completed.length > 0
+          ? [
+              {
+                key: 'completed',
+                title: `${showCompleted ? '▾' : '▸'} ${t('tasks.completed', { count: completed.length })}`,
+                data: showCompleted ? completed : [],
+              },
+            ]
+          : []),
+      ];
+
+  return (
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: theme.bg }}>
+      <Stack.Screen
+        options={{
+          title: list?.name ?? '',
+          headerRight: () =>
+            list ? (
+              <HeaderButton
+                title="⋯"
+                label={t('tasks.listOptions')}
+                onPress={() => menu.open(list)}
+              />
+            ) : null,
+        }}
+      />
+      {list?.inbox && !query.trim() && pending.length > 0 && (
+        <View style={styles.process}>
+          <Button
+            title={t('process.start')}
+            variant="plain"
+            onPress={() => router.push('/process')}
+          />
+        </View>
+      )}
+      <View style={styles.search}>
+        <TextInput
+          accessibilityLabel={t('tasks.search')}
+          placeholder={`⌕ ${t('tasks.search')}`}
+          placeholderTextColor={theme.text2}
+          value={query}
+          onChangeText={(text) => {
+            setQuery(text);
+            if (!text.trim()) setResults(null);
+          }}
+          returnKeyType="search"
+          style={[
+            styles.searchInput,
+            { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        />
+        {searching && (
+          <View style={styles.switchRow}>
+            <Text style={{ color: theme.text2 }}>{t('tasks.includeCompleted')}</Text>
+            <Switch
+              accessibilityLabel={t('tasks.includeCompleted')}
+              value={includeCompleted}
+              onValueChange={setIncludeCompleted}
+            />
+          </View>
+        )}
+      </View>
+      <SectionList
+        sections={sections}
+        keyExtractor={(task) => task.id}
+        contentContainerStyle={listStyles.content}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
+          />
+        }
+        ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
+        ListEmptyComponent={
+          tasks ? (
+            <Body muted>{t(searching ? 'tasks.searchEmpty' : 'tasks.empty')}</Body>
+          ) : undefined
+        }
+        renderSectionHeader={({ section }) =>
+          section.title ? (
+            <SectionTitle
+              onPress={section.key === 'completed' ? () => setShowCompleted((v) => !v) : undefined}
+            >
+              {section.title}
+            </SectionTitle>
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <TaskRow
+            task={item}
+            onToggle={() => void change(item, { completed: !item.completed })}
+            onStar={() => void change(item, { starred: !item.starred })}
+            onOpen={() => router.push({ pathname: '/task/[id]', params: { id: item.id } })}
+          />
+        )}
+      />
+      {!searching && list && (
+        <View style={listStyles.footer}>
+          <AddField label={t('tasks.add')} onSubmit={add} />
+        </View>
+      )}
+      <PromptDialog
+        visible={renaming}
+        title={t('lists.renameTitle')}
+        label={t('lists.name')}
+        initial={list?.name ?? ''}
+        confirm={t('common.save')}
+        onSubmit={async (name) => {
+          if (!list) return null;
+          try {
+            setList(await todo.lists.rename(list.id, name));
+            return null;
+          } catch (e) {
+            return t(dataErrorKey(e));
+          }
+        }}
+        onClose={() => setRenaming(false)}
+      />
+      {menu.dialogs}
+      <UndoBar />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  search: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  process: { paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-start' },
+  searchInput: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontFamily: font.regular,
+    fontSize: 16,
+  },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+});

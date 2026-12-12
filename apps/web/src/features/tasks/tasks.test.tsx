@@ -132,6 +132,11 @@ describe('tasks', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Editar «Uno bis»' }));
     await userEvent.click(screen.getByRole('button', { name: 'Borrar tarea' }));
     expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(true);
+    // The delete waits for the undo notice; closing it sends it.
+    expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(true),
+    );
   });
 });

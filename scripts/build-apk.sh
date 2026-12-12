@@ -42,6 +42,10 @@ if [ ! -f "$key_dir/release.keystore" ]; then
   echo "Created the release key in $key_dir (back it up off this machine)."
 fi
 
+# Repo checked for new versions (empty disables it); forwarded only when set.
+update_env=()
+if [ "${MOBILE_UPDATES_REPO+set}" = set ]; then update_env=(-e MOBILE_UPDATES_REPO); fi
+
 # Tracked and new (not ignored) files only: no .env, no node_modules, no local build output.
 cd "$root"
 git ls-files -z --cached --others --exclude-standard \
@@ -50,7 +54,7 @@ git ls-files -z --cached --others --exclude-standard \
       -v todo-android-sdk:/opt/android-sdk \
       -v todo-android-gradle:/cache/gradle -v todo-android-pnpm:/cache/pnpm \
       -v "$key_dir:/keystore:ro" -v "$out:/out" \
-      --env-file "$key_dir/keystore.env" \
+      --env-file "$key_dir/keystore.env" "${update_env[@]}" \
       "$image"
 
 if [ "$release" = 1 ]; then

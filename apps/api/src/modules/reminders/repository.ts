@@ -5,7 +5,13 @@ import { reminders } from '../../db/schema.js';
 /** Creates or replaces the task's single reminder and leaves it `pending` (D-006). */
 export async function upsertReminder(
   db: Database,
-  values: { taskId: string; userId: string; remindAt: Date; timeZone: string },
+  values: {
+    taskId: string;
+    userId: string;
+    remindAt: Date;
+    timeZone: string;
+    beforeDueMinutes: number | null;
+  },
 ) {
   await db
     .insert(reminders)
@@ -15,6 +21,7 @@ export async function upsertReminder(
       set: {
         remindAt: values.remindAt,
         timeZone: values.timeZone,
+        beforeDueMinutes: values.beforeDueMinutes,
         status: 'pending',
         sentAt: null,
       },

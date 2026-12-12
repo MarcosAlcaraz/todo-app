@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../lib/api';
 import en from './en.json';
 import es from './es.json';
-import { authErrorKey } from './errors';
+import { TAG_COLORS } from '@todo/shared';
+import { authErrorKey, dataErrorKey } from './errors';
 
 const keys = (value: unknown, prefix = ''): string[] =>
   value && typeof value === 'object'
@@ -39,5 +40,28 @@ describe('mobile i18n catalogs', () => {
       expect(typeof lookup(es, key)).toBe('string');
       expect(typeof lookup(en, key)).toBe('string');
     }
+  });
+
+  it('maps data errors to keys present in both catalogs', () => {
+    const cases: [unknown, string][] = [
+      [new ApiError(422, 'invalid_input'), 'errors.invalidInput'],
+      [new ApiError(422, 'quota_exceeded'), 'errors.quota'],
+      [new ApiError(404, 'not_found'), 'errors.notFound'],
+      [new ApiError(422, 'invalid_reminder'), 'errors.invalidReminder'],
+      [new ApiError(422, 'task_completed'), 'errors.taskCompleted'],
+      [new ApiError(500, 'internal'), 'errors.generic'],
+      [new ApiError(0, 'no_server'), 'errors.network'],
+      [new TypeError('Network request failed'), 'errors.network'],
+    ];
+    for (const [error, expected] of cases) {
+      expect(dataErrorKey(error)).toBe(expected);
+      expect(typeof lookup(es, expected)).toBe('string');
+      expect(typeof lookup(en, expected)).toBe('string');
+    }
+  });
+
+  it('names every tag color of the palette', () => {
+    expect(es.colors).toHaveLength(TAG_COLORS.length);
+    expect(en.colors).toHaveLength(TAG_COLORS.length);
   });
 });

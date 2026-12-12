@@ -19,6 +19,19 @@ import type {
   TasksResponse,
   UpdateSubtaskRequest,
   UpdateTaskRequest,
+  TaskViewKind,
+  Preferences,
+  SessionDto,
+  SessionsResponse,
+  ExportFormat,
+  ImportResult,
+  CreateFocusSessionRequest,
+  FocusSessionDto,
+  FocusStats,
+  PreferencesResponse,
+  UpdateListRequest,
+  ReorderTagsRequest,
+  MergeTagRequest,
   VapidPublicKeyResponse,
 } from '@todo/shared';
 
@@ -97,6 +110,11 @@ export const api = {
       patch<ListResponse>(`/lists/${id}`, { name }).then((r) => r.list),
     setViewMode: (id: string, viewMode: ListViewMode): Promise<ListDto> =>
       patch<ListResponse>(`/lists/${id}`, { viewMode }).then((r) => r.list),
+    update: (id: string, changes: UpdateListRequest): Promise<ListDto> =>
+      patch<ListResponse>(`/lists/${id}`, changes).then((r) => r.list),
+    /** Reopens every task and subtask of a reusable list. */
+    reset: (id: string): Promise<ListDto> =>
+      post<ListResponse>(`/lists/${id}/reset`, {}).then((r) => r.list),
     remove: (id: string) => request<void>(`/lists/${id}`, { method: 'DELETE' }),
   },
   tasks: {
@@ -115,7 +133,10 @@ export const api = {
       post<TaskResponse>(`/lists/${listId}/tasks`, { title }).then((r) => r.task),
     update: (id: string, changes: UpdateTaskRequest): Promise<TaskDto> =>
       patch<TaskResponse>(`/tasks/${id}`, changes).then((r) => r.task),
-    remove: (id: string) => request<void>(`/tasks/${id}`, { method: 'DELETE' }),
+    /** `keepalive`: a delete committed while the page closes (undo notice) still reaches the API. */
+    remove: (id: string) => request<void>(`/tasks/${id}`, { method: 'DELETE', keepalive: true }),
+    get: (id: string): Promise<TaskDto> =>
+      request<TaskResponse>(`/tasks/${encodeURIComponent(id)}`).then((r) => r.task),
     /** Puts the task in front of `beforeId` (`null` = end of the list); only its position changes. */
     move: (id: string, beforeId: string | null): Promise<TaskDto> =>
       post<TaskResponse>(`/tasks/${id}/move`, { beforeId } satisfies MoveTaskRequest).then(
@@ -127,6 +148,20 @@ export const api = {
         body: JSON.stringify({ tagIds }),
       }).then((r) => r.task),
   },
+  views: {
+    /** `today`/`upcoming` need the device's day; `completed` pages with `before`. */
+    get: (
+      kind: TaskViewKind,
+      params: { today?: string; days?: number; limit?: number; before?: string } = {},
+    ): Promise<TaskDto[]> => {
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined) query.set(key, String(value));
+      }
+      const qs = query.size > 0 ? `?${query}` : '';
+      return request<TasksResponse>(`/views/${kind}${qs}`).then((r) => r.tasks);
+    },
+  },
   tags: {
     list: (): Promise<TagFullDto[]> => request<TagsResponse>('/tags').then((r) => r.tags),
     create: (input: CreateTagRequest): Promise<TagFullDto> =>
@@ -134,6 +169,13 @@ export const api = {
     update: (id: string, changes: Partial<CreateTagRequest>): Promise<TagFullDto> =>
       patch<TagResponse>(`/tags/${id}`, changes).then((r) => r.tag),
     remove: (id: string) => request<void>(`/tags/${id}`, { method: 'DELETE' }),
+    reorder: (ids: string[]): Promise<TagFullDto[]> =>
+      request<TagsResponse>('/tags/order', {
+        method: 'PUT',
+        body: JSON.stringify({ ids } satisfies ReorderTagsRequest),
+      }).then((r) => r.tags),
+    merge: (id: string, into: string): Promise<TagFullDto> =>
+      post<TagResponse>(`/tags/${id}/merge`, { into } satisfies MergeTagRequest).then((r) => r.tag),
   },
   reminders: {
     /** Creates or replaces the task's single reminder; answers with the refreshed task. */
@@ -143,6 +185,38 @@ export const api = {
         body: JSON.stringify(input),
       }).then((r) => r.task),
     remove: (taskId: string) => request<void>(`/tasks/${taskId}/reminder`, { method: 'DELETE' }),
+  },
+  focus: {
+    log: (input: CreateFocusSessionRequest): Promise<FocusSessionDto> =>
+      post<{ session: FocusSessionDto }>('/focus/sessions', input).then((r) => r.session),
+    stats: (today: string): Promise<FocusStats> =>
+      request<{ stats: FocusStats }>(`/focus/stats?today=${encodeURIComponent(today)}`).then(
+        (r) => r.stats,
+      ),
+  },
+  sessions: {
+    list: (): Promise<SessionDto[]> =>
+      request<SessionsResponse>('/me/sessions').then((r) => r.sessions),
+    end: (id: string) =>
+      request<void>(`/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    endOthers: (): Promise<number> =>
+      post<{ revoked: number }>('/me/sessions/revoke-others', {}).then((r) => r.revoked),
+  },
+  transfer: {
+    /** The backup as a file to save (JSON to import later, or CSV for spreadsheets). */
+    download: async (format: ExportFormat): Promise<Blob> => {
+      const res = await fetch(`/api/v1/me/export?format=${format}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new ApiError(res.status, 'unknown');
+      return res.blob();
+    },
+    import: (file: unknown): Promise<ImportResult> =>
+      post<{ result: ImportResult }>('/me/import', file).then((r) => r.result),
+  },
+  preferences: {
+    get: (): Promise<Preferences> =>
+      request<PreferencesResponse>('/me/preferences').then((r) => r.preferences),
+    update: (changes: Partial<Preferences>): Promise<Preferences> =>
+      patch<PreferencesResponse>('/me/preferences', changes).then((r) => r.preferences),
   },
   push: {
     publicKey: () =>

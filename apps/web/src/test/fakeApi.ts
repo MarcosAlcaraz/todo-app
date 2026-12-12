@@ -16,18 +16,31 @@ export const testUser = {
 export function installFakeApi(
   seed: { lists?: ListDto[]; tasks?: TaskDto[]; subtasks?: SubtaskDto[]; tags?: TagFullDto[] } = {},
 ) {
-  const lists: ListDto[] = seed.lists ?? [
-    {
-      id: 'l1',
-      name: 'Tareas',
-      viewMode: 'free',
-      position: 'a0',
-      createdAt: '2026-01-01T00:00:00Z',
-    },
-  ];
+  const lists: ListDto[] = seed.lists ?? [makeList('l1', 'Tareas', 'a0')];
   const tasks: TaskDto[] = seed.tasks ?? [];
   const subtasks: SubtaskDto[] = seed.subtasks ?? [];
   const tags: TagFullDto[] = seed.tags ?? [];
+  const focusSessions: unknown[] = [];
+  const at = '2026-12-01T10:00:00.000Z';
+  let sessions = [
+    {
+      id: 's1',
+      kind: 'web',
+      device: 'Firefox · Linux',
+      createdAt: at,
+      lastUsedAt: at,
+      current: true,
+    },
+    {
+      id: 's2',
+      kind: 'mobile',
+      device: 'Pixel 8 · Android 15',
+      createdAt: at,
+      lastUsedAt: at,
+      current: false,
+    },
+  ];
+  const preferences: Record<string, unknown> = { defaultReminderMinutes: null, timeZone: null };
   let counter = 0;
 
   const handler = (url: string, init?: RequestInit): Response => {
@@ -37,13 +50,7 @@ export function installFakeApi(
     if (path === '/auth/session') return json(200, { user: testUser });
     if (path === '/lists' && method === 'GET') return json(200, { lists });
     if (path === '/lists' && method === 'POST') {
-      const list: ListDto = {
-        id: `l${++counter + 100}`,
-        name: body.name as string,
-        viewMode: 'free',
-        position: `a${lists.length}`,
-        createdAt: '2026-01-01T00:00:00Z',
-      };
+      const list = makeList(`l${++counter + 100}`, body.name as string, `a${lists.length}`);
       lists.push(list);
       return json(201, { list });
     }
@@ -56,7 +63,17 @@ export function installFakeApi(
           ...lists[idx]!,
           ...(body.name !== undefined && { name: body.name as string }),
           ...(body.viewMode !== undefined && { viewMode: body.viewMode as ListViewMode }),
+          ...(body.color !== undefined && { color: body.color as string | null }),
+          ...(body.reusable !== undefined && { reusable: body.reusable as boolean }),
+          ...(body.parentId !== undefined && { parentId: body.parentId as string | null }),
+          ...(body.archived !== undefined && { archived: body.archived as boolean }),
         };
+        if (body.archived !== undefined) {
+          lists.forEach((l, i) => {
+            if (l.parentId === listMatch[1])
+              lists[i] = { ...l, archived: body.archived as boolean };
+          });
+        }
         return json(200, { list: lists[idx] });
       }
       if (method === 'DELETE') {
@@ -65,6 +82,78 @@ export function installFakeApi(
           if (tasks[i]!.listId === gone!.id) tasks.splice(i, 1);
         return json(204, null);
       }
+    }
+    if (path === '/focus/sessions' && method === 'POST') {
+      const session = {
+        id: `f${focusSessions.length + 1}`,
+        endedAt: new Date().toISOString(),
+        taskId: null,
+        ...body,
+      };
+      focusSessions.push(session as never);
+      return json(201, { session });
+    }
+    if (path.startsWith('/focus/stats')) {
+      const minutes = focusSessions.reduce<number>(
+        (sum, s) => sum + (s as { minutes: number }).minutes,
+        0,
+      );
+      return json(200, {
+        stats: { today: { minutes, sessions: focusSessions.length }, days: [], tasks: [] },
+      });
+    }
+    if (path === '/me/sessions' && method === 'GET') {
+      return json(200, { sessions });
+    }
+    const sessionMatch = /^\/me\/sessions\/([^/]+)$/.exec(path);
+    if (sessionMatch && method === 'DELETE') {
+      sessions = sessions.filter((s) => s.id !== sessionMatch[1]);
+      return json(204, null);
+    }
+    if (path === '/me/import' && method === 'POST') {
+      return json(201, { result: { lists: 2, tasks: 5, subtasks: 0, tags: 1, reminders: 0 } });
+    }
+    if (path === '/me/preferences') {
+      if (method === 'PATCH') Object.assign(preferences, body);
+      return json(200, { preferences });
+    }
+    const viewMatch = /^\/views\/([a-z]+)/.exec(path);
+    if (viewMatch && method === 'GET') {
+      const query = new URL(url, 'http://fake').searchParams;
+      const today = query.get('today') ?? '';
+      const active = new Set(lists.filter((l) => !l.archived).map((l) => l.id));
+      const mine = tasks.filter((x) => active.has(x.listId));
+      const byDue = (a: TaskDto, b: TaskDto) =>
+        (a.dueDate ?? '').localeCompare(b.dueDate ?? '') ||
+        (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99');
+      if (viewMatch[1] === 'today') {
+        return json(200, {
+          tasks: mine
+            .filter((x) => !x.completed && !x.someday && x.dueDate && x.dueDate <= today)
+            .sort(byDue),
+        });
+      }
+      if (viewMatch[1] === 'upcoming') {
+        return json(200, {
+          tasks: mine
+            .filter((x) => !x.completed && !x.someday && x.dueDate && x.dueDate > today)
+            .sort(byDue),
+        });
+      }
+      return json(200, {
+        tasks: mine
+          .filter((x) => x.completed)
+          .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
+      });
+    }
+    const resetMatch = /^\/lists\/([^/]+)\/reset$/.exec(path);
+    if (resetMatch && method === 'POST') {
+      const list = lists.find((l) => l.id === resetMatch[1]);
+      if (!list) return json(404, { error: 'not_found' });
+      tasks.forEach((x, i) => {
+        if (x.listId === list.id) tasks[i] = { ...x, completed: false, completedAt: null };
+      });
+      return json(200, { list: { ...list, doneCount: 0 } });
     }
     const tasksMatch = /^\/lists\/([^/]+)\/tasks$/.exec(path.split('?')[0]!);
     if (tasksMatch && method === 'GET') {
@@ -100,6 +189,7 @@ export function installFakeApi(
         reminder: null,
         starred: false,
         tags: [],
+        ...NO_SCHEDULE,
       };
       tasks.push(task);
       return json(201, { task });
@@ -149,9 +239,17 @@ export function installFakeApi(
         tasks[idx] = {
           ...tasks[idx]!,
           reminder: {
-            remindAt: body.remindAt as string,
+            // A relative reminder: the fake resolves it to 09:00 local of the due date.
+            remindAt:
+              body.beforeDue !== undefined
+                ? new Date(
+                    new Date(`${tasks[idx]!.dueDate}T09:00`).getTime() -
+                      (body.beforeDue as number) * 60_000,
+                  ).toISOString()
+                : (body.remindAt as string),
             timeZone: body.timeZone as string,
             status: 'pending',
+            beforeDue: (body.beforeDue as number | undefined) ?? null,
           },
         };
         return json(200, { task: tasks[idx] });
@@ -178,19 +276,41 @@ export function installFakeApi(
     }
     if (path === '/tags' && method === 'GET') return json(200, { tags });
     if (path === '/tags' && method === 'POST') {
-      const tag: TagFullDto = {
-        id: `g${++counter}`,
-        name: body.name as string,
-        color: body.color as string,
-        createdAt: '2026-01-01T00:00:00Z',
-      };
+      const tag = makeTag(`g${++counter}`, body.name as string, body.color as string);
       tags.push(tag);
       return json(201, { tag });
+    }
+    if (path === '/tags/order' && method === 'PUT') {
+      const ids = body.ids as string[];
+      tags.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      return json(200, { tags });
+    }
+    const mergeMatch = /^\/tags\/([^/]+)\/merge$/.exec(path);
+    if (mergeMatch && method === 'POST') {
+      const from = tags.findIndex((g) => g.id === mergeMatch[1]);
+      const into = tags.find((g) => g.id === body.into);
+      if (from < 0 || !into) return json(404, { error: 'not_found' });
+      tasks.forEach((x, i) => {
+        if (!x.tags.some((g) => g.id === mergeMatch[1])) return;
+        const rest = x.tags.filter((g) => g.id !== mergeMatch[1] && g.id !== into.id);
+        tasks[i] = { ...x, tags: [...rest, { id: into.id, name: into.name, color: into.color }] };
+      });
+      tags.splice(from, 1);
+      into.taskCount = tasks.filter((x) => x.tags.some((g) => g.id === into.id)).length;
+      return json(200, { tag: into });
     }
     const tagMatch = /^\/tags\/([^/]+)$/.exec(path);
     if (tagMatch) {
       const idx = tags.findIndex((g) => g.id === tagMatch[1]);
       if (idx < 0) return json(404, { error: 'not_found' });
+      if (method === 'PATCH') {
+        tags[idx] = {
+          ...tags[idx]!,
+          ...(body.name !== undefined && { name: body.name as string }),
+          ...(body.color !== undefined && { color: body.color as string }),
+        };
+        return json(200, { tag: tags[idx] });
+      }
       if (method === 'DELETE') {
         tags.splice(idx, 1);
         // Cascade: the tag disappears from every task, the tasks stay.
@@ -252,6 +372,17 @@ export function installFakeApi(
           ...(body.title !== undefined && { title: body.title as string }),
           ...(body.notes !== undefined && { notes: body.notes as string | null }),
           ...(body.starred !== undefined && { starred: body.starred as boolean }),
+          ...(body.dueDate !== undefined && {
+            dueDate: body.dueDate as string | null,
+            ...(body.dueDate === null && { dueTime: null }),
+          }),
+          ...(body.dueTime !== undefined && { dueTime: body.dueTime as string | null }),
+          ...(body.startDate !== undefined && { startDate: body.startDate as string | null }),
+          ...(body.someday !== undefined && { someday: body.someday as boolean }),
+          ...(body.priority !== undefined && { priority: body.priority as TaskDto['priority'] }),
+          ...(body.recurrence !== undefined && {
+            recurrence: body.recurrence as TaskDto['recurrence'],
+          }),
           ...(body.completed !== undefined && {
             completed: body.completed as boolean,
             completedAt: body.completed ? '2026-01-02T00:00:00Z' : null,
@@ -288,5 +419,67 @@ export function makeTask(id: string, title: string, position: string, completed 
     reminder: null,
     starred: false,
     tags: [],
+    ...NO_SCHEDULE,
   };
 }
+
+/** Scheduling fields of a task with none set (task-scheduling). */
+export const NO_SCHEDULE = {
+  dueDate: null,
+  dueTime: null,
+  startDate: null,
+  someday: false,
+  priority: 0,
+  recurrence: null,
+} as const satisfies Partial<TaskDto>;
+
+export function makeList(
+  id: string,
+  name: string,
+  position: string,
+  extra: Partial<ListDto> = {},
+): ListDto {
+  return {
+    id,
+    name,
+    viewMode: 'free',
+    position,
+    createdAt: '2026-01-01T00:00:00Z',
+    color: null,
+    archived: false,
+    parentId: null,
+    reusable: false,
+    inbox: false,
+    taskCount: 0,
+    doneCount: 0,
+    ...extra,
+  };
+}
+
+export function makeTag(
+  id: string,
+  name: string,
+  color: string,
+  extra: Partial<TagFullDto> = {},
+): TagFullDto {
+  return {
+    id,
+    name,
+    color,
+    createdAt: '2026-01-01T00:00:00Z',
+    position: id,
+    taskCount: 0,
+    ...extra,
+  };
+}
+
+/** The lists-plus fields of a plain list, for literal fixtures. */
+export const LIST_DEFAULTS = {
+  color: null,
+  archived: false,
+  parentId: null,
+  reusable: false,
+  inbox: false,
+  taskCount: 0,
+  doneCount: 0,
+} as const;

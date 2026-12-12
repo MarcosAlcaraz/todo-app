@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { loginThrottle, refreshTokens, sessions, users } from '../../db/schema.js';
 
@@ -55,7 +55,13 @@ export async function dismissWelcome(db: Executor, userId: string) {
 
 export async function insertSession(
   db: Executor,
-  values: { userId: string; kind: SessionKind; tokenHash: string; expiresAt: Date },
+  values: {
+    userId: string;
+    kind: SessionKind;
+    tokenHash: string;
+    expiresAt: Date;
+    device?: string | null;
+  },
 ) {
   const [row] = await db.insert(sessions).values(values).returning();
   return row!;
@@ -208,4 +214,55 @@ export async function recordLoginFailure(db: Executor, username: string) {
 
 export async function clearLoginFailures(db: Executor, username: string) {
   await db.delete(loginThrottle).where(eq(loginThrottle.username, username));
+}
+
+/** account-sessions: the user's app sessions (web and mobile), most recently used first. */
+export async function listUserSessions(db: Executor, userId: string, now = new Date()) {
+  return db
+    .select({
+      id: sessions.id,
+      kind: sessions.kind,
+      device: sessions.device,
+      createdAt: sessions.createdAt,
+      lastUsedAt: sessions.lastUsedAt,
+    })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        inArray(sessions.kind, ['web', 'mobile']),
+        gt(sessions.expiresAt, now),
+      ),
+    )
+    .orderBy(desc(sessions.lastUsedAt));
+}
+
+/** Ends one app session of the user; false when it is not theirs (or not an app session). */
+export async function deleteUserSession(db: Executor, userId: string, sessionId: string) {
+  const rows = await db
+    .delete(sessions)
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.userId, userId),
+        inArray(sessions.kind, ['web', 'mobile']),
+      ),
+    )
+    .returning({ id: sessions.id });
+  return rows.length > 0;
+}
+
+/** Ends every other app session of the user; returns how many. */
+export async function deleteOtherUserSessions(db: Executor, userId: string, keepId: string) {
+  const rows = await db
+    .delete(sessions)
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        ne(sessions.id, keepId),
+        inArray(sessions.kind, ['web', 'mobile']),
+      ),
+    )
+    .returning({ id: sessions.id });
+  return rows.length;
 }

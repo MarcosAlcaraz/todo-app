@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Mis tareas",
+    "title": "It's Done - ToDo",
     "welcome": "Bienvenido. Organiza tu día con listas y tareas."
   },
   "language": {
@@ -72,7 +72,21 @@
     "empty": "No tienes listas todavía.",
     "loadError": "No pudimos cargar tus listas.",
     "actionError": "No pudimos completar la acción. Inténtalo de nuevo.",
-    "quota": "Alcanzaste el máximo de listas."
+    "quota": "Alcanzaste el máximo de listas.",
+    "reset": "Reiniciar",
+    "options": "Opciones de la lista",
+    "color": "Color",
+    "noColor": "Sin color",
+    "parent": "Dentro de",
+    "noParent": "Ninguna (primer nivel)",
+    "reusable": "Lista reutilizable",
+    "reusableHint": "«Reiniciar» vuelve a dejar pendientes todas sus tareas.",
+    "archive": "Archivar lista",
+    "archived": "Archivadas ({{count}})",
+    "restore": "Restaurar",
+    "progress": "{{done}} de {{total}} completadas",
+    "sublistsOf": "Sublistas de {{name}}",
+    "inbox": "entrada"
   },
   "offline": {
     "banner": "Sin conexión. Necesitas internet para ver y cambiar tus tareas."
@@ -85,7 +99,16 @@
     "rowLabel": "Recordatorio: {{date}}",
     "saveError": "No pudimos guardar el recordatorio. Inténtalo de nuevo.",
     "pushDenied": "Guardamos el recordatorio, pero no recibirás notificaciones: el permiso está bloqueado o tu navegador no las admite.",
-    "pushError": "Guardamos el recordatorio, pero no pudimos activar las notificaciones en este dispositivo."
+    "pushError": "Guardamos el recordatorio, pero no pudimos activar las notificaciones en este dispositivo.",
+    "relative": "Respecto a la fecha",
+    "atDue": "Al vencer",
+    "minutesBefore_one": "{{count}} min antes",
+    "minutesBefore_other": "{{count}} min antes",
+    "hoursBefore_one": "1 h antes",
+    "hoursBefore_other": "{{count}} h antes",
+    "daysBefore_one": "1 día antes",
+    "daysBefore_other": "{{count}} días antes",
+    "followsDate": "Se mueve con la fecha ({{offset}})."
   },
   "tasks": {
     "addLabel": "Agregar una tarea",
@@ -146,6 +169,204 @@
     "tagColor4": "turquesa",
     "tagColor5": "azul",
     "tagColor6": "morado",
-    "tagColor7": "café"
+    "tagColor7": "café",
+    "groupPriority": "Prioridad",
+    "groupDue": "Fecha"
+  },
+  "appearance": {
+    "theme": "Tema",
+    "accent": "Color",
+    "themes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "accents": {
+      "blue": "Azul",
+      "indigo": "Índigo",
+      "teal": "Verde azulado",
+      "green": "Verde",
+      "amber": "Ámbar",
+      "graphite": "Grafito"
+    }
+  },
+  "schedule": {
+    "title": "Planificación",
+    "date": "Fecha",
+    "time": "Hora",
+    "start": "Empieza",
+    "priority": "Prioridad",
+    "someday": "Algún día",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "startsOn": "Desde {{when}}",
+    "dueLabel": "Para {{when}}",
+    "overdueLabel": "Vencida: {{when}}",
+    "priorities": {
+      "0": "Sin prioridad",
+      "1": "P1 · urgente",
+      "2": "P2 · alta",
+      "3": "P3 · media",
+      "4": "P4 · baja"
+    },
+    "priorityShort": {
+      "1": "P1",
+      "2": "P2",
+      "3": "P3",
+      "4": "P4"
+    },
+    "groups": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "week": "Próximos 7 días",
+      "later": "Más adelante",
+      "none": "Sin fecha"
+    }
+  },
+  "tagsPage": {
+    "title": "Etiquetas",
+    "back": "← Volver a las listas",
+    "empty": "Aún no tienes etiquetas.",
+    "nameLabel": "Nombre de la etiqueta",
+    "count_one": "{{count}} tarea",
+    "count_other": "{{count}} tareas",
+    "up": "Subir «{{name}}»",
+    "down": "Bajar «{{name}}»",
+    "colorOf": "Color de «{{name}}»",
+    "merge": "Fusionar en…",
+    "mergeInto": "Fusionar «{{name}}» en",
+    "mergeTitle": "¿Fusionar etiquetas?",
+    "mergeBody": "Las tareas con «{{from}}» pasarán a tener «{{into}}» y «{{from}}» se eliminará.",
+    "mergeConfirm": "Fusionar",
+    "deleteTitle": "¿Eliminar la etiqueta?",
+    "deleteBody": "«{{name}}» se quitará de todas sus tareas; las tareas no se borran."
+  },
+  "undo": {
+    "action": "Deshacer",
+    "close": "Cerrar aviso",
+    "completed": "«{{title}}» completada",
+    "deleted": "«{{title}}» eliminada"
+  },
+  "views": {
+    "title": "Vistas",
+    "today": "Hoy",
+    "upcoming": "Próximas",
+    "completed": "Completadas",
+    "more": "Cargar más",
+    "empty": {
+      "today": "Nada para hoy. 🎉",
+      "upcoming": "Nada en los próximos 7 días.",
+      "completed": "Aún no has completado tareas."
+    }
+  },
+  "process": {
+    "title": "Procesar entrada",
+    "start": "Procesar entrada",
+    "progress": "Tarea {{n}} de {{total}}",
+    "when": "¿Cuándo?",
+    "nextWeek": "Próxima semana",
+    "complete": "Completar",
+    "delete": "Borrar",
+    "skip": "Saltar",
+    "done": "Entrada procesada. ¡Bien!",
+    "back": "Volver a la entrada"
+  },
+  "repeat": {
+    "label": "Repetir",
+    "never": "No se repite",
+    "needsDate": "Pon una fecha para repetir",
+    "interval": "Cada",
+    "weekdays": "Días",
+    "unit": {
+      "day": "Diaria",
+      "week": "Semanal",
+      "month": "Mensual",
+      "year": "Anual"
+    },
+    "every": {
+      "day_one": "Cada día",
+      "day_other": "Cada {{count}} días",
+      "week_one": "Cada semana",
+      "week_other": "Cada {{count}} semanas",
+      "month_one": "Cada mes",
+      "month_other": "Cada {{count}} meses",
+      "year_one": "Cada año",
+      "year_other": "Cada {{count}} años"
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "loadError": "No pudimos cargar tus ajustes.",
+    "saveError": "No pudimos guardar el cambio.",
+    "defaultReminder": "Recordatorio por defecto",
+    "noDefault": "Ninguno",
+    "defaultReminderHint": "Se añade a las tareas que reciben una fecha y aún no tienen recordatorio.",
+    "badge": "Mostrar en el icono cuántas tareas hay para hoy"
+  },
+  "focus": {
+    "title": "Enfoque",
+    "onThisTask": "Enfocarme en esta tarea",
+    "loadError": "No pudimos cargar tu tiempo de enfoque.",
+    "saveError": "No pudimos guardar la sesión de enfoque.",
+    "focusOver": "¡Ronda de enfoque terminada! Toca un descanso.",
+    "breakOver": "Fin del descanso. ¿Otra ronda?",
+    "phase": {
+      "focus": "Enfoque",
+      "break": "Descanso"
+    },
+    "endsAt": "Termina a las {{time}}",
+    "rounds_one": "{{count}} ronda completada",
+    "rounds_other": "{{count}} rondas completadas",
+    "start": "Empezar",
+    "pause": "Pausar",
+    "resume": "Seguir",
+    "finish": "Terminar ronda",
+    "skipBreak": "Saltar descanso",
+    "reset": "Reiniciar",
+    "length": "Duración del enfoque",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "task": "Tarea",
+    "noTask": "Sin tarea",
+    "workingOn": "Trabajando en «{{title}}»",
+    "statsTitle": "Tu enfoque",
+    "today_one": "Hoy: {{minutes}} min en {{count}} sesión",
+    "today_other": "Hoy: {{minutes}} min en {{count}} sesiones",
+    "week": "Últimos 7 días",
+    "topTasks": "Tareas con más enfoque"
+  },
+  "backup": {
+    "title": "Copia de seguridad",
+    "hint": "Descarga todas tus listas, tareas, subtareas y etiquetas.",
+    "exportJson": "Exportar (JSON)",
+    "exportCsv": "Exportar tareas (CSV)",
+    "exportError": "No pudimos preparar la exportación.",
+    "import": "Importar una copia (JSON)",
+    "importHint": "Se añade a lo que ya tienes; no borra nada. Las etiquetas con el mismo nombre se reutilizan.",
+    "imported": "Importado: {{lists}} listas, {{tasks}} tareas y {{tags}} etiquetas nuevas.",
+    "tooBig": "El archivo es demasiado grande (máximo 10 MB).",
+    "notJson": "El archivo no es un JSON válido.",
+    "invalid": "El archivo no es una copia válida de It's Done.",
+    "quota": "La copia supera los límites de tu cuenta (listas, tareas o etiquetas).",
+    "importError": "No pudimos importar la copia."
+  },
+  "sessions": {
+    "title": "Sesiones abiertas",
+    "loadError": "No pudimos cargar tus sesiones.",
+    "endError": "No pudimos cerrar la sesión.",
+    "kind": {
+      "web": "Navegador",
+      "mobile": "App Android"
+    },
+    "current": "este dispositivo",
+    "lastUsed": "Último uso: {{when}}",
+    "since": "desde {{when}}",
+    "end": "Cerrar",
+    "endLabel": "Cerrar la sesión de {{device}}",
+    "endOthers": "Cerrar las demás sesiones",
+    "endedOthers_one": "Se cerró {{count}} sesión.",
+    "endedOthers_other": "Se cerraron {{count}} sesiones.",
+    "logout": "Cerrar sesión aquí"
   }
 }

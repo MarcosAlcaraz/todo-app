@@ -1,5 +1,6 @@
-import type { TaskDto } from '@todo/shared';
+import { REMINDER_OFFSETS, type TaskDto } from '@todo/shared';
 import { useState, type FormEvent } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
 import { ensurePushSubscription } from '../reminders/push';
@@ -10,6 +11,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function toLocalInput(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** «At due time», «15 min before», «1 h before», «1 day before»… */
+export function offsetLabel(t: TFunction, minutes: number): string {
+  if (minutes === 0) return t('reminders.atDue');
+  if (minutes % 1440 === 0) return t('reminders.daysBefore', { count: minutes / 1440 });
+  if (minutes % 60 === 0) return t('reminders.hoursBefore', { count: minutes / 60 });
+  return t('reminders.minutesBefore', { count: minutes });
 }
 
 /** Reminder of the open task: set, replace or remove it (D-006, one per task). */
@@ -25,18 +34,23 @@ export function ReminderSection({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   async function save(e: FormEvent) {
     e.preventDefault();
     const at = new Date(value);
     if (!value || Number.isNaN(at.getTime())) return;
+    await store({ remindAt: at.toISOString(), timeZone });
+  }
+
+  /** Saves a fixed or relative reminder, then makes sure this browser can receive it. */
+  async function store(input: { remindAt?: string; beforeDue?: number; timeZone: string }) {
     setMessage(null);
     setBusy(true);
     try {
-      const updated = await api.reminders.set(task.id, {
-        remindAt: at.toISOString(),
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
+      const updated = await api.reminders.set(task.id, input);
       onChange(updated);
+      if (updated.reminder) setValue(toLocalInput(updated.reminder.remindAt));
     } catch {
       setMessage(t('reminders.saveError'));
       setBusy(false);
@@ -70,6 +84,26 @@ export function ReminderSection({
       <button type="submit" disabled={busy || !value}>
         {t('reminders.save')}
       </button>
+      {task.dueDate && (
+        <div className="reminder-offsets" role="group" aria-label={t('reminders.relative')}>
+          {REMINDER_OFFSETS.map((minutes) => (
+            <button
+              key={minutes}
+              type="button"
+              aria-pressed={task.reminder?.beforeDue === minutes}
+              disabled={busy}
+              onClick={() => void store({ beforeDue: minutes, timeZone })}
+            >
+              {offsetLabel(t, minutes)}
+            </button>
+          ))}
+        </div>
+      )}
+      {task.reminder?.beforeDue != null && (
+        <p className="hint">
+          {t('reminders.followsDate', { offset: offsetLabel(t, task.reminder.beforeDue) })}
+        </p>
+      )}
       {task.reminder && (
         <button type="button" onClick={() => void remove()}>
           {t('reminders.remove')}

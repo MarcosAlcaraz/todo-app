@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "My tasks",
+    "title": "It's Done - ToDo",
     "welcome": "Welcome. Organize your day with lists and tasks."
   },
   "language": {
@@ -72,7 +72,21 @@
     "empty": "You have no lists yet.",
     "loadError": "We could not load your lists.",
     "actionError": "We could not complete the action. Please try again.",
-    "quota": "You reached the maximum number of lists."
+    "quota": "You reached the maximum number of lists.",
+    "reset": "Reset",
+    "options": "List options",
+    "color": "Color",
+    "noColor": "No color",
+    "parent": "Inside",
+    "noParent": "None (top level)",
+    "reusable": "Reusable list",
+    "reusableHint": "«Reset» makes all its tasks pending again.",
+    "archive": "Archive list",
+    "archived": "Archived ({{count}})",
+    "restore": "Restore",
+    "progress": "{{done}} of {{total}} done",
+    "sublistsOf": "Sub-lists of {{name}}",
+    "inbox": "inbox"
   },
   "offline": {
     "banner": "You are offline. You need internet to view and change your tasks."
@@ -85,7 +99,16 @@
     "rowLabel": "Reminder: {{date}}",
     "saveError": "We could not save the reminder. Please try again.",
     "pushDenied": "We saved the reminder, but you will not get notifications: permission is blocked or your browser does not support them.",
-    "pushError": "We saved the reminder, but we could not enable notifications on this device."
+    "pushError": "We saved the reminder, but we could not enable notifications on this device.",
+    "relative": "Relative to the date",
+    "atDue": "When due",
+    "minutesBefore_one": "{{count}} min before",
+    "minutesBefore_other": "{{count}} min before",
+    "hoursBefore_one": "1 h before",
+    "hoursBefore_other": "{{count}} h before",
+    "daysBefore_one": "1 day before",
+    "daysBefore_other": "{{count}} days before",
+    "followsDate": "Moves with the date ({{offset}})."
   },
   "tasks": {
     "addLabel": "Add a task",
@@ -146,6 +169,204 @@
     "tagColor4": "teal",
     "tagColor5": "blue",
     "tagColor6": "purple",
-    "tagColor7": "brown"
+    "tagColor7": "brown",
+    "groupPriority": "Priority",
+    "groupDue": "Date"
+  },
+  "appearance": {
+    "theme": "Theme",
+    "accent": "Colour",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "accents": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "teal": "Teal",
+      "green": "Green",
+      "amber": "Amber",
+      "graphite": "Graphite"
+    }
+  },
+  "schedule": {
+    "title": "Planning",
+    "date": "Date",
+    "time": "Time",
+    "start": "Starts",
+    "priority": "Priority",
+    "someday": "Someday",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "startsOn": "From {{when}}",
+    "dueLabel": "Due {{when}}",
+    "overdueLabel": "Overdue: {{when}}",
+    "priorities": {
+      "0": "No priority",
+      "1": "P1 · urgent",
+      "2": "P2 · high",
+      "3": "P3 · medium",
+      "4": "P4 · low"
+    },
+    "priorityShort": {
+      "1": "P1",
+      "2": "P2",
+      "3": "P3",
+      "4": "P4"
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No date"
+    }
+  },
+  "tagsPage": {
+    "title": "Tags",
+    "back": "← Back to lists",
+    "empty": "You have no tags yet.",
+    "nameLabel": "Tag name",
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "up": "Move «{{name}}» up",
+    "down": "Move «{{name}}» down",
+    "colorOf": "Color of «{{name}}»",
+    "merge": "Merge into…",
+    "mergeInto": "Merge «{{name}}» into",
+    "mergeTitle": "Merge tags?",
+    "mergeBody": "Tasks tagged «{{from}}» will be tagged «{{into}}» and «{{from}}» will be deleted.",
+    "mergeConfirm": "Merge",
+    "deleteTitle": "Delete the tag?",
+    "deleteBody": "«{{name}}» will be removed from its tasks; the tasks stay."
+  },
+  "undo": {
+    "action": "Undo",
+    "close": "Close notice",
+    "completed": "«{{title}}» completed",
+    "deleted": "«{{title}}» deleted"
+  },
+  "views": {
+    "title": "Views",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "completed": "Completed",
+    "more": "Load more",
+    "empty": {
+      "today": "Nothing for today. 🎉",
+      "upcoming": "Nothing in the next 7 days.",
+      "completed": "You have not completed tasks yet."
+    }
+  },
+  "process": {
+    "title": "Process inbox",
+    "start": "Process inbox",
+    "progress": "Task {{n}} of {{total}}",
+    "when": "When?",
+    "nextWeek": "Next week",
+    "complete": "Complete",
+    "delete": "Delete",
+    "skip": "Skip",
+    "done": "Inbox processed. Well done!",
+    "back": "Back to the inbox"
+  },
+  "repeat": {
+    "label": "Repeat",
+    "never": "Does not repeat",
+    "needsDate": "Set a date to repeat",
+    "interval": "Every",
+    "weekdays": "Days",
+    "unit": {
+      "day": "Daily",
+      "week": "Weekly",
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "every": {
+      "day_one": "Every day",
+      "day_other": "Every {{count}} days",
+      "week_one": "Every week",
+      "week_other": "Every {{count}} weeks",
+      "month_one": "Every month",
+      "month_other": "Every {{count}} months",
+      "year_one": "Every year",
+      "year_other": "Every {{count}} years"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "loadError": "We could not load your settings.",
+    "saveError": "We could not save the change.",
+    "defaultReminder": "Default reminder",
+    "noDefault": "None",
+    "defaultReminderHint": "Added to tasks that get a date and have no reminder yet.",
+    "badge": "Show today's task count on the icon"
+  },
+  "focus": {
+    "title": "Focus",
+    "onThisTask": "Focus on this task",
+    "loadError": "We could not load your focus time.",
+    "saveError": "We could not save the focus session.",
+    "focusOver": "Focus round done! Time for a break.",
+    "breakOver": "Break is over. Another round?",
+    "phase": {
+      "focus": "Focus",
+      "break": "Break"
+    },
+    "endsAt": "Ends at {{time}}",
+    "rounds_one": "{{count}} round done",
+    "rounds_other": "{{count}} rounds done",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish round",
+    "skipBreak": "Skip break",
+    "reset": "Reset",
+    "length": "Focus length",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "task": "Task",
+    "noTask": "No task",
+    "workingOn": "Working on “{{title}}”",
+    "statsTitle": "Your focus",
+    "today_one": "Today: {{minutes}} min in {{count}} session",
+    "today_other": "Today: {{minutes}} min in {{count}} sessions",
+    "week": "Last 7 days",
+    "topTasks": "Tasks with the most focus"
+  },
+  "backup": {
+    "title": "Backup",
+    "hint": "Download all your lists, tasks, subtasks and tags.",
+    "exportJson": "Export (JSON)",
+    "exportCsv": "Export tasks (CSV)",
+    "exportError": "We could not prepare the export.",
+    "import": "Import a backup (JSON)",
+    "importHint": "It is added to what you have; nothing is deleted. Tags with the same name are reused.",
+    "imported": "Imported: {{lists}} lists, {{tasks}} tasks and {{tags}} new tags.",
+    "tooBig": "The file is too big (10 MB at most).",
+    "notJson": "The file is not valid JSON.",
+    "invalid": "The file is not a valid It's Done backup.",
+    "quota": "The backup goes over your account limits (lists, tasks or tags).",
+    "importError": "We could not import the backup."
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "loadError": "We could not load your sessions.",
+    "endError": "We could not end the session.",
+    "kind": {
+      "web": "Browser",
+      "mobile": "Android app"
+    },
+    "current": "this device",
+    "lastUsed": "Last used: {{when}}",
+    "since": "since {{when}}",
+    "end": "Sign out",
+    "endLabel": "Sign out {{device}}",
+    "endOthers": "Sign out all other devices",
+    "endedOthers_one": "{{count}} session ended.",
+    "endedOthers_other": "{{count}} sessions ended.",
+    "logout": "Sign out here"
   }
 }

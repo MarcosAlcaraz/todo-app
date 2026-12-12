@@ -14,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: {
-        name: 'Mis tareas',
-        short_name: 'Tareas',
+        name: "It's Done - ToDo",
+        short_name: "It's Done",
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -32,7 +32,10 @@ export default defineConfig({
           },
         ],
       },
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'] },
+      injectManifest: {
+        // Inter latin subsets too, so the font is there offline (other scripts load on demand).
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}', '**/inter-latin-*.woff2'],
+      },
     }),
   ],
   resolve: {

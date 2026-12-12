@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import i18n from '../../i18n';
 import { installFakeApi, makeTask } from '../../test/fakeApi';
+import { LIST_DEFAULTS } from '../../test/fakeApi';
 
 function renderList() {
   return render(
@@ -92,6 +93,7 @@ describe('grouping', () => {
           viewMode: 'star',
           position: 'a0',
           createdAt: '2026-01-01T00:00:00Z',
+          ...LIST_DEFAULTS,
         },
       ],
       tasks: [withTags(makeTask('a', 'Uno', 'a001'), [], true)],

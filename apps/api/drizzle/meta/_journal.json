@@ -36,6 +36,55 @@
       "when": 1797015581293,
       "tag": "0004_aberrant_nemesis",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797043322870,
+      "tag": "0005_task_scheduling",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797043735221,
+      "tag": "0006_lists_plus",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797044483469,
+      "tag": "0007_inbox_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797045021106,
+      "tag": "0008_recurring_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797045425870,
+      "tag": "0009_reminders_plus",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797045893449,
+      "tag": "0010_focus_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797046736961,
+      "tag": "0011_account_sessions",
+      "breakpoints": true
     }
   ]
 }

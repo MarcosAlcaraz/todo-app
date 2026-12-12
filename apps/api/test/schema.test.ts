@@ -19,6 +19,7 @@ function migrationStatements(): string[] {
 
 /** Reverse of the migration: drop every object it creates (tables first, then enums). */
 const DOWN = [
+  'DROP TABLE "focus_sessions"',
   'DROP TABLE "push_subscriptions"',
   'DROP TABLE "reminders"',
   'DROP TYPE "reminder_status"',
@@ -26,6 +27,7 @@ const DOWN = [
   'DROP TABLE "tags"',
   'DROP TABLE "subtasks"',
   'DROP TABLE "tasks"',
+  'DROP TYPE "recurrence_unit"',
   'DROP TABLE "lists"',
   'DROP TYPE "list_view_mode"',
   'DROP TABLE "refresh_tokens"',
@@ -78,7 +80,7 @@ describe.skipIf(!baseUrl)('auth schema migration', () => {
   });
 
   it('creates the auth and list/task tables with role/status defaults', async () => {
-    expect(await tableCount()).toBe(11);
+    expect(await tableCount()).toBe(12);
     const { rows } = await insertUser('maria.perez');
     const user = (await client.query('SELECT role, status FROM users WHERE id = $1', [rows[0].id]))
       .rows[0];
@@ -124,6 +126,6 @@ describe.skipIf(!baseUrl)('auth schema migration', () => {
     expect(Number(types.rows[0].count)).toBe(0);
     // And up again works.
     for (const statement of migrationStatements()) await client.query(statement);
-    expect(await tableCount()).toBe(11);
+    expect(await tableCount()).toBe(12);
   });
 });

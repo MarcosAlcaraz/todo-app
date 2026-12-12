@@ -54,7 +54,7 @@ export async function createTestDb(): Promise<TestDb> {
     pool,
     truncate: async () => {
       await pool.query(
-        'TRUNCATE users, sessions, refresh_tokens, login_throttle, lists, tasks, subtasks, tags, task_tags, reminders, push_subscriptions CASCADE',
+        'TRUNCATE users, sessions, refresh_tokens, login_throttle, lists, tasks, subtasks, tags, task_tags, reminders, push_subscriptions, focus_sessions CASCADE',
       );
     },
     dispose: async () => {

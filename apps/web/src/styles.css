@@ -37,7 +37,7 @@
   font-weight: 500;
   color: #fff;
   background: rgba(29, 29, 31, 0.9);
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -60,7 +60,7 @@
   gap: 4px;
   padding: 12px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
 }
 
@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 .sidebar li a {
@@ -97,7 +97,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.15s var(--ease);
 }
 
@@ -228,9 +228,7 @@
   width: 100%;
   padding: 14px 16px 14px 44px;
   font-size: 15px;
-  background: var(--surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%230071e3' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")
-    no-repeat 16px center;
+  background: var(--surface) var(--plus-image) no-repeat 16px center;
   border-color: transparent;
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
@@ -245,7 +243,7 @@
   padding: 0;
   list-style: none;
   background: var(--surface);
-  border-radius: 14px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
 }
 
@@ -363,7 +361,7 @@
 .task-subtask-count {
   padding: 1px 7px;
   background: var(--fill);
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
 }
 
 /* Grupo de completadas. */
@@ -601,4 +599,372 @@
   .task-detail {
     padding: 16px;
   }
+}
+
+/* ---------- Planificación (task-scheduling) ---------- */
+
+.task-due,
+.task-start,
+.task-someday,
+.task-priority {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.task-due.overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.task-priority {
+  padding: 1px 8px;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+}
+
+.task-priority.p1 {
+  color: var(--danger);
+}
+
+.task-priority.p2 {
+  color: var(--star);
+}
+
+.task-schedule {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+}
+
+.task-schedule legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.task-schedule .task-someday-toggle {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Listas: color, progreso, sublistas, archivo (lists-plus) ---------- */
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--separator);
+}
+
+.list-dot[style] {
+  border-color: transparent;
+}
+
+.list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-progress {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.sidebar li:has(> .sublists) {
+  flex-wrap: wrap;
+}
+
+.sidebar .sublists {
+  flex-basis: 100%;
+  margin: 2px 0 2px 18px;
+}
+
+.sidebar .list-progress {
+  padding: 0 6px;
+}
+
+.archived-lists summary,
+.tags-link {
+  display: block;
+  margin-top: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.list-settings-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.list-settings-panel {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+}
+
+.list-settings-panel .color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border: 0;
+  padding: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ---------- Etiquetas (lists-plus) ---------- */
+
+.tags-admin li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--separator);
+}
+
+.tags-admin .tag-name {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.tag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- Deshacer (lists-plus) ---------- */
+
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 18px;
+  transform: translateX(-50%);
+  color: var(--surface);
+  background: var(--text);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+}
+
+.undo-toast button {
+  color: inherit;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+}
+
+/* ---------- Vistas y Entrada (views-today-upcoming) ---------- */
+
+.view-links {
+  margin-bottom: 8px !important;
+}
+
+.inbox-mark {
+  font-size: 13px;
+}
+
+.task-list-name {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.process-link {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.process-card {
+  margin: 12px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.process-card h3 {
+  margin: 0 0 6px;
+}
+
+.process-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+/* ---------- Repetición (recurring-tasks) ---------- */
+
+.task-repeat {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.task-schedule .weekday-picker {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---------- Recordatorios y ajustes (reminders-plus) ---------- */
+
+.reminder-offsets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.reminder-offsets button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--accent);
+}
+
+.settings-page {
+  display: grid;
+  gap: 10px;
+  max-width: 32rem;
+}
+
+/* ---------- Enfoque (focus-timer) ---------- */
+
+.focus-page {
+  display: grid;
+  gap: 12px;
+  max-width: 32rem;
+}
+
+.focus-clock {
+  padding: 24px;
+  text-align: center;
+  border-radius: 24px;
+  background: var(--fill);
+}
+
+.focus-time {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-phase {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.focus-break .focus-phase {
+  color: var(--text-2);
+}
+
+.focus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.focus-actions .focus-main {
+  color: #fff;
+  background: var(--accent);
+}
+
+.focus-days {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  height: 96px;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-days li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  text-align: center;
+}
+
+.focus-bar {
+  display: block;
+  min-height: 2px;
+  border-radius: 6px;
+  background: var(--accent);
+}
+
+.focus-day {
+  font-size: 0.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Sesiones (account-sessions) ---------- */
+
+.session-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.session-list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--fill);
 }

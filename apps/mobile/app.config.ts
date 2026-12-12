@@ -7,32 +7,64 @@ const [major = 0, minor = 0, patch = 0] = version.split('.').map(Number);
 if (minor > 99 || patch > 99) throw new Error('minor and patch must stay below 100');
 const versionCode = major * 10000 + minor * 100 + patch;
 
+// Releases that announce new versions (phase 4). Forks set MOBILE_UPDATES_REPO=owner/repo, or leave
+// it empty to turn the check off in their build.
+const updatesRepo = process.env.MOBILE_UPDATES_REPO ?? 'MarcosAlcaraz/todo-app';
+
 const config = (): ExpoConfig => ({
-  name: 'Tareas',
+  // BRAND_SHORT_NAME of @todo/shared (the full name is "It's Done - ToDo").
+  name: "It's Done",
   slug: 'todo',
   version,
   scheme: 'todo',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   platforms: ['android'],
+  icon: './assets/icon.png',
   android: {
     package: 'io.github.marcosalcaraz.todo',
+    // Adaptive icon with a monochrome layer: Android 13+ themed icons tint it with the wallpaper colours.
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-foreground.png',
+      monochromeImage: './assets/adaptive-monochrome.png',
+      backgroundColor: '#2557d6',
+    },
     versionCode,
-    // Least privilege: only INTERNET. The Expo template and expo-secure-store add these by default;
-    // notifications (phase 3) will add what they need.
+    // Least privilege. Kept: INTERNET; POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED and VIBRATE for
+    // reminders (they survive a reboot); WorkManager's for the background sync. No exact alarms:
+    // reminders use the default delivery, which some phones may delay by a few minutes.
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
-      'android.permission.VIBRATE',
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
+      // expo-notifications brings Firebase Cloud Messaging; reminders are local, so no push.
+      'com.google.android.c2dm.permission.RECEIVE',
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+      'android.permission.FOREGROUND_SERVICE',
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
     ],
   },
+  extra: { updatesRepo },
   plugins: [
     'expo-router',
     'expo-secure-store',
     'expo-localization',
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#2557d6' }],
+    '@react-native-community/datetimepicker',
+    'expo-background-task',
+    'expo-sharing',
+    // Inter (OFL) embedded in the APK: no font is downloaded at run time.
+    [
+      'expo-font',
+      {
+        fonts: ['400Regular', '500Medium', '600SemiBold', '700Bold'].map(
+          (w) => `./node_modules/@expo-google-fonts/inter/${w}/Inter_${w}.ttf`,
+        ),
+      },
+    ],
     // Like other self-hosted apps, allow http:// for servers on a home network; the app warns
     // that it is unencrypted. https:// is unaffected.
     ['expo-build-properties', { android: { usesCleartextTraffic: true } }],

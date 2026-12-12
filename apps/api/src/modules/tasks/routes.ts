@@ -50,10 +50,30 @@ export const tasksPlugin: FastifyPluginCallback<TasksPluginOptions> = (api, opti
     },
   );
 
+  api.get<{ Params: { kind: string }; Querystring: Record<string, unknown> }>(
+    '/views/:kind',
+    guard,
+    async (request, reply) => {
+      const result = await service.view(
+        userId(request),
+        request.params.kind,
+        request.query,
+        (rowId) =>
+          request.log.error(
+            { table: 'tasks', column: 'title/notes', rowId },
+            'encrypted value skipped',
+          ),
+      );
+      if (!result.ok) return sendFailure(request, reply, result);
+      return { tasks: result.tasks };
+    },
+  );
+
   api.post<IdParams>('/lists/:id/tasks', guard, async (request, reply) => {
     if (!isUuid(request.params.id)) return notFound(reply);
     const body = bodyOf(request);
     const result = await service.create(userId(request), request.params.id, {
+      ...body,
       title: body.title,
       notes: body.notes,
     });

@@ -1,0 +1,61 @@
+# Tasks: lists-plus
+
+- [x] 1.1 Contrato compartido y árbol de listas
+  - **Change:** lists-plus
+  - **Spec:** `openspec/changes/lists-plus/specs/lists-plus.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US L1, US L2
+  - **Acceptance:** L1.3, L2.1
+  - **Owner profile:** fullstack
+  - **Dependencies:** none
+  - **Definition of done:** `ListDto` y `TagFullDto` ampliados; `listTree`, `parentCandidates` y `progressOf` probados.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project shared
+  - **mockup_ref:** n/a
+
+- [x] 1.2 API: listas con color, archivo, sublistas, reutilizables y progreso
+  - **Change:** lists-plus
+  - **Spec:** `openspec/changes/lists-plus/specs/lists-plus.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US L1, US L2, US L3
+  - **Acceptance:** L1.1, L1.2, L1.3, L2.1, L2.2, L3.1
+  - **Owner profile:** backend
+  - **Dependencies:** 1.1
+  - **Definition of done:** Migración 0006; `PATCH /lists/:id` valida color, archivo, padre de un nivel y reutilizable; `POST /lists/:id/reset`; recuentos en cada lista.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project api test/lists-plus.test.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.3 API: orden y fusión de etiquetas
+  - **Change:** lists-plus
+  - **Spec:** `openspec/changes/lists-plus/specs/lists-plus.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US L4
+  - **Acceptance:** L4.1, L4.2
+  - **Owner profile:** backend
+  - **Dependencies:** 1.2
+  - **Definition of done:** `tags.position` con backfill; `GET /tags` ordenado con `taskCount`; `PUT /tags/order`; `POST /tags/:id/merge` en transacción.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project api test/lists-plus.test.ts test/tags.test.ts
+  - **mockup_ref:** n/a
+
+- [x] 1.4 Web: barra lateral, opciones de lista, página de etiquetas y deshacer
+  - **Change:** lists-plus
+  - **Spec:** `openspec/changes/lists-plus/specs/lists-plus.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US L1, US L2, US L3, US L4, US L5
+  - **Acceptance:** L1.1, L1.2, L1.3, L2.1, L3.1, L4.1, L4.2, L5.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.2, 1.3
+  - **Definition of done:** Árbol con color y progreso, «Archivadas», panel de opciones, `/tags`, aviso con Deshacer al completar o borrar (borrado diferido con keepalive).
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project web src/features/lists/lists-plus.test.tsx src/features/tasks/undo.test.tsx
+  - **mockup_ref:** n/a
+
+- [x] 1.5 Android: árbol de listas, menú, etiquetas y deshacer
+  - **Change:** lists-plus
+  - **Spec:** `openspec/changes/lists-plus/specs/lists-plus.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US L1, US L2, US L3, US L4, US L5
+  - **Acceptance:** L1.1, L1.2, L1.3, L2.1, L3.1, L4.1, L4.2, L5.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 1.2, 1.3
+  - **Definition of done:** Pantalla de listas con sublistas, color, progreso y archivadas; menú compartido; pantalla Etiquetas; barra Deshacer con cola compartida probada.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project mobile src/lib/undo.test.ts && corepack pnpm --filter @todo/mobile typecheck
+  - **mockup_ref:** n/a

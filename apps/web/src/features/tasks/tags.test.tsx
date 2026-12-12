@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import i18n from '../../i18n';
-import { installFakeApi, makeTask } from '../../test/fakeApi';
+import { makeTag, installFakeApi, makeTask } from '../../test/fakeApi';
 
 function renderList() {
   return render(
@@ -46,10 +46,7 @@ describe('tags', () => {
   it('assigning two tags shows both chips with their background color', async () => {
     installFakeApi({
       tasks: [makeTask('t1', 'Uno', 'a001')],
-      tags: [
-        { id: 'g1', name: 'Casa', color: '#e53935', createdAt: '2026-01-01T00:00:00Z' },
-        { id: 'g2', name: 'Trabajo', color: '#43a047', createdAt: '2026-01-02T00:00:00Z' },
-      ],
+      tags: [makeTag('g1', 'Casa', '#e53935'), makeTag('g2', 'Trabajo', '#43a047')],
     });
     renderList();
     const section = await openDetail();
@@ -71,7 +68,7 @@ describe('tags', () => {
           tags: [{ id: 'g1', name: 'Casa', color: '#e53935' }],
         },
       ],
-      tags: [{ id: 'g1', name: 'Casa', color: '#e53935', createdAt: '2026-01-01T00:00:00Z' }],
+      tags: [makeTag('g1', 'Casa', '#e53935')],
     });
     renderList();
     const section = await openDetail();

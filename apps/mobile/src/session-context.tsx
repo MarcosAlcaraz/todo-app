@@ -9,8 +9,18 @@ import {
   type ReactNode,
 } from 'react';
 import { createApiClient } from './lib/api';
+import { deviceLabel } from './lib/device';
 import { createSecureTokenStore, serverStore } from './lib/secure-token-store';
 import { createSession } from './lib/session';
+import { createTodoApi } from './lib/todo-api';
+import { undoQueue } from './lib/undo';
+import {
+  clearReminders,
+  defineBackgroundSync,
+  startBackgroundSync,
+  stopBackgroundSync,
+  syncReminders,
+} from './notifications';
 
 type State =
   | { status: 'loading' }
@@ -43,9 +53,33 @@ const store = createSecureTokenStore();
 export const api = createApiClient({
   baseUrl: () => currentServer,
   store,
-  onSessionExpired: () => expiryListeners.forEach((listener) => listener()),
+  onSessionExpired: () => {
+    void forgetReminders();
+    expiryListeners.forEach((listener) => listener());
+  },
 });
-const session = createSession({ api, store });
+const session = createSession({ api, store, device: deviceLabel });
+/** Lists, tasks, subtasks and tags of the signed-in user. */
+export const todo = createTodoApi(api);
+
+/** Reminders belong to the session: drop them (best effort) when it ends. */
+async function forgetReminders() {
+  // A delete waiting behind «Deshacer» goes out while the session is still valid.
+  undoQueue.flush();
+  await Promise.allSettled([clearReminders(), stopBackgroundSync()]);
+}
+
+/** Starts reminder sync for a signed-in session: now, and periodically in the background. */
+export function startReminderSync() {
+  void syncReminders(todo).catch(() => undefined);
+  void startBackgroundSync().catch(() => undefined);
+}
+
+// Runs headless too (app closed): the server comes from storage, the tokens from the store.
+defineBackgroundSync(async () => {
+  currentServer ??= await serverStore.load();
+  if (currentServer && (await store.load())) await syncReminders(todo);
+});
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -93,6 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async changeServer() {
         // Tokens belong to the old server: revoke them there (best effort) before forgetting it.
+        await forgetReminders();
         await session.logout();
         await serverStore.clear();
         currentServer = null;
@@ -104,6 +139,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setState({ status: 'signedIn', user });
       },
       async logout() {
+        await forgetReminders();
         await session.logout();
         setState({ status: 'signedOut' });
       },

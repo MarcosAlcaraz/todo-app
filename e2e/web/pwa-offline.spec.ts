@@ -25,6 +25,6 @@ test.describe('pwa offline', () => {
     // The app shell came from the precache, not the browser's error page.
     await expect(page.locator('#root')).not.toBeEmpty();
     await expect(page.getByRole('status').filter({ hasText: 'Sin conexión' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'Mis tareas' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "It's Done - ToDo" })).toBeVisible();
   });
 });

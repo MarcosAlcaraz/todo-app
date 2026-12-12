@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
+import { AppearanceSelector } from './AppearanceSelector';
+import { BrandMark } from './BrandMark';
 import { LanguageSelector } from './LanguageSelector';
 import { DeniedPage } from './features/auth/DeniedPage';
 import { LoginPage } from './features/auth/LoginPage';
@@ -20,8 +22,14 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <main>
         <header className="app-header">
-          <h1>{t('app.title')}</h1>
-          <LanguageSelector />
+          <h1 className="brand">
+            <BrandMark />
+            {t('app.title')}
+          </h1>
+          <div className="header-tools">
+            <AppearanceSelector />
+            <LanguageSelector />
+          </div>
         </header>
         <div className="app-body">
           <Routes>

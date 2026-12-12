@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Panel de administración",
+    "title": "Administración · It's Done",
     "welcome": "Bienvenido al panel de administración."
   },
   "language": {
@@ -144,6 +144,23 @@
       "cancel": "Cancelar",
       "done": "Base de datos restaurada. Copia previa: {{safetyCopy}}. Inicia sesión de nuevo para continuar.",
       "login": "Ir a iniciar sesión"
+    }
+  },
+  "appearance": {
+    "theme": "Tema",
+    "accent": "Color",
+    "themes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "accents": {
+      "blue": "Azul",
+      "indigo": "Índigo",
+      "teal": "Verde azulado",
+      "green": "Verde",
+      "amber": "Ámbar",
+      "graphite": "Grafito"
     }
   }
 }

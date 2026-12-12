@@ -1,12 +1,12 @@
 {
   "app": {
-    "name": "My tasks",
+    "name": "It's Done - ToDo",
     "loading": "Loading…",
     "offline": "Can't reach the server.",
     "retry": "Retry"
   },
   "server": {
-    "description": "Enter the address of the My tasks server you want to use. The app checks that it answers before asking for your username.",
+    "description": "Enter the address of the It's Done server you want to use. The app checks that it answers before asking for your username.",
     "url": "Server address",
     "placeholder": "tasks.example.com",
     "submit": "Continue",
@@ -15,7 +15,7 @@
       "empty": "Enter the server address.",
       "invalidUrl": "That address is not valid. Example: https://tasks.example.com",
       "unreachable": "Couldn't connect to that server. Check the address and your connection.",
-      "notTodo": "That server answers, but it is not a My tasks server."
+      "notTodo": "That server answers, but it is not a It's Done server."
     }
   },
   "auth": {
@@ -48,8 +48,317 @@
     "server": "Server: {{host}}",
     "changeServer": "Change server"
   },
-  "home": {
-    "greeting": "Hi, {{username}}.",
-    "comingSoon": "Your lists and tasks arrive in the next version of the app."
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create",
+    "delete": "Delete",
+    "rename": "Rename"
+  },
+  "account": {
+    "title": "Account",
+    "signedInAs": "Signed in as {{username}}"
+  },
+  "lists": {
+    "title": "Lists",
+    "new": "New list",
+    "name": "List name",
+    "renameTitle": "Rename list",
+    "options": "Options for “{{name}}”",
+    "deleteTitle": "Delete the list?",
+    "deleteBody": "“{{name}}” and all its tasks will be deleted. This cannot be undone.",
+    "empty": "You have no lists yet. Create the first one.",
+    "color": "Color",
+    "noColor": "No color",
+    "parent": "Inside…",
+    "noParent": "None (top level)",
+    "reusableOn": "Make reusable",
+    "reusableOff": "Stop being reusable",
+    "reset": "Reset (all pending)",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Archived ({{count}})",
+    "progress": "{{done}} of {{total}} done"
+  },
+  "tasks": {
+    "add": "Add a task",
+    "empty": "No pending tasks.",
+    "completed": "Completed ({{count}})",
+    "search": "Search this list",
+    "includeCompleted": "Include completed",
+    "searchEmpty": "No results.",
+    "groupNoTag": "No tag",
+    "groupImportant": "Important",
+    "groupOthers": "Others",
+    "complete": "Complete “{{title}}”",
+    "uncomplete": "Mark “{{title}}” as pending",
+    "star": "Mark “{{title}}” as important",
+    "unstar": "Remove importance from “{{title}}”",
+    "subtaskCount": "{{done}}/{{total}} subtasks",
+    "listOptions": "List options"
+  },
+  "task": {
+    "title": "Title",
+    "notes": "Notes",
+    "notesPlaceholder": "Add notes",
+    "completed": "Completed",
+    "starred": "Important",
+    "subtasks": "Subtasks",
+    "subtaskAdd": "Add a subtask",
+    "subtaskDelete": "Delete subtask “{{title}}”",
+    "tags": "Tags",
+    "noTags": "You have no tags yet.",
+    "tagNew": "New tag",
+    "tagName": "Tag name",
+    "tagColor": "Color: {{color}}",
+    "list": "List: {{name}}",
+    "move": "Move to another list",
+    "moveTitle": "Move to",
+    "delete": "Delete task",
+    "deleteTitle": "Delete the task?",
+    "deleteBody": "“{{title}}” and its subtasks will be deleted. This cannot be undone.",
+    "gone": "This task no longer exists."
+  },
+  "colors": ["red", "orange", "yellow", "green", "teal", "blue", "purple", "brown"],
+  "errors": {
+    "invalidInput": "Check the text: it can't be empty or too long.",
+    "quota": "You reached the maximum allowed.",
+    "notFound": "It no longer exists; it may have been deleted on another device.",
+    "network": "Couldn't reach the server. Check your connection.",
+    "generic": "The action couldn't be completed. Try again.",
+    "load": "Couldn't load the data.",
+    "invalidReminder": "That date can't be used for a reminder: it must be in the future.",
+    "taskCompleted": "The task is completed: it can't have a reminder."
+  },
+  "reminders": {
+    "title": "Reminder",
+    "none": "No reminder.",
+    "at": "I'll remind you on {{when}}.",
+    "sent": "Reminder sent ({{when}}).",
+    "missed": "Reminder missed ({{when}}).",
+    "set": "Set reminder",
+    "change": "Change",
+    "remove": "Remove reminder",
+    "past": "Pick a future date and time.",
+    "denied": "Notifications are off for this app: the reminder was saved, but this phone won't alert you.",
+    "openSettings": "Open settings",
+    "completed": "Completed tasks have no reminder.",
+    "channel": "Task reminders",
+    "badge": "⏰ {{when}}",
+    "relative": "Relative to the date",
+    "atDue": "When due",
+    "minutesBefore_one": "{{count}} min before",
+    "minutesBefore_other": "{{count}} min before",
+    "hoursBefore_one": "1 h before",
+    "hoursBefore_other": "{{count}} h before",
+    "daysBefore_one": "1 day before",
+    "daysBefore_other": "{{count}} days before",
+    "followsDate": "Moves with the date ({{offset}}).",
+    "snooze_one": "Snooze {{count}} min",
+    "snooze_other": "Snooze {{count}} min"
+  },
+  "updates": {
+    "available": "Version {{version}} is available.",
+    "download": "Download",
+    "dismiss": "Not now",
+    "setting": "Check for updates",
+    "settingHint": "Once a day the app asks GitHub whether there is a new version. It sends no data about you.",
+    "version": "Installed version: {{version}}"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "accent": "Accent colour",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "accents": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "teal": "Teal",
+      "green": "Green",
+      "amber": "Amber",
+      "graphite": "Graphite"
+    }
+  },
+  "schedule": {
+    "title": "Planning",
+    "date": "Date",
+    "time": "Time",
+    "start": "Starts",
+    "priority": "Priority",
+    "someday": "Someday",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "startsOn": "From {{when}}",
+    "dueLabel": "Due {{when}}",
+    "overdueLabel": "Overdue: {{when}}",
+    "none": "Not set",
+    "clear": "Clear {{what}}",
+    "noPriority": "None",
+    "priorities": {
+      "0": "No priority",
+      "1": "P1 · urgent",
+      "2": "P2 · high",
+      "3": "P3 · medium",
+      "4": "P4 · low"
+    },
+    "priorityShort": {
+      "1": "P1",
+      "2": "P2",
+      "3": "P3",
+      "4": "P4"
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "Next 7 days",
+      "later": "Later",
+      "none": "No date"
+    }
+  },
+  "tagsPage": {
+    "title": "Tags",
+    "empty": "You have no tags yet.",
+    "nameLabel": "Tag name",
+    "count_one": "{{count}} task",
+    "count_other": "{{count}} tasks",
+    "options": "Options for «{{name}}»",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "merge": "Merge into…",
+    "mergeInto": "Merge «{{name}}» into",
+    "mergeTitle": "Merge tags?",
+    "mergeBody": "Tasks tagged «{{from}}» will be tagged «{{into}}» and «{{from}}» will be deleted.",
+    "mergeConfirm": "Merge",
+    "deleteTitle": "Delete the tag?",
+    "deleteBody": "«{{name}}» will be removed from its tasks; the tasks stay."
+  },
+  "undo": {
+    "action": "Undo",
+    "completed": "«{{title}}» completed",
+    "deleted": "«{{title}}» deleted"
+  },
+  "views": {
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "completed": "Completed",
+    "more": "Load more",
+    "empty": {
+      "today": "Nothing for today. 🎉",
+      "upcoming": "Nothing in the next 7 days.",
+      "completed": "You have not completed tasks yet."
+    }
+  },
+  "process": {
+    "title": "Process inbox",
+    "start": "📥 Process inbox",
+    "progress": "Task {{n}} of {{total}}",
+    "when": "When?",
+    "nextWeek": "Next week",
+    "move": "Move to…",
+    "complete": "Complete",
+    "delete": "Delete",
+    "skip": "Skip",
+    "done": "Inbox processed. Well done!",
+    "back": "Back"
+  },
+  "repeat": {
+    "label": "Repeat",
+    "never": "Does not repeat",
+    "needsDate": "Set a date to repeat",
+    "interval": "Every",
+    "weekdays": "Days",
+    "unit": {
+      "day": "Daily",
+      "week": "Weekly",
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "every": {
+      "day_one": "Every day",
+      "day_other": "Every {{count}} days",
+      "week_one": "Every week",
+      "week_other": "Every {{count}} weeks",
+      "month_one": "Every month",
+      "month_other": "Every {{count}} months",
+      "year_one": "Every year",
+      "year_other": "Every {{count}} years"
+    },
+    "weekdaysPreset": "Weekdays (Mon to Fri)"
+  },
+  "settings": {
+    "defaultReminder": "Default reminder",
+    "noDefault": "None",
+    "defaultReminderHint": "Added to tasks that get a date and have no reminder yet.",
+    "badge": "Today's task count on the icon"
+  },
+  "focus": {
+    "title": "Focus",
+    "onThisTask": "Focus on this task",
+    "loadError": "We could not load your focus time.",
+    "saveError": "We could not save the focus session.",
+    "focusOver": "Focus round done! Time for a break.",
+    "breakOver": "Break is over. Another round?",
+    "phase": {
+      "focus": "Focus",
+      "break": "Break"
+    },
+    "endsAt": "Ends at {{time}}",
+    "rounds_one": "{{count}} round done",
+    "rounds_other": "{{count}} rounds done",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish round",
+    "skipBreak": "Skip break",
+    "reset": "Reset",
+    "length": "Focus length",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "task": "Task",
+    "noTask": "No task",
+    "workingOn": "Working on “{{title}}”",
+    "statsTitle": "Your focus",
+    "today_one": "Today: {{minutes}} min in {{count}} session",
+    "today_other": "Today: {{minutes}} min in {{count}} sessions",
+    "week": "Last 7 days",
+    "topTasks": "Tasks with the most focus"
+  },
+  "backup": {
+    "title": "Backup",
+    "hint": "Download all your lists, tasks, subtasks and tags.",
+    "exportJson": "Export (JSON)",
+    "exportCsv": "Export tasks (CSV)",
+    "exportError": "We could not prepare the export.",
+    "import": "Import a backup (JSON)",
+    "importHint": "It is added to what you have; nothing is deleted. Tags with the same name are reused.",
+    "imported": "Imported: {{lists}} lists, {{tasks}} tasks and {{tags}} new tags.",
+    "tooBig": "The file is too big (10 MB at most).",
+    "notJson": "The file is not valid JSON.",
+    "invalid": "The file is not a valid It's Done backup.",
+    "quota": "The backup goes over your account limits (lists, tasks or tags).",
+    "importError": "We could not import the backup."
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "loadError": "We could not load your sessions.",
+    "endError": "We could not end the session.",
+    "kind": {
+      "web": "Browser",
+      "mobile": "Android app"
+    },
+    "current": "this device",
+    "lastUsed": "Last used: {{when}}",
+    "since": "since {{when}}",
+    "end": "Sign out",
+    "endLabel": "Sign out {{device}}",
+    "endOthers": "Sign out all other devices",
+    "endedOthers_one": "{{count}} session ended.",
+    "endedOthers_other": "{{count}} sessions ended.",
+    "logout": "Sign out here"
   }
 }

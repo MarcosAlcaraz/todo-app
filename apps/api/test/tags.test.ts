@@ -72,8 +72,8 @@ describe.skipIf(!baseUrl)('tags API', () => {
     const a = await signUp(app, 'ana');
     const userId = (await t.pool.query('SELECT id FROM users')).rows[0].id as string;
     await t.pool.query(
-      `INSERT INTO tags (user_id, name_enc, color)
-       SELECT $1, 'x', '#000000' FROM generate_series(1, 100)`,
+      `INSERT INTO tags (user_id, name_enc, color, position)
+       SELECT $1, 'x', '#000000', 'a' || lpad(n::text, 4, '0') FROM generate_series(1, 100) n`,
       [userId],
     );
     const over = await call('POST', '/tags', a, { name: 'una más', color: '#112233' });

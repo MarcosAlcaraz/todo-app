@@ -63,14 +63,20 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
   const cipher = createCipher(config.dataEncryptionKey);
   const hash = (token: string) => hashToken(config.tokenSecret, token);
 
-  async function createWebSession(executor: repo.Executor, userId: string) {
+  async function createWebSession(executor: repo.Executor, userId: string, device: string | null) {
     const token = generateToken();
     const expiresAt = addMs(new Date(), WEB_SESSION_DAYS * DAY);
-    await repo.insertSession(executor, { userId, kind: 'web', tokenHash: hash(token), expiresAt });
+    await repo.insertSession(executor, {
+      userId,
+      kind: 'web',
+      tokenHash: hash(token),
+      expiresAt,
+      device,
+    });
     return { token, expiresAt };
   }
 
-  async function register(rawUsername: unknown, password: unknown) {
+  async function register(rawUsername: unknown, password: unknown, device: string | null = null) {
     const username = normalizeUsername(rawUsername);
     if (!username) {
       return {
@@ -94,8 +100,8 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
       return await db.transaction(async (tx) => {
         const user = await repo.insertUser(tx, { username, passwordHash, role: 'user' });
         // AC-30.1.1: every new account starts with the list `Tareas`, in the same transaction.
-        await appendList(tx, cipher, user.id, INITIAL_LIST_NAME);
-        const session = await createWebSession(tx, user.id);
+        await appendList(tx, cipher, user.id, INITIAL_LIST_NAME, { inbox: true });
+        const session = await createWebSession(tx, user.id, device);
         return { ok: true, user: toPublicUser(user), session } as const;
       });
     } catch (error) {
@@ -141,10 +147,10 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     return { ok: true, user };
   }
 
-  async function login(username: unknown, password: unknown) {
+  async function login(username: unknown, password: unknown, device: string | null = null) {
     const result = await authenticateCredentials(username, password);
     if (!result.ok) return result;
-    const session = await createWebSession(db, result.user.id);
+    const session = await createWebSession(db, result.user.id, device);
     await repo.touchLastAccess(db, result.user.id);
     return { ok: true, user: toPublicUser(result.user), session } as const;
   }
@@ -245,7 +251,7 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     expiresIn: ACCESS_TOKEN_MINUTES * 60,
   });
 
-  async function issueTokens(username: unknown, password: unknown) {
+  async function issueTokens(username: unknown, password: unknown, device: string | null = null) {
     const result = await authenticateCredentials(username, password);
     if (!result.ok) return result;
     const body = await db.transaction(async (tx) => {
@@ -254,6 +260,7 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
         kind: 'mobile',
         tokenHash: 'pending',
         expiresAt: new Date(),
+        device,
       });
       const pair = await issueMobilePair(tx, session.id, randomUUID());
       await repo.rotateSessionToken(tx, session.id, pair.accessTokenHash, pair.accessExpiresAt);

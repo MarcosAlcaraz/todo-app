@@ -37,7 +37,7 @@ describe.skipIf(!baseUrl)('tags schema migration', () => {
     ).rows[0].id as string;
     const tagId = (
       await t.pool.query(
-        `INSERT INTO tags (user_id, name_enc, color) VALUES ($1, 'v1.a.b', '#1A2b3C') RETURNING id`,
+        `INSERT INTO tags (user_id, name_enc, color, position) VALUES ($1, 'v1.a.b', '#1A2b3C', 'a0') RETURNING id`,
         [userId],
       )
     ).rows[0].id as string;
@@ -71,14 +71,16 @@ describe.skipIf(!baseUrl)('tags schema migration', () => {
   it('rejects a null name_enc, an invalid color and a duplicate assignment', async () => {
     const { userId, taskId, tagId } = await seed();
     await expect(
-      t.pool.query(`INSERT INTO tags (user_id, name_enc, color) VALUES ($1, NULL, '#000000')`, [
-        userId,
-      ]),
+      t.pool.query(
+        `INSERT INTO tags (user_id, name_enc, color, position) VALUES ($1, NULL, '#000000', 'a0')`,
+        [userId],
+      ),
     ).rejects.toThrow(/name_enc/);
     await expect(
-      t.pool.query(`INSERT INTO tags (user_id, name_enc, color) VALUES ($1, 'v1.a.b', 'red')`, [
-        userId,
-      ]),
+      t.pool.query(
+        `INSERT INTO tags (user_id, name_enc, color, position) VALUES ($1, 'v1.a.b', 'red', 'a0')`,
+        [userId],
+      ),
     ).rejects.toThrow(/tags_color_format/);
     await expect(
       t.pool.query(`INSERT INTO task_tags (task_id, tag_id, user_id) VALUES ($1, $2, $3)`, [

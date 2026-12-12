@@ -1,12 +1,12 @@
 {
   "app": {
-    "name": "Mis tareas",
+    "name": "It's Done - ToDo",
     "loading": "Cargando…",
     "offline": "No hay conexión con el servidor.",
     "retry": "Reintentar"
   },
   "server": {
-    "description": "Escribe la dirección del servidor de Mis tareas que quieres usar. La app comprobará que responde antes de pedirte tu usuario.",
+    "description": "Escribe la dirección del servidor de It's Done que quieres usar. La app comprobará que responde antes de pedirte tu usuario.",
     "url": "Dirección del servidor",
     "placeholder": "tareas.ejemplo.com",
     "submit": "Continuar",
@@ -15,7 +15,7 @@
       "empty": "Escribe la dirección del servidor.",
       "invalidUrl": "Esa dirección no es válida. Ejemplo: https://tareas.ejemplo.com",
       "unreachable": "No se pudo conectar con ese servidor. Revisa la dirección y tu conexión.",
-      "notTodo": "Ese servidor responde, pero no es un servidor de Mis tareas."
+      "notTodo": "Ese servidor responde, pero no es un servidor de It's Done."
     }
   },
   "auth": {
@@ -48,8 +48,317 @@
     "server": "Servidor: {{host}}",
     "changeServer": "Cambiar servidor"
   },
-  "home": {
-    "greeting": "Hola, {{username}}.",
-    "comingSoon": "Tus listas y tareas llegan en la próxima versión de la app."
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "create": "Crear",
+    "delete": "Borrar",
+    "rename": "Renombrar"
+  },
+  "account": {
+    "title": "Cuenta",
+    "signedInAs": "Sesión iniciada como {{username}}"
+  },
+  "lists": {
+    "title": "Listas",
+    "new": "Nueva lista",
+    "name": "Nombre de la lista",
+    "renameTitle": "Renombrar lista",
+    "options": "Opciones de «{{name}}»",
+    "deleteTitle": "¿Borrar la lista?",
+    "deleteBody": "Se borrará «{{name}}» con todas sus tareas. No se puede deshacer.",
+    "empty": "Aún no tienes listas. Crea la primera.",
+    "color": "Color",
+    "noColor": "Sin color",
+    "parent": "Dentro de…",
+    "noParent": "Ninguna (primer nivel)",
+    "reusableOn": "Hacer reutilizable",
+    "reusableOff": "Dejar de ser reutilizable",
+    "reset": "Reiniciar (todo pendiente)",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "archived": "Archivadas ({{count}})",
+    "progress": "{{done}} de {{total}} completadas"
+  },
+  "tasks": {
+    "add": "Agregar una tarea",
+    "empty": "No hay tareas pendientes.",
+    "completed": "Completadas ({{count}})",
+    "search": "Buscar en la lista",
+    "includeCompleted": "Incluir completadas",
+    "searchEmpty": "Sin resultados.",
+    "groupNoTag": "Sin etiqueta",
+    "groupImportant": "Importantes",
+    "groupOthers": "Otras",
+    "complete": "Completar «{{title}}»",
+    "uncomplete": "Marcar como pendiente «{{title}}»",
+    "star": "Marcar como importante «{{title}}»",
+    "unstar": "Quitar importancia de «{{title}}»",
+    "subtaskCount": "{{done}}/{{total}} subtareas",
+    "listOptions": "Opciones de la lista"
+  },
+  "task": {
+    "title": "Título",
+    "notes": "Notas",
+    "notesPlaceholder": "Agrega notas",
+    "completed": "Completada",
+    "starred": "Importante",
+    "subtasks": "Subtareas",
+    "subtaskAdd": "Agregar una subtarea",
+    "subtaskDelete": "Borrar subtarea «{{title}}»",
+    "tags": "Etiquetas",
+    "noTags": "Aún no tienes etiquetas.",
+    "tagNew": "Nueva etiqueta",
+    "tagName": "Nombre de la etiqueta",
+    "tagColor": "Color: {{color}}",
+    "list": "Lista: {{name}}",
+    "move": "Mover a otra lista",
+    "moveTitle": "Mover a",
+    "delete": "Borrar tarea",
+    "deleteTitle": "¿Borrar la tarea?",
+    "deleteBody": "Se borrará «{{title}}» con sus subtareas. No se puede deshacer.",
+    "gone": "Esta tarea ya no existe."
+  },
+  "colors": ["rojo", "naranja", "amarillo", "verde", "turquesa", "azul", "morado", "café"],
+  "errors": {
+    "invalidInput": "Revisa el texto: no puede quedar vacío ni ser demasiado largo.",
+    "quota": "Llegaste al máximo permitido.",
+    "notFound": "Ya no existe; quizá se borró desde otro dispositivo.",
+    "network": "No se pudo conectar con el servidor. Revisa tu conexión.",
+    "generic": "No se pudo completar la acción. Inténtalo de nuevo.",
+    "load": "No se pudieron cargar los datos.",
+    "invalidReminder": "Esa fecha no sirve para un recordatorio: debe ser futura.",
+    "taskCompleted": "La tarea está completada: no admite recordatorio."
+  },
+  "reminders": {
+    "title": "Recordatorio",
+    "none": "Sin recordatorio.",
+    "at": "Te avisaré el {{when}}.",
+    "sent": "Recordatorio enviado ({{when}}).",
+    "missed": "Recordatorio vencido ({{when}}).",
+    "set": "Poner recordatorio",
+    "change": "Cambiar",
+    "remove": "Quitar recordatorio",
+    "past": "Elige una fecha y hora futuras.",
+    "denied": "Las notificaciones de la app están desactivadas: el recordatorio se guardó, pero este teléfono no avisará.",
+    "openSettings": "Abrir ajustes",
+    "completed": "Las tareas completadas no tienen recordatorio.",
+    "channel": "Recordatorios de tareas",
+    "badge": "⏰ {{when}}",
+    "relative": "Respecto a la fecha",
+    "atDue": "Al vencer",
+    "minutesBefore_one": "{{count}} min antes",
+    "minutesBefore_other": "{{count}} min antes",
+    "hoursBefore_one": "1 h antes",
+    "hoursBefore_other": "{{count}} h antes",
+    "daysBefore_one": "1 día antes",
+    "daysBefore_other": "{{count}} días antes",
+    "followsDate": "Se mueve con la fecha ({{offset}}).",
+    "snooze_one": "Posponer {{count}} min",
+    "snooze_other": "Posponer {{count}} min"
+  },
+  "updates": {
+    "available": "Versión {{version}} disponible.",
+    "download": "Descargar",
+    "dismiss": "Ahora no",
+    "setting": "Buscar actualizaciones",
+    "settingHint": "Una vez al día la app consulta en GitHub si hay una versión nueva. No envía datos tuyos.",
+    "version": "Versión instalada: {{version}}"
+  },
+  "appearance": {
+    "title": "Apariencia",
+    "theme": "Tema",
+    "accent": "Color de acento",
+    "themes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "accents": {
+      "blue": "Azul",
+      "indigo": "Índigo",
+      "teal": "Verde azulado",
+      "green": "Verde",
+      "amber": "Ámbar",
+      "graphite": "Grafito"
+    }
+  },
+  "schedule": {
+    "title": "Planificación",
+    "date": "Fecha",
+    "time": "Hora",
+    "start": "Empieza",
+    "priority": "Prioridad",
+    "someday": "Algún día",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "startsOn": "Desde {{when}}",
+    "dueLabel": "Para {{when}}",
+    "overdueLabel": "Vencida: {{when}}",
+    "none": "Sin definir",
+    "clear": "Quitar {{what}}",
+    "noPriority": "Ninguna",
+    "priorities": {
+      "0": "Sin prioridad",
+      "1": "P1 · urgente",
+      "2": "P2 · alta",
+      "3": "P3 · media",
+      "4": "P4 · baja"
+    },
+    "priorityShort": {
+      "1": "P1",
+      "2": "P2",
+      "3": "P3",
+      "4": "P4"
+    },
+    "groups": {
+      "overdue": "Vencidas",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "week": "Próximos 7 días",
+      "later": "Más adelante",
+      "none": "Sin fecha"
+    }
+  },
+  "tagsPage": {
+    "title": "Etiquetas",
+    "empty": "Aún no tienes etiquetas.",
+    "nameLabel": "Nombre de la etiqueta",
+    "count_one": "{{count}} tarea",
+    "count_other": "{{count}} tareas",
+    "options": "Opciones de «{{name}}»",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "merge": "Fusionar en…",
+    "mergeInto": "Fusionar «{{name}}» en",
+    "mergeTitle": "¿Fusionar etiquetas?",
+    "mergeBody": "Las tareas con «{{from}}» pasarán a tener «{{into}}» y «{{from}}» se eliminará.",
+    "mergeConfirm": "Fusionar",
+    "deleteTitle": "¿Eliminar la etiqueta?",
+    "deleteBody": "«{{name}}» se quitará de todas sus tareas; las tareas no se borran."
+  },
+  "undo": {
+    "action": "Deshacer",
+    "completed": "«{{title}}» completada",
+    "deleted": "«{{title}}» eliminada"
+  },
+  "views": {
+    "today": "Hoy",
+    "upcoming": "Próximas",
+    "completed": "Completadas",
+    "more": "Cargar más",
+    "empty": {
+      "today": "Nada para hoy. 🎉",
+      "upcoming": "Nada en los próximos 7 días.",
+      "completed": "Aún no has completado tareas."
+    }
+  },
+  "process": {
+    "title": "Procesar entrada",
+    "start": "📥 Procesar entrada",
+    "progress": "Tarea {{n}} de {{total}}",
+    "when": "¿Cuándo?",
+    "nextWeek": "Próxima semana",
+    "move": "Mover a…",
+    "complete": "Completar",
+    "delete": "Borrar",
+    "skip": "Saltar",
+    "done": "Entrada procesada. ¡Bien!",
+    "back": "Volver"
+  },
+  "repeat": {
+    "label": "Repetir",
+    "never": "No se repite",
+    "needsDate": "Pon una fecha para repetir",
+    "interval": "Cada",
+    "weekdays": "Días",
+    "unit": {
+      "day": "Diaria",
+      "week": "Semanal",
+      "month": "Mensual",
+      "year": "Anual"
+    },
+    "every": {
+      "day_one": "Cada día",
+      "day_other": "Cada {{count}} días",
+      "week_one": "Cada semana",
+      "week_other": "Cada {{count}} semanas",
+      "month_one": "Cada mes",
+      "month_other": "Cada {{count}} meses",
+      "year_one": "Cada año",
+      "year_other": "Cada {{count}} años"
+    },
+    "weekdaysPreset": "Días laborables (lun a vie)"
+  },
+  "settings": {
+    "defaultReminder": "Recordatorio por defecto",
+    "noDefault": "Ninguno",
+    "defaultReminderHint": "Se añade a las tareas que reciben una fecha y aún no tienen recordatorio.",
+    "badge": "Contador de tareas de hoy en el icono"
+  },
+  "focus": {
+    "title": "Enfoque",
+    "onThisTask": "Enfocarme en esta tarea",
+    "loadError": "No pudimos cargar tu tiempo de enfoque.",
+    "saveError": "No pudimos guardar la sesión de enfoque.",
+    "focusOver": "¡Ronda de enfoque terminada! Toca un descanso.",
+    "breakOver": "Fin del descanso. ¿Otra ronda?",
+    "phase": {
+      "focus": "Enfoque",
+      "break": "Descanso"
+    },
+    "endsAt": "Termina a las {{time}}",
+    "rounds_one": "{{count}} ronda completada",
+    "rounds_other": "{{count}} rondas completadas",
+    "start": "Empezar",
+    "pause": "Pausar",
+    "resume": "Seguir",
+    "finish": "Terminar ronda",
+    "skipBreak": "Saltar descanso",
+    "reset": "Reiniciar",
+    "length": "Duración del enfoque",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "task": "Tarea",
+    "noTask": "Sin tarea",
+    "workingOn": "Trabajando en «{{title}}»",
+    "statsTitle": "Tu enfoque",
+    "today_one": "Hoy: {{minutes}} min en {{count}} sesión",
+    "today_other": "Hoy: {{minutes}} min en {{count}} sesiones",
+    "week": "Últimos 7 días",
+    "topTasks": "Tareas con más enfoque"
+  },
+  "backup": {
+    "title": "Copia de seguridad",
+    "hint": "Descarga todas tus listas, tareas, subtareas y etiquetas.",
+    "exportJson": "Exportar (JSON)",
+    "exportCsv": "Exportar tareas (CSV)",
+    "exportError": "No pudimos preparar la exportación.",
+    "import": "Importar una copia (JSON)",
+    "importHint": "Se añade a lo que ya tienes; no borra nada. Las etiquetas con el mismo nombre se reutilizan.",
+    "imported": "Importado: {{lists}} listas, {{tasks}} tareas y {{tags}} etiquetas nuevas.",
+    "tooBig": "El archivo es demasiado grande (máximo 10 MB).",
+    "notJson": "El archivo no es un JSON válido.",
+    "invalid": "El archivo no es una copia válida de It's Done.",
+    "quota": "La copia supera los límites de tu cuenta (listas, tareas o etiquetas).",
+    "importError": "No pudimos importar la copia."
+  },
+  "sessions": {
+    "title": "Sesiones abiertas",
+    "loadError": "No pudimos cargar tus sesiones.",
+    "endError": "No pudimos cerrar la sesión.",
+    "kind": {
+      "web": "Navegador",
+      "mobile": "App Android"
+    },
+    "current": "este dispositivo",
+    "lastUsed": "Último uso: {{when}}",
+    "since": "desde {{when}}",
+    "end": "Cerrar",
+    "endLabel": "Cerrar la sesión de {{device}}",
+    "endOthers": "Cerrar las demás sesiones",
+    "endedOthers_one": "Se cerró {{count}} sesión.",
+    "endedOthers_other": "Se cerraron {{count}} sesiones.",
+    "logout": "Cerrar sesión aquí"
   }
 }

@@ -1,14 +1,28 @@
 /*
- * Base visual de la web y del panel de admin: tipografía del sistema, superficies claras,
- * esquinas redondeadas, separadores finos y un solo color de acento. Modo claro y oscuro.
+ * Identidad visual (change brand-identity) de la web y del panel: Inter, superficies claras, esquinas muy
+ * redondeadas y un color de acento elegible. Los valores salen de packages/shared/src/brand.ts (una prueba
+ * comprueba que coinciden). Tema: `data-theme` en <html> (`light`/`dark`; sin atributo sigue al sistema).
+ * Acento: `data-accent` en <html> (azul por defecto).
  */
 
 :root {
   color-scheme: light dark;
 
   --font:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Inter,
-    'Segoe UI', Roboto, Arial, sans-serif;
+    'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* Default accent (blue); [data-accent] below overrides it. */
+  --accent-light: #2557d6;
+  --on-accent-light: #ffffff;
+  --accent-dark: #7aa2ff;
+  --on-accent-dark: #0b1020;
 
   --bg: #f5f5f7;
   --surface: #ffffff;
@@ -20,25 +34,90 @@
   --border: rgba(0, 0, 0, 0.14);
   --fill: rgba(120, 120, 128, 0.12);
   --fill-strong: rgba(120, 120, 128, 0.2);
-  --accent: #0071e3;
-  --accent-hover: #0077ed;
-  --accent-soft: rgba(0, 113, 227, 0.1);
-  --accent-ring: rgba(0, 113, 227, 0.25);
-  --danger: #e30000;
-  --star: #ff9500;
+  --accent: var(--accent-light);
+  --on-accent: var(--on-accent-light);
+  --danger: #d70015;
+  --star: #c56a00;
   --header-bg: rgba(245, 245, 247, 0.72);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
   --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.18);
+  /* Check drawn on the accent, and the plus of the add field (images cannot use var()). */
+  --check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --plus-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%236e6e73' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--text));
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+}
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 18px;
-  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+[data-accent='blue'] {
+  --accent-light: #2557d6;
+  --on-accent-light: #ffffff;
+  --accent-dark: #7aa2ff;
+  --on-accent-dark: #0b1020;
+}
+[data-accent='indigo'] {
+  --accent-light: #4f46e5;
+  --on-accent-light: #ffffff;
+  --accent-dark: #a29bff;
+  --on-accent-dark: #0e0b24;
+}
+[data-accent='teal'] {
+  --accent-light: #0b746f;
+  --on-accent-light: #ffffff;
+  --accent-dark: #45c7be;
+  --on-accent-dark: #04201e;
+}
+[data-accent='green'] {
+  --accent-light: #2b7a30;
+  --on-accent-light: #ffffff;
+  --accent-dark: #6cc070;
+  --on-accent-dark: #071c08;
+}
+[data-accent='amber'] {
+  --accent-light: #9a5a00;
+  --on-accent-light: #ffffff;
+  --accent-dark: #f0b354;
+  --on-accent-dark: #241500;
+}
+[data-accent='graphite'] {
+  --accent-light: #4b5563;
+  --on-accent-light: #ffffff;
+  --accent-dark: #b8bec8;
+  --on-accent-dark: #111418;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --text: #f5f5f7;
+  --text-2: #98989d;
+  --text-3: #636366;
+  --separator: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.16);
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-strong: rgba(120, 120, 128, 0.34);
+  --accent: var(--accent-dark);
+  --on-accent: var(--on-accent-dark);
+  --danger: #ff453a;
+  --star: #ff9f0a;
+  --header-bg: rgba(22, 22, 23, 0.72);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23111418' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --plus-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%2398989d' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
+    color-scheme: dark;
     --bg: #000000;
     --surface: #1c1c1e;
     --surface-2: #2c2c2e;
@@ -49,16 +128,18 @@
     --border: rgba(255, 255, 255, 0.16);
     --fill: rgba(120, 120, 128, 0.24);
     --fill-strong: rgba(120, 120, 128, 0.34);
-    --accent: #0a84ff;
-    --accent-hover: #409cff;
-    --accent-soft: rgba(10, 132, 255, 0.16);
-    --accent-ring: rgba(10, 132, 255, 0.35);
+    --accent: var(--accent-dark);
+    --on-accent: var(--on-accent-dark);
     --danger: #ff453a;
     --star: #ff9f0a;
     --header-bg: rgba(22, 22, 23, 0.72);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+    --check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23111418' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --plus-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%2398989d' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+    --check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23111418' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --plus-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v12M2 8h12' stroke='%2398989d' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
   }
 }
 
@@ -144,7 +225,7 @@ button {
   color: var(--text);
   background: var(--fill);
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 7px 14px;
   cursor: pointer;
   transition:
@@ -170,7 +251,7 @@ button:disabled {
 
 button[type='submit'],
 .btn-primary {
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
 }
 
@@ -203,7 +284,7 @@ textarea {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   min-width: 0;
   transition:
@@ -266,7 +347,7 @@ input[type='checkbox']:hover {
 input[type='checkbox']:checked {
   border-color: var(--accent);
   background-color: var(--accent);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: var(--check-image);
 }
 
 /* Interruptor para opciones de sí/no. */
@@ -274,7 +355,7 @@ input[type='checkbox'].switch {
   width: 38px;
   height: 22px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   background: var(--fill-strong);
   position: relative;
 }
@@ -337,7 +418,8 @@ p[role='status'] {
   padding: 32px 24px 64px;
 }
 
-.language label {
+.language label,
+.appearance label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -346,12 +428,13 @@ p[role='status'] {
   white-space: nowrap;
 }
 
-.language select {
+.language select,
+.appearance select {
   font-size: 13px;
   padding: 4px 28px 4px 10px;
   background-color: var(--fill);
   border-color: transparent;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   background-position: right 10px center;
 }
 
@@ -437,7 +520,7 @@ p[role='status'] {
   padding: 24px;
   text-align: center;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
   animation: pop-in 0.22s var(--ease);
 }
@@ -502,4 +585,25 @@ p[role='status'] {
     margin-top: 16px;
     padding: 28px 20px 24px;
   }
+}
+
+/* ---------- Marca ---------- */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  flex: none;
+  color: var(--accent);
+}
+
+.header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }

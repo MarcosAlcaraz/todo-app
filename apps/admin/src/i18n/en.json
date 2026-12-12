@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Admin panel",
+    "title": "Admin · It's Done",
     "welcome": "Welcome to the admin panel."
   },
   "language": {
@@ -144,6 +144,23 @@
       "cancel": "Cancel",
       "done": "Database restored. Safety copy: {{safetyCopy}}. Sign in again to continue.",
       "login": "Go to sign in"
+    }
+  },
+  "appearance": {
+    "theme": "Theme",
+    "accent": "Colour",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "accents": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "teal": "Teal",
+      "green": "Green",
+      "amber": "Amber",
+      "graphite": "Graphite"
     }
   }
 }

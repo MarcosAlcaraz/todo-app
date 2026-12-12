@@ -41,14 +41,44 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(payload.title, {
       icon: '/icons/icon-192.png',
       tag: payload.taskId,
-      data: { url: payload.url ?? '/' },
-    }),
+      data: { url: payload.url ?? '/', taskId: payload.taskId },
+      // reminders-plus: «Snooze» without opening the app (not every browser shows actions).
+      actions: [{ action: SNOOZE_ACTION, title: snoozeTitle() }],
+    } as NotificationOptions),
   );
 });
 
+const SNOOZE_ACTION = 'snooze';
+const SNOOZE_MINUTES = 10;
+
+/** The worker has no i18n: Spanish or English after the browser language. */
+const snoozeTitle = () =>
+  self.navigator.language.toLowerCase().startsWith('es')
+    ? `Posponer ${SNOOZE_MINUTES} min`
+    : `Snooze ${SNOOZE_MINUTES} min`;
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  const data = event.notification.data as { url?: string; taskId?: string } | null;
+  if (event.action === SNOOZE_ACTION && data?.taskId) {
+    // The session cookie goes along (same origin); the server sends the reminder again later.
+    event.waitUntil(
+      fetch(`/api/v1/tasks/${encodeURIComponent(data.taskId)}/reminder/snooze`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          minutes: SNOOZE_MINUTES,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }),
+      }).then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return;
+  }
+  const target = data?.url ?? '/';
   const url = new URL(target, self.location.origin);
   event.waitUntil(
     (async () => {

@@ -1,0 +1,73 @@
+# Tasks: mobile-lists-tasks
+
+- [x] 2.1 Cliente de datos tipado
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.1, US M2.2, US M2.3
+  - **Acceptance:** M2.1.1, M2.1.2, M2.1.3, M2.1.4, M2.2.2, M2.2.4, M2.3.1, M2.3.2, M2.3.3, M2.3.4
+  - **Owner profile:** frontend
+  - **Dependencies:** none
+  - **Definition of done:** `src/lib/todo-api.ts` cubre listas, tareas (búsqueda, mover, etiquetas), subtareas y etiquetas con los tipos de `@todo/shared`; pruebas contra un servidor falso verifican método, ruta, cuerpo y errores.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project mobile src/lib/todo-api.test.ts
+  - **mockup_ref:** n/a
+
+- [x] 2.2 Lógica de presentación de tareas
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.2
+  - **Acceptance:** M2.2.1, M2.2.5
+  - **Owner profile:** frontend
+  - **Dependencies:** none
+  - **Definition of done:** `src/lib/tasks.ts` ordena por `position`, separa pendientes y completadas y agrupa por etiqueta o estrella con la misma regla que la web; probado.
+  - **Verification gate:** cmd:corepack pnpm exec vitest run --project mobile src/lib/tasks.test.ts
+  - **mockup_ref:** n/a
+
+- [x] 2.3 Pantallas de listas y cuenta
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.1, US M2.4
+  - **Acceptance:** M2.1.1, M2.1.2, M2.1.3, M2.1.4, M2.4.1
+  - **Owner profile:** frontend
+  - **Dependencies:** 2.1
+  - **Definition of done:** `app/index.tsx` muestra las listas con refresco, crear, renombrar y borrar con confirmación; `app/account.tsx` con usuario, servidor, cambiar servidor y cerrar sesión; errores en es/en.
+  - **Verification gate:** cmd:corepack pnpm --filter @todo/mobile typecheck && corepack pnpm lint
+  - **mockup_ref:** n/a
+
+- [x] 2.4 Pantalla de tareas de una lista
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.2
+  - **Acceptance:** M2.2.1, M2.2.2, M2.2.3, M2.2.4, M2.2.5
+  - **Owner profile:** frontend
+  - **Dependencies:** 2.1, 2.2
+  - **Definition of done:** `app/list/[id].tsx` con pendientes (agrupadas según la lista), completadas plegables, agregar, marcar y estrella optimistas con reversión, y búsqueda.
+  - **Verification gate:** cmd:corepack pnpm --filter @todo/mobile typecheck && corepack pnpm lint
+  - **mockup_ref:** n/a
+
+- [x] 2.5 Detalle de tarea
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.3
+  - **Acceptance:** M2.3.1, M2.3.2, M2.3.3, M2.3.4
+  - **Owner profile:** frontend
+  - **Dependencies:** 2.1
+  - **Definition of done:** `app/task/[id].tsx` edita título y notas, marca y estrella, gestiona subtareas y etiquetas (incluye crear una), mueve de lista y borra con confirmación.
+  - **Verification gate:** cmd:corepack pnpm --filter @todo/mobile typecheck && corepack pnpm lint
+  - **mockup_ref:** n/a
+
+- [x] 2.6 i18n, versión 0.2.0 y documentación
+  - **Change:** mobile-lists-tasks
+  - **Spec:** `openspec/changes/mobile-lists-tasks/specs/mobile-lists-tasks.md`
+  - **Spec wave slice:** n/a
+  - **Stories:** US M2.1, US M2.2, US M2.3, US M2.4
+  - **Acceptance:** M2.1.2, M2.4.1
+  - **Owner profile:** fullstack
+  - **Dependencies:** 2.3, 2.4, 2.5
+  - **Definition of done:** Catálogos es/en con paridad, `home.comingSoon` eliminado, `@todo/mobile` en 0.2.0, README actualizado; lint, build, Vitest y `expo export` pasan.
+  - **Verification gate:** cmd:corepack pnpm lint && corepack pnpm build && corepack pnpm exec vitest run --project mobile && corepack pnpm --filter @todo/mobile export:android
+  - **mockup_ref:** n/a

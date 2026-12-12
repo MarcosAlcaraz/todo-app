@@ -18,6 +18,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  groupTasks,
+  localIsoDate,
   TAG_COLORS,
   TAG_NAME_MAX,
   TASK_NOTES_MAX,
@@ -38,9 +40,11 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../../api/client';
 import { ReminderSection } from './ReminderSection';
+import { ScheduleChips, ScheduleSection } from './ScheduleSection';
+import { useUndo } from './UndoToast';
 
 /** Code-unit order, matching the API's `COLLATE "C"` ordering of `position`. */
 const byPosition = (a: { position: string }, b: { position: string }) =>
@@ -70,39 +74,6 @@ function keyBetween(a: string, b: string | null): string {
   if (hi - lo > 1) return KEY_DIGITS[Math.round((lo + hi) / 2)]!;
   if (b !== null && b.length > 1) return b.slice(0, 1);
   return KEY_DIGITS[lo]! + keyBetween(a.slice(1), null);
-}
-
-interface TaskGroup {
-  key: string;
-  label: string;
-  tasks: TaskDto[];
-}
-
-/** Splits `tasks` (already in position order) into groups, keeping that order inside each. */
-function groupTasks(
-  tasks: TaskDto[],
-  mode: 'tag' | 'star',
-  labels: { noTag: string; important: string; others: string },
-): TaskGroup[] {
-  if (mode === 'star') {
-    return [
-      { key: 'star', label: labels.important, tasks: tasks.filter((x) => x.starred) },
-      { key: 'other', label: labels.others, tasks: tasks.filter((x) => !x.starred) },
-    ].filter((g) => g.tasks.length > 0);
-  }
-  const byTag = new Map<string, TaskGroup>();
-  const untagged: TaskDto[] = [];
-  for (const task of tasks) {
-    if (task.tags.length === 0) untagged.push(task);
-    for (const tag of task.tags) {
-      const group = byTag.get(tag.id) ?? { key: `tag-${tag.id}`, label: tag.name, tasks: [] };
-      group.tasks.push(task);
-      byTag.set(tag.id, group);
-    }
-  }
-  const groups = [...byTag.values()].sort((a, b) => a.label.localeCompare(b.label));
-  if (untagged.length > 0) groups.push({ key: 'none', label: labels.noTag, tasks: untagged });
-  return groups;
 }
 
 /** Drag bindings handed to a task row: the row listens for pointer/touch, the handle for keys. */
@@ -151,6 +122,8 @@ interface TasksPanelProps {
   onViewModeChange?: (list: ListDto) => void;
   /** All the user's lists; feeds the «Mover a» selector of the task detail. */
   lists?: ListDto[];
+  /** Progress of the open list (tasks, completed) whenever its loaded tasks change. */
+  onProgress?: (taskCount: number, doneCount: number) => void;
 }
 
 const SEARCH_DELAY_MS = 250;
@@ -162,6 +135,7 @@ export function TasksPanel({
   viewMode = 'free',
   onViewModeChange,
   lists = [],
+  onProgress,
 }: TasksPanelProps) {
   const { t, i18n } = useTranslation();
   // Mouse (not Pointer, which also fires for touch and would steal the gesture from the long
@@ -189,6 +163,13 @@ export function TasksPanel({
   const wantedTask = searchParams.get('task');
   const linkedId = tasks?.some((x) => x.id === wantedTask) ? wantedTask : null;
   const editingId = chosenId === undefined ? linkedId : chosenId;
+  const { offer, toast } = useUndo();
+
+  const taskCount = tasks?.length;
+  const doneCount = tasks?.filter((x) => x.completed).length;
+  useEffect(() => {
+    if (taskCount !== undefined && doneCount !== undefined) onProgress?.(taskCount, doneCount);
+  }, [taskCount, doneCount, onProgress]);
 
   useEffect(() => {
     let active = true;
@@ -251,12 +232,24 @@ export function TasksPanel({
     }
   }
 
-  async function toggle(task: TaskDto) {
+  async function setCompleted(task: TaskDto, completed: boolean) {
     setMessage(null);
     try {
-      replace(await api.tasks.update(task.id, { completed: !task.completed }));
+      replace(await api.tasks.update(task.id, { completed }));
+      // A recurring task creates (or, when reopened, takes back) its next occurrence.
+      if (task.recurrence) setTasks(await api.tasks.list(listId));
+      return true;
     } catch {
       setMessage(t('tasks.actionError'));
+      return false;
+    }
+  }
+
+  async function toggle(task: TaskDto) {
+    const completed = !task.completed;
+    if (!(await setCompleted(task, completed))) return;
+    if (completed) {
+      offer(t('undo.completed', { title: task.title }), () => void setCompleted(task, false));
     }
   }
 
@@ -283,15 +276,24 @@ export function TasksPanel({
     }
   }
 
-  async function remove(task: TaskDto) {
+  /**
+   * Hides the task at once and deletes it on the server only when the undo notice closes; undo puts
+   * it back untouched. A failed delete brings it back with the error notice.
+   */
+  function remove(task: TaskDto) {
     setMessage(null);
-    try {
-      await api.tasks.remove(task.id);
-      mapBoth((x) => (x.id === task.id ? null : x));
-      setEditingId(null);
-    } catch {
-      setMessage(t('tasks.actionError'));
-    }
+    mapBoth((x) => (x.id === task.id ? null : x));
+    setEditingId(null);
+    offer(
+      t('undo.deleted', { title: task.title }),
+      () => setTasks((prev) => mergeById(prev, [task])),
+      () => {
+        api.tasks.remove(task.id).catch(() => {
+          setTasks((prev) => mergeById(prev, [task]));
+          setMessage(t('tasks.actionError'));
+        });
+      },
+    );
   }
 
   async function moveToList(task: TaskDto, destId: string) {
@@ -405,6 +407,7 @@ export function TasksPanel({
       >
         {task.starred ? '★' : '☆'}
       </button>
+      <ScheduleChips task={task} />
       {task.tags.length > 0 && (
         <ul className="task-tags" aria-label={t('tasks.tagsAssigned')}>
           {task.tags.map((g) => (
@@ -440,7 +443,7 @@ export function TasksPanel({
           otherLists={lists.filter((l) => l.id !== listId)}
           onMove={(destId) => void moveToList(task, destId)}
           onSave={(ti, no) => void save(task, ti, no)}
-          onDelete={() => void remove(task)}
+          onDelete={() => remove(task)}
           onClose={() => setEditingId(null)}
         />
       )}
@@ -451,11 +454,31 @@ export function TasksPanel({
   const groupedView =
     viewMode === 'free'
       ? null
-      : groupTasks(pending, viewMode, {
-          noTag: t('tasks.groupNoTag'),
-          important: t('tasks.groupImportant'),
-          others: t('tasks.groupOthers'),
-        }).map((group) => (
+      : groupTasks(
+          pending,
+          viewMode,
+          {
+            noTag: t('tasks.groupNoTag'),
+            important: t('tasks.groupImportant'),
+            others: t('tasks.groupOthers'),
+            priority: {
+              0: t('schedule.priorities.0'),
+              1: t('schedule.priorities.1'),
+              2: t('schedule.priorities.2'),
+              3: t('schedule.priorities.3'),
+              4: t('schedule.priorities.4'),
+            },
+            due: {
+              overdue: t('schedule.groups.overdue'),
+              today: t('schedule.groups.today'),
+              tomorrow: t('schedule.groups.tomorrow'),
+              week: t('schedule.groups.week'),
+              later: t('schedule.groups.later'),
+              none: t('schedule.groups.none'),
+            },
+          },
+          localIsoDate(),
+        ).map((group) => (
           <section key={group.key} aria-labelledby={`${groupId}-${group.key}`}>
             <h3 id={`${groupId}-${group.key}`}>{group.label}</h3>
             <ul aria-labelledby={`${groupId}-${group.key}`} className="task-list">
@@ -506,6 +529,8 @@ export function TasksPanel({
             <option value="free">{t('tasks.groupFree')}</option>
             <option value="tag">{t('tasks.groupTag')}</option>
             <option value="star">{t('tasks.groupStar')}</option>
+            <option value="priority">{t('tasks.groupPriority')}</option>
+            <option value="due">{t('tasks.groupDue')}</option>
           </select>
         </label>
       </div>
@@ -567,6 +592,7 @@ export function TasksPanel({
           )}
         </div>
       )}
+      {toast}
     </div>
   );
 }
@@ -629,7 +655,13 @@ function TaskDetail({
           </select>
         </label>
       )}
+      <ScheduleSection task={task} onChange={onTaskChange} />
       <ReminderSection task={task} onChange={onReminder} />
+      {!task.completed && (
+        <p>
+          <Link to={`/focus?task=${task.id}`}>{t('focus.onThisTask')}</Link>
+        </p>
+      )}
       <TagsSection task={task} onTaskChange={onTaskChange} onTagDeleted={onTagDeleted} />
       <Subtasks taskId={task.id} onCounts={onSubtaskCounts} />
     </div>

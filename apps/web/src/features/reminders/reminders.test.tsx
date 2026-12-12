@@ -126,6 +126,7 @@ describe('reminders', () => {
         remindAt: '2099-01-01T15:30:00.000Z',
         timeZone: 'UTC',
         status: 'pending' as const,
+        beforeDue: null,
       },
     };
     const { fetchMock } = installFakeApi({ tasks: [task] });
@@ -148,6 +149,20 @@ describe('reminders', () => {
     expect(await screen.findByRole('form', { name: 'Detalle de la tarea' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar «Pagar»' })).toHaveAttribute(
       'aria-expanded',
+      'true',
+    );
+  });
+
+  it('relative shortcuts set a reminder that follows the date', async () => {
+    const task = { ...makeTask('t1', 'Dentista', 'a001'), dueDate: '2030-05-10' };
+    const { tasks } = installFakeApi({ tasks: [task] });
+    renderList();
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar «Dentista»' }));
+    await userEvent.click(screen.getByRole('button', { name: '1 h antes' }));
+    await vi.waitFor(() => expect(tasks[0]!.reminder?.beforeDue).toBe(60));
+    expect(await screen.findByText('Se mueve con la fecha (1 h antes).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 h antes' })).toHaveAttribute(
+      'aria-pressed',
       'true',
     );
   });

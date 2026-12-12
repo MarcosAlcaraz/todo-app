@@ -44,6 +44,18 @@ export const remindersPlugin: FastifyPluginCallback<RemindersPluginOptions> = (
     const result = await service.set(userId(request), request.params.id, {
       remindAt: body.remindAt,
       timeZone: body.timeZone,
+      beforeDue: body.beforeDue,
+    });
+    if (!result.ok) return sendFailure(request, reply, result);
+    return { task: result.task };
+  });
+
+  api.post<IdParams>('/tasks/:id/reminder/snooze', guard, async (request, reply) => {
+    if (!isUuid(request.params.id)) return notFound(reply);
+    const body = bodyOf(request);
+    const result = await service.snooze(userId(request), request.params.id, {
+      minutes: body.minutes,
+      timeZone: body.timeZone,
     });
     if (!result.ok) return sendFailure(request, reply, result);
     return { task: result.task };

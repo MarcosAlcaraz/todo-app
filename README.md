@@ -1,4 +1,4 @@
-# Mis tareas (todo-app)
+# It's Done - ToDo
 
 App de tareas multiusuario y autoalojada, al estilo de Microsoft To Do: instálala en tu propio servidor y tus
 listas viven ahí, no en la nube de otro. Incluye una web instalable (PWA), una app Android nativa y un panel de
@@ -8,14 +8,29 @@ Si te sirve, dale una ⭐ al repo.
 
 ## Funciones
 
+- Apariencia sobria y configurable: tema claro, oscuro o del sistema y seis colores de acento, en la web, el panel y
+  la app (cada dispositivo recuerda su elección). Tipografía Inter incluida, sin cargar fuentes de terceros.
 - Cuentas con usuario y contraseña (registro abierto, protegible con Cloudflare Turnstile) y panel de administración
   separado: usuarios, roles, bloqueo, restablecer contraseñas y respaldos.
 - Listas, tareas, subtareas, etiquetas con colores y estrella (importante).
-- Orden libre arrastrando, y agrupación por etiqueta o estrella sin perder ese orden.
+- Planificación: fecha con hora opcional, fecha de inicio, «Algún día», prioridad P1–P4 y tareas que se repiten
+  (cada N días, semanas con días concretos, meses o años).
+- Listas con color, progreso, sublistas (un nivel), archivo y listas reutilizables que se reinician de un toque.
+- Etiquetas administrables: renombrar, cambiar color, reordenar y fusionar.
+- «Deshacer» al completar o borrar una tarea.
+- Entrada para capturar rápido y procesarla de una en una; vistas Hoy, Próximas (7 días) y Completadas que cruzan
+  todas las listas.
+- Orden libre arrastrando, y agrupación por etiqueta, estrella, prioridad o fecha sin perder ese orden.
 - Completadas en un grupo plegable al final.
-- Recordatorios con notificaciones push en la web (PWA instalable).
-- App Android: eliges tu servidor al abrirla, como en otras apps autoalojadas (por ahora: iniciar sesión; listas y
-  tareas en camino).
+- Recordatorios con notificaciones push en la web (PWA instalable): a hora fija o relativos a la fecha (se mueven con
+  ella), «Posponer 10 min» desde la notificación, recordatorio por defecto y número de tareas de hoy en el icono.
+- App Android: eliges tu servidor al abrirla, como en otras apps autoalojadas; listas, tareas, subtareas, estrella,
+  etiquetas, planificación, Entrada, Hoy/Próximas/Completadas, sublistas y archivo, enfoque, copia de seguridad, sesiones abiertas, deshacer, búsqueda y recordatorios con notificaciones del propio teléfono (sin Firebase).
+- Temporizador de enfoque (rondas y descansos), ligado a una tarea si quieres, con tu tiempo de enfoque del día y la
+  semana.
+- Copia de seguridad: exporta tu cuenta (JSON para restaurar, CSV para hojas de cálculo) e impórtala en cualquier
+  servidor.
+- Sesiones abiertas: ve en qué dispositivos está tu cuenta y ciérralos a distancia.
 - Textos de los usuarios cifrados en la base de datos y respaldos diarios cifrados.
 - Español e inglés.
 
@@ -114,8 +129,22 @@ tiendas.
 
 Al abrirla por primera vez te pide la **dirección de tu servidor** (por ejemplo `tareas.example.com`): la app
 comprueba que responde `GET /api/v1/health` antes de mostrar el inicio de sesión. Puedes cambiar de servidor desde la
-pantalla de inicio de sesión. Acepta `http://` para servidores de tu red local, avisando de que la conexión no va
-cifrada. Las cuentas se crean desde la web.
+pantalla de inicio de sesión o desde «Cuenta». Acepta `http://` para servidores de tu red local, avisando de que la
+conexión no va cifrada. Las cuentas se crean desde la web.
+
+En la app puedes crear, renombrar y borrar listas (mantén pulsada una lista para ver sus opciones); agregar, completar,
+marcar con estrella y buscar tareas; y en el detalle de cada tarea editar título y notas, manejar subtareas, asignar o
+crear etiquetas, moverla a otra lista y ponerle un recordatorio.
+
+Los recordatorios son notificaciones locales: la app lee los recordatorios pendientes de tu servidor (también los que
+pones desde la web) y los programa en el teléfono al abrirla, al volver a ella y en segundo plano aproximadamente cada
+hora. No usa Firebase ni ningún servicio de Google. Android puede retrasar unos minutos un aviso para ahorrar batería.
+Cada aviso tiene «Posponer 10 min», y en «Cuenta» eliges un recordatorio por defecto para las tareas con fecha y si el
+icono muestra cuántas tareas hay para hoy.
+
+Una vez al día la app consulta los Releases de este repositorio en GitHub y, si hay una versión nueva, muestra un aviso
+con un enlace para descargarla (no envía datos tuyos). Puedes desactivarlo en «Cuenta». Reordenar tareas, cambiar la agrupación de una lista y editar o borrar
+etiquetas se hacen desde la web.
 
 ### Compilar tu propio APK
 
@@ -128,6 +157,8 @@ bash scripts/build-apk.sh          # → dist/mobile/todo-<versión>.apk, firmad
 - La clave de firma se crea la primera vez en `~/.config/todo-app/android/`, fuera del repo. **Respáldala**: un APK
   firmado con otra clave no puede actualizar la app ya instalada.
 - Un APK que compilas tú no puede instalarse encima del de Releases (otra firma): desinstala antes.
+- Si mantienes un fork, compila con `MOBILE_UPDATES_REPO=tu-usuario/tu-repo` para que el aviso de versión nueva mire tus
+  Releases, o con `MOBILE_UPDATES_REPO=` (vacío) para desactivarlo.
 - Mantenedores: `bash scripts/build-apk.sh --release` (desde `main` al día, con la `version` de
   `apps/mobile/package.json` nueva) publica el release `mobile-v<versión>` con el APK y su SHA-256.
 

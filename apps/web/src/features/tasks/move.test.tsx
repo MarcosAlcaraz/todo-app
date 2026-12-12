@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import i18n from '../../i18n';
 import { installFakeApi, makeTask } from '../../test/fakeApi';
+import { LIST_DEFAULTS } from '../../test/fakeApi';
 
 function renderList() {
   return render(
@@ -21,6 +22,7 @@ const list = (id: string, name: string, position: string): ListDto => ({
   viewMode: 'free',
   position,
   createdAt: '2026-01-01T00:00:00Z',
+  ...LIST_DEFAULTS,
 });
 const twoLists = [list('l1', 'Tareas', 'a0'), list('l2', 'Compras', 'a1')];
 

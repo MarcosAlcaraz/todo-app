@@ -1,8 +1,10 @@
+import { MAX_BEFORE_DUE_MINUTES } from '@todo/shared';
 import type { Database } from '../../db/client.js';
 import type { FieldCipher } from '../../lib/crypto.js';
 import * as taskRepo from '../tasks/repository.js';
 import { createTaskService, type TaskFailure } from '../tasks/service.js';
 import * as repo from './repository.js';
+import { isBeforeDue, relativeInstant } from './relative.js';
 
 export type ReminderFailure =
   | { ok: false; code: 'invalid_reminder'; detail: string }
@@ -38,21 +40,65 @@ export function createReminderService({
   async function set(
     userId: string,
     taskId: string,
-    input: { remindAt: unknown; timeZone: unknown },
+    input: { remindAt?: unknown; timeZone: unknown; beforeDue?: unknown },
   ) {
     const task = await taskRepo.findTask(db, userId, taskId);
     if (!task) return { ok: false, code: 'not_found' } as const satisfies ReminderFailure;
-
-    if (typeof input.remindAt !== 'string' || !ISO_WITH_ZONE.test(input.remindAt)) {
-      return invalid('remindAt must be an ISO 8601 date-time with a zone or UTC');
-    }
-    const remindAt = new Date(input.remindAt);
-    if (Number.isNaN(remindAt.getTime())) return invalid('remindAt is not a valid date');
-    if (remindAt.getTime() <= now().getTime()) return invalid('remindAt must be in the future');
     if (!isValidTimeZone(input.timeZone)) return invalid('timeZone must be a valid IANA time zone');
+
+    let remindAt: Date;
+    let beforeDueMinutes: number | null = null;
+    if (input.beforeDue !== undefined) {
+      // Relative: minutes before the due date (09:00 when it has no time); moves with the date.
+      if (!isBeforeDue(input.beforeDue)) {
+        return invalid(`beforeDue must be an integer 0-${MAX_BEFORE_DUE_MINUTES}`);
+      }
+      if (!task.dueDate) return invalid('a reminder before the due date needs a due date');
+      beforeDueMinutes = input.beforeDue;
+      remindAt = relativeInstant(task.dueDate, task.dueTime, input.beforeDue, input.timeZone);
+    } else {
+      if (typeof input.remindAt !== 'string' || !ISO_WITH_ZONE.test(input.remindAt)) {
+        return invalid('remindAt must be an ISO 8601 date-time with a zone or UTC');
+      }
+      remindAt = new Date(input.remindAt);
+      if (Number.isNaN(remindAt.getTime())) return invalid('remindAt is not a valid date');
+    }
+    if (remindAt.getTime() <= now().getTime()) return invalid('remindAt must be in the future');
     if (task.completedAt) return { ok: false, code: 'task_completed' } as const;
 
-    await repo.upsertReminder(db, { taskId, userId, remindAt, timeZone: input.timeZone });
+    await repo.upsertReminder(db, {
+      taskId,
+      userId,
+      remindAt,
+      timeZone: input.timeZone,
+      beforeDueMinutes,
+    });
+    return tasks.get(userId, taskId);
+  }
+
+  /** Puts the reminder `minutes` from now as a fixed time (from a notification's «Snooze»). */
+  async function snooze(
+    userId: string,
+    taskId: string,
+    input: { minutes: unknown; timeZone?: unknown },
+  ) {
+    const task = await taskRepo.findTask(db, userId, taskId);
+    if (!task) return { ok: false, code: 'not_found' } as const satisfies ReminderFailure;
+    const minutes = input.minutes;
+    if (!Number.isInteger(minutes) || (minutes as number) < 1 || (minutes as number) > 1440) {
+      return invalid('minutes must be an integer 1-1440');
+    }
+    if (task.completedAt) return { ok: false, code: 'task_completed' } as const;
+    const timeZone = isValidTimeZone(input.timeZone)
+      ? input.timeZone
+      : (task.reminderTimeZone ?? 'UTC');
+    await repo.upsertReminder(db, {
+      taskId,
+      userId,
+      remindAt: new Date(now().getTime() + (minutes as number) * 60_000),
+      timeZone,
+      beforeDueMinutes: null,
+    });
     return tasks.get(userId, taskId);
   }
 
@@ -64,5 +110,5 @@ export function createReminderService({
     return { ok: true } as const;
   }
 
-  return { set, remove };
+  return { set, snooze, remove };
 }
