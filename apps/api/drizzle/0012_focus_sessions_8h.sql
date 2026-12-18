@@ -1,0 +1,2 @@
+ALTER TABLE "focus_sessions" DROP CONSTRAINT "focus_sessions_minutes_range";--> statement-breakpoint
+ALTER TABLE "focus_sessions" ADD CONSTRAINT "focus_sessions_minutes_range" CHECK ("focus_sessions"."minutes" BETWEEN 1 AND 480);

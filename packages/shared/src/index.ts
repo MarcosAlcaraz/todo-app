@@ -368,6 +368,7 @@ export * from './grouping.js';
 export * from './list-tree.js';
 export * from './recurrence.js';
 export * from './focus.js';
+export * from './pomodoro.js';
 export * from './transfer.js';
 
 /** account-sessions: a signed-in device of the account. */

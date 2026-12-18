@@ -57,3 +57,30 @@ Extender `focus.ts` (o nuevo `pomodoro.ts` reutilizando sus primitivas), siempre
   transcurridos si ≥ 1).
 - Estadísticas del día/semana de `FocusPage` se conservan debajo, en una `Card`.
 - Revisión visual en claro, oscuro y 390 px; stylelint del sistema sin errores.
+
+## Decisiones de implementación
+
+- **Lógica** en `packages/shared/src/pomodoro.ts` sobre las primitivas de `focus.ts` (`PomodoroState.timer` es un
+  `FocusTimer`). Estados: `idle` (parado al inicio de una fase), `running`, `paused`, `finished`. El plan solo
+  cambia en `idle`/`finished` y entonces el Pomodoro vuelve a la sesión 1 (objetivos conservados). Iniciar un
+  Pomodoro terminado empieza otro con el mismo plan. «Terminar» deja el reloj en 00:00.
+- `advance` devuelve los minutos de cada sesión de enfoque terminada y las fases que empezaron (para avisos). Si
+  hay **exactamente un objetivo**, las sesiones se registran con su `taskId` (como hacía «Enfocarme en esta tarea»);
+  si no, sin tarea.
+- **Aro** propio (`PomodoroRing`): pista `--ds-color-fill` de 10 px y arco de 14 px con `--ds-color-label`
+  (blanco casi puro en oscuro; en claro, el color de etiqueta principal, porque el blanco no se ve). El arco se
+  oculta con longitud 0 (el extremo redondeado dejaría un punto). **Candidatos al design system**: un
+  `ProgressRing` con grosores distintos de pista y arco y animación de entrada, y un token «ring».
+- **Configuración** con `Stepper` dentro de `ListSection`/`ListItem`, envuelta en un `<fieldset disabled>`
+  mientras hay fase en marcha o en pausa (`Stepper` no tiene prop `disabled`). Los atajos 15/25/45/60 no se
+  pusieron: son opcionales y como `Button` pequeño no cumplirían los 44 px.
+- `Stepper` de `@ds/ui` tiene fijos «Disminuir»/«Aumentar» en sus `aria-label`, también en inglés: **candidato
+  de mejora** del sistema (etiquetas traducibles).
+- **Panel de tareas**: `Button` `gray` circular de 44 px (`Plus`/`Minus`, `aria-expanded`, `aria-controls`);
+  `ProgressBar` con «k de n completadas», `SegmentedControl` «Todas / Solo objetivos», `Select` de lista y filas
+  propias (completar con deshacer, título que abre la modal de `task-detail-modal` vía `useTaskModal`, botón
+  `Target` con `aria-pressed` para el objetivo). Los objetivos de otras listas se piden con `GET /tasks/:id`.
+  `?task=<id>` abre el panel en «Solo objetivos».
+- Estado en `todo.pomodoro`, plan en `todo.pomodoro.plan`; `todo.focus*` de la versión anterior se ignora.
+- `FocusPage` y su CSS legado se quitaron; las estadísticas siguen en una `Card` `elevated`.
+- Migración `0012_focus_sessions_8h` (check 1–480); la ruta usa `MAX_FOCUS_MINUTES` de `@todo/shared`.

@@ -1,6 +1,6 @@
 # Tasks: pomodoro
 
-- [ ] 1.1 Compartido: lógica del Pomodoro
+- [x] 1.1 Compartido: lógica del Pomodoro
   - **Change:** pomodoro
   - **Spec:** `openspec/changes/pomodoro/specs/pomodoro.md`
   - **Spec wave slice:** n/a
@@ -13,7 +13,7 @@
   - **Verification gate:** cmd:corepack pnpm exec vitest run --project shared
   - **mockup_ref:** n/a
 
-- [ ] 1.2 API: sesiones de hasta 8 horas
+- [x] 1.2 API: sesiones de hasta 8 horas
   - **Change:** pomodoro
   - **Spec:** `openspec/changes/pomodoro/specs/pomodoro.md`
   - **Spec wave slice:** n/a
@@ -25,7 +25,7 @@
   - **Verification gate:** cmd:corepack pnpm exec vitest run --project api test/focus.test.ts
   - **mockup_ref:** n/a
 
-- [ ] 1.3 Web: vista Pomodoro (aro, configuración, controles)
+- [x] 1.3 Web: vista Pomodoro (aro, configuración, controles)
   - **Change:** pomodoro
   - **Spec:** `openspec/changes/pomodoro/specs/pomodoro.md`
   - **Spec wave slice:** n/a
@@ -37,7 +37,7 @@
   - **Verification gate:** cmd:corepack pnpm exec vitest run --project web src/features/pomodoro && corepack pnpm lint
   - **mockup_ref:** http://localhost:5199/
 
-- [ ] 1.4 Web: panel de tareas y objetivos de la sesión
+- [x] 1.4 Web: panel de tareas y objetivos de la sesión
   - **Change:** pomodoro
   - **Spec:** `openspec/changes/pomodoro/specs/pomodoro.md`
   - **Spec wave slice:** n/a

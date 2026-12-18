@@ -1,4 +1,10 @@
-import { addDays, isIsoDate, type FocusSessionDto, type FocusStats } from '@todo/shared';
+import {
+  addDays,
+  isIsoDate,
+  MAX_FOCUS_MINUTES,
+  type FocusSessionDto,
+  type FocusStats,
+} from '@todo/shared';
 import { and, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
 import type { Database } from '../../db/client.js';
@@ -24,8 +30,18 @@ export const focusPlugin: FastifyPluginCallback<{ db: Database; cipher: FieldCip
     const body = bodyOf(request);
     const owner = userId(request);
     const minutes = body.minutes;
-    if (!Number.isInteger(minutes) || (minutes as number) < 1 || (minutes as number) > 240) {
-      return sendError(reply, 422, 'invalid_input', 'minutes must be an integer 1-240');
+    // Up to 8 hours (change pomodoro); the database check matches.
+    if (
+      !Number.isInteger(minutes) ||
+      (minutes as number) < 1 ||
+      (minutes as number) > MAX_FOCUS_MINUTES
+    ) {
+      return sendError(
+        reply,
+        422,
+        'invalid_input',
+        `minutes must be an integer 1-${MAX_FOCUS_MINUTES}`,
+      );
     }
     if (!isIsoDate(body.day)) {
       return sendError(reply, 422, 'invalid_input', 'day must be YYYY-MM-DD');
