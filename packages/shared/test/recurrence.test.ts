@@ -6,7 +6,7 @@ import {
   parseRecurrence,
   weekdaysToMask,
   type Recurrence,
-} from '../src/index';
+} from '../src/index.js';
 
 const rule = (unit: Recurrence['unit'], interval = 1, weekdays: number[] = []): Recurrence => ({
   unit,

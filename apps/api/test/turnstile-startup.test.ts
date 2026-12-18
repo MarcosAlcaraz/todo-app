@@ -6,7 +6,7 @@ describe('Turnstile startup notice (AC-70.2.3)', () => {
     const log = { warn: vi.fn() };
     warnIfTurnstileDisabled(undefined, log);
     expect(log.warn).toHaveBeenCalledTimes(1);
-    expect(String(log.warn.mock.calls[0][0])).toMatch(/Turnstile .*disabled/i);
+    expect(String(log.warn.mock.calls[0]?.[0])).toMatch(/Turnstile .*disabled/i);
   });
 
   it('stays silent when the secret key is configured', () => {

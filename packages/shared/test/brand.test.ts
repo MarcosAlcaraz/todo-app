@@ -10,7 +10,7 @@ import {
   readAppearance,
   saveAppearance,
   SURFACES,
-} from '../src/brand';
+} from '../src/brand.js';
 
 describe('brand tokens', () => {
   it('computes WCAG contrast', () => {

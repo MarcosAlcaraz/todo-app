@@ -11,7 +11,7 @@ import {
   remainingMs,
   reset,
   start,
-} from './focus';
+} from './focus.js';
 
 const MIN = 60_000;
 
