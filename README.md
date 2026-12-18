@@ -168,9 +168,8 @@ Requisitos: Node.js 22 (`.nvmrc`), pnpm (versión en `packageManager`; `corepack
 
 ```bash
 pnpm install          # dependencias de todo el monorepo
-cp .env.example .env  # valores de desarrollo (nunca subas .env)
-docker compose up -d  # PostgreSQL + API; GET http://localhost:3000/api/v1/health → {"status":"ok"}
-pnpm dev              # API :3000, web :5183, admin :5174
+pnpm dev              # PostgreSQL en Docker + API :3000, web :5183 y admin :5174
+                      # (valores de desarrollo en apps/api/dev.env; no son secretos)
 pnpm lint             # ESLint + Prettier
 pnpm build            # compila shared, api, web, admin y revisa tipos de mobile
 pnpm test             # Vitest (api, shared, web, admin, mobile)
