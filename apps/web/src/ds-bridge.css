@@ -1,0 +1,20 @@
+/*
+ * Puente entre la identidad actual (@todo/shared: --accent, --font, data-accent) y los tokens --ds-* de @ds/ui
+ * (change ui-design-system). Se carga después de @ds/ui/styles.css y con más especificidad que sus temas, para que
+ * el acento elegido y la tipografía Inter gobiernen también los componentes del sistema. El tema no necesita
+ * puente: ambos sistemas leen `data-theme` en <html> (sin atributo, el del sistema operativo).
+ */
+
+:root,
+:root[data-theme],
+[data-theme] {
+  --ds-color-accent: var(--accent);
+  --ds-color-accent-hover: var(--accent-hover);
+  --ds-color-accent-pressed: var(--accent-hover);
+  --ds-color-accent-text: var(--accent);
+  --ds-color-on-accent: var(--on-accent);
+  --ds-color-focus: var(--accent);
+  --ds-color-link: var(--accent);
+  --ds-font-sans: var(--font);
+  --ds-font-display: var(--font);
+}

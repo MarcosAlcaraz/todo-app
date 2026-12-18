@@ -6,6 +6,8 @@ import { registerSW } from 'virtual:pwa-register';
 import './i18n';
 import '@fontsource-variable/inter';
 import { initAppearance } from './AppearanceSelector';
+import '@ds/ui/styles.css';
+import './ds-bridge.css';
 import '@todo/shared/styles.css';
 import './styles.css';
 

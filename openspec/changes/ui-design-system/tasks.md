@@ -1,6 +1,6 @@
 # Tasks: ui-design-system
 
-- [ ] 1.1 Copiar `@ds/ui` al monorepo y enlazarlo en la web
+- [x] 1.1 Copiar `@ds/ui` al monorepo y enlazarlo en la web
   - **Change:** ui-design-system
   - **Spec:** `openspec/changes/ui-design-system/specs/ui-design-system.md`
   - **Spec wave slice:** n/a
@@ -13,7 +13,7 @@
   - **Verification gate:** cmd:corepack pnpm install --frozen-lockfile && corepack pnpm build && corepack pnpm typecheck
   - **mockup_ref:** http://localhost:5199/
 
-- [ ] 1.2 Puente de tokens, tema y stylelint
+- [x] 1.2 Puente de tokens, tema y stylelint
   - **Change:** ui-design-system
   - **Spec:** `openspec/changes/ui-design-system/specs/ui-design-system.md`
   - **Spec wave slice:** n/a

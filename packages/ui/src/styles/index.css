@@ -1,0 +1,8 @@
+/* Punto de entrada de estilos del design system. */
+@import './tokens.css';
+@import './base.css';
+@import './controls.css';
+@import './content.css';
+@import './overlays.css';
+@import './navigation.css';
+@import './marketing.css';

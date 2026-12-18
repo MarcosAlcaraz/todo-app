@@ -31,3 +31,18 @@ workspace `@ds/ui` y la web lo consume con `"@ds/ui": "workspace:*"`.
   (`src/features/pomodoro/**/*.css`, `src/features/tasks/TaskModal*.css`, `ds-bridge.css`); `styles.css` legado
   queda fuera.
 - Prueba de humo: un componente `@ds/ui` (p. ej. `Button`) se renderiza en Vitest dentro de la web.
+
+## Decisiones de implementación
+
+- **Consumo desde el código fuente** (la alternativa «alias» del diseño, sin alias): el `package.json` de
+  `packages/ui` exporta `src/index.ts` y `src/styles/index.css`, así que no hay paso `build` del paquete y el
+  `Dockerfile` de la web y el `build` raíz no cambian. Detalle y diferencias con el origen en
+  `packages/ui/VENDORED.md` (incluye 4 ajustes de `noUncheckedIndexedAccess` y el `tsconfig.json` autónomo).
+- **Tema sin puente**: `@ds/ui` ya lee `data-theme` en `<html>` y, sin atributo, `prefers-color-scheme`, igual que
+  `@todo/shared`; `ds-bridge.css` solo mapea acento (`--accent`, `--on-accent`, `--accent-hover`), foco, enlaces y
+  fuente (`--font`). Usa `:root[data-theme]` para ganar a los temas de `@ds/ui`.
+- **Stylelint**: `stylelint` 18.2.0 en `apps/web`; `pnpm lint` corre `pnpm --filter @todo/web lint:css`, que revisa
+  `src/ds-bridge.css` y `src/features/**/*.css` (el `styles.css` legado queda fuera).
+- `src/` de `packages/ui` está en `.prettierignore` (formato del origen); ESLint sí lo revisa y pasa.
+- Verificado: `docker build -f apps/web/Dockerfile .` termina sin error; las pantallas existentes se ven igual en
+  oscuro y claro; `--ds-color-accent` sigue a `data-accent`.

@@ -1,0 +1,421 @@
+/*
+ * Tokens del design system.
+ * Inspirados en las Human Interface Guidelines de Apple (colores de sistema, colores
+ * semánticos, estilos de texto) y en apple.com (tipografía de marketing, ritmo de secciones).
+ * Fuente y justificación de cada valor: docs/research/apple-design-research.md.
+ *
+ * Tema: claro por defecto, oscuro con prefers-color-scheme o forzado con
+ * data-theme="dark" | "light" en <html> (o en cualquier contenedor).
+ */
+
+:root,
+[data-theme='light'] {
+  /* ---------- Color: paleta de sistema (claro) ---------- */
+  --ds-color-blue: #0088ff;
+  --ds-color-green: #34c759;
+  --ds-color-indigo: #6155f5;
+  --ds-color-orange: #ff8d28;
+  --ds-color-pink: #ff2d55;
+  --ds-color-purple: #cb30e0;
+  --ds-color-red: #ff383c;
+  --ds-color-teal: #00c3d0;
+  --ds-color-yellow: #ffcc00;
+  --ds-color-mint: #00c8b3;
+  --ds-color-cyan: #00c0e8;
+  --ds-color-brown: #ac7f5e;
+
+  /* Variantes para texto (contraste AA sobre fondos claros) */
+  --ds-color-red-text: #d70f2d;
+  --ds-color-orange-text: #c55300;
+  --ds-color-yellow-text: #a16a00;
+  --ds-color-green-text: #00873a;
+  --ds-color-teal-text: #007f95;
+  --ds-color-indigo-text: #4f43d6;
+  --ds-color-purple-text: #a02cb8;
+  --ds-color-pink-text: #d6124a;
+
+  --ds-color-gray: #8e8e93;
+  --ds-color-gray-2: #aeaeb2;
+  --ds-color-gray-3: #c7c7cc;
+  --ds-color-gray-4: #d1d1d6;
+  --ds-color-gray-5: #e5e5ea;
+  --ds-color-gray-6: #f2f2f7;
+
+  /* ---------- Color: semánticos (claro) ---------- */
+  /* Acento: más oscuro que el azul de sistema para que el texto blanco encima cumpla AA (5.4:1) */
+  --ds-color-accent: #0a66d8;
+  --ds-color-accent-hover: #0a5cc4;
+  --ds-color-accent-pressed: #094fa8;
+  --ds-color-accent-text: #0a66d8;
+  --ds-color-focus: #0a66d8;
+  --ds-color-on-accent: #ffffff;
+  --ds-color-link: #0a66d8;
+
+  --ds-color-label: #1d1d1f;
+  --ds-color-label-secondary: rgb(60 60 67 / 0.72);
+  --ds-color-label-tertiary: rgb(60 60 67 / 0.5);
+  --ds-color-label-quaternary: rgb(60 60 67 / 0.22);
+  --ds-color-placeholder: rgb(60 60 67 / 0.45);
+
+  --ds-color-bg: #ffffff;
+  --ds-color-bg-secondary: #f5f5f7;
+  --ds-color-bg-tertiary: #ffffff;
+  --ds-color-bg-grouped: #f2f2f7;
+  --ds-color-bg-grouped-secondary: #ffffff;
+  --ds-color-bg-elevated: #ffffff;
+
+  --ds-color-fill: rgb(120 120 128 / 0.2);
+  --ds-color-fill-secondary: rgb(120 120 128 / 0.16);
+  --ds-color-fill-tertiary: rgb(118 118 128 / 0.12);
+  --ds-color-fill-quaternary: rgb(116 116 128 / 0.08);
+
+  --ds-color-separator: rgb(60 60 67 / 0.29);
+  --ds-color-separator-opaque: #c6c6c8;
+
+
+  --ds-color-scrim: rgb(0 0 0 / 0.4);
+
+  /* Fijos (no cambian de tema) */
+  --ds-color-on-color: #ffffff; /* texto e iconos sobre un color de sistema */
+  --ds-color-knob: #ffffff; /* perillas de toggle y slider */
+  --ds-color-shade: #000000; /* para oscurecer con color-mix */
+  --ds-color-inverse-bg: #000000; /* secciones y mosaicos negros de marketing */
+  --ds-color-inverse-label: #f5f5f7;
+  --ds-color-inverse-label-secondary: #86868b;
+  --ds-color-avatar-from: #a5abb8;
+  --ds-color-avatar-to: #858994;
+  --ds-color-segment-thumb: #ffffff;
+
+  /* ---------- Tipografía ---------- */
+  --ds-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI Variable Text',
+    'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --ds-font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Display', 'Inter',
+    'Segoe UI Variable Display', 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --ds-font-rounded: ui-rounded, 'SF Pro Rounded', var(--ds-font-sans);
+  --ds-font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --ds-font-weight-regular: 400;
+  --ds-font-weight-medium: 500;
+  --ds-font-weight-semibold: 600;
+  --ds-font-weight-bold: 700;
+
+  /* Estilos de texto de interfaz (escala "Large" de iOS, en px) */
+  --ds-text-large-title: 400 34px / 41px var(--ds-font-display);
+  --ds-text-title-1: 400 28px / 34px var(--ds-font-display);
+  --ds-text-title-2: 400 22px / 28px var(--ds-font-display);
+  --ds-text-title-3: 400 20px / 25px var(--ds-font-display);
+  --ds-text-headline: 600 17px / 22px var(--ds-font-sans);
+  --ds-text-body: 400 17px / 22px var(--ds-font-sans);
+  --ds-text-callout: 400 16px / 21px var(--ds-font-sans);
+  --ds-text-subheadline: 400 15px / 20px var(--ds-font-sans);
+  --ds-text-footnote: 400 13px / 18px var(--ds-font-sans);
+  --ds-text-caption-1: 400 12px / 16px var(--ds-font-sans);
+  --ds-text-caption-2: 400 11px / 13px var(--ds-font-sans);
+
+  /* Tracking de interfaz (equivalente al tracking óptico de SF) */
+  --ds-tracking-large-title: 0.011em;
+  --ds-tracking-title: 0.012em;
+  --ds-tracking-body: -0.022em;
+  --ds-tracking-small: -0.006em;
+  --ds-tracking-caption: 0em;
+
+  /* Escala de marketing (apple.com): fluida entre móvil y escritorio */
+  --ds-text-hero: 600 clamp(48px, 7vw, 80px) / 1.05 var(--ds-font-display);
+  --ds-text-display-1: 600 clamp(40px, 5.2vw, 64px) / 1.0625 var(--ds-font-display);
+  --ds-text-display-2: 600 clamp(32px, 4vw, 48px) / 1.083 var(--ds-font-display);
+  --ds-text-display-3: 600 clamp(28px, 3vw, 40px) / 1.1 var(--ds-font-display);
+  --ds-text-eyebrow: 600 clamp(17px, 1.6vw, 21px) / 1.19 var(--ds-font-display);
+  --ds-text-intro: 400 clamp(19px, 1.7vw, 21px) / 1.381 var(--ds-font-display);
+  --ds-tracking-hero: -0.015em;
+  --ds-tracking-display: -0.009em;
+  --ds-tracking-intro: 0.011em;
+
+  /* ---------- Espaciado (base 4) ---------- */
+  --ds-space-0: 0;
+  --ds-space-px: 1px;
+  --ds-space-0-5: 2px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+  --ds-space-20: 80px;
+  --ds-space-24: 96px;
+  --ds-space-32: 128px;
+
+  /* Layout */
+  --ds-layout-max: 980px;
+  --ds-layout-max-wide: 1440px;
+  --ds-layout-gutter: clamp(16px, 4vw, 22px);
+  --ds-layout-section-y: clamp(64px, 10vw, 120px);
+  --ds-touch-target: 44px;
+  --ds-nav-height: 48px;
+
+  /* ---------- Forma ---------- */
+  --ds-radius-xs: 4px; /* checkbox, kbd */
+  --ds-radius-sm: 8px; /* chips, segmentos, filas de sidebar */
+  --ds-radius-md: 12px; /* inputs, grupos de lista */
+  --ds-radius-lg: 18px; /* menús, popovers, alerts */
+  --ds-radius-xl: 28px; /* tarjetas, mosaicos, sheets */
+  --ds-radius-2xl: 36px; /* modales grandes */
+  --ds-radius-pill: 980px;
+  --ds-radius-circle: 50%;
+
+  /* ---------- Elevación ---------- */
+  --ds-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.06);
+  --ds-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --ds-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08), 0 1px 3px rgb(0 0 0 / 0.05);
+  --ds-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+  --ds-shadow-xl: 0 24px 64px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.08);
+  --ds-shadow-segment: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  --ds-shadow-knob: 0 3px 8px rgb(0 0 0 / 0.15), 0 3px 1px rgb(0 0 0 / 0.06), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+
+  /* ---------- Materiales (desenfoque + vibrancia) ---------- */
+  /* --ds-material-transparency: 0 = muy transparente … 1 = tintado (equivale al ajuste de iOS 27).
+     Escala la opacidad de todos los materiales. */
+  --ds-material-rgb: 250 250 252;
+  --ds-material-transparency: 1;
+  --ds-material-blur-radius: 20px;
+
+  /* Liquid Glass (aproximación web) */
+  --ds-glass-fill: rgb(255 255 255 / 0.28);
+  --ds-glass-edge: rgb(255 255 255 / 0.65);
+  --ds-glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -1px 0 rgb(255 255 255 / 0.15);
+
+  /* ---------- Motion ---------- */
+  --ds-duration-instant: 100ms;
+  --ds-duration-fast: 180ms;
+  --ds-duration-base: 260ms;
+  --ds-duration-slow: 400ms;
+  --ds-duration-spring: 500ms;
+  --ds-duration-bounce: 700ms;
+  --ds-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ds-ease-out: cubic-bezier(0.28, 0.11, 0.32, 1);
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.6, 1);
+  /* Spring críticamente cercano (damping 0.85, response 0.35 s) */
+  --ds-ease-spring: linear(0, 0.022, 0.078, 0.155, 0.242, 0.334, 0.424, 0.509, 0.588, 0.659, 0.722,
+    0.776, 0.823, 0.862, 0.895, 0.921, 0.943, 0.96, 0.973, 0.983, 0.991, 0.996, 1, 1.003, 1.005,
+    1.006, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1);
+  /* Spring con rebote (damping 0.65, response 0.45 s) */
+  --ds-ease-bounce: linear(0, 0.027, 0.096, 0.192, 0.303, 0.42, 0.534, 0.641, 0.737, 0.82, 0.89, 0.946,
+    0.99, 1.023, 1.045, 1.059, 1.066, 1.068, 1.066, 1.061, 1.054, 1.047, 1.039, 1.031, 1.024, 1.017,
+    1.012, 1.007, 1.003, 1, 0.998, 0.997, 0.996, 0.995, 0.995, 0.996, 0.997, 1);
+
+  /* ---------- Foco ---------- */
+
+  /* ---------- Capas ---------- */
+  --ds-z-nav: 100;
+  --ds-z-dropdown: 200;
+  --ds-z-overlay: 300;
+  --ds-z-toast: 400;
+  --ds-z-tooltip: 500;
+
+  color-scheme: light;
+}
+
+/*
+ * Tokens derivados: se recalculan en cada contenedor con data-theme, para que un tema
+ * anidado (p. ej. una sección oscura dentro de una página clara) use sus propios valores.
+ */
+:root,
+[data-theme] {
+  --ds-material-ultrathin: rgb(var(--ds-material-rgb) / calc(0.35 * var(--ds-material-transparency) + 0.1));
+  --ds-material-thin: rgb(var(--ds-material-rgb) / calc(0.55 * var(--ds-material-transparency) + 0.1));
+  --ds-material-regular: rgb(var(--ds-material-rgb) / calc(0.72 * var(--ds-material-transparency) + 0.08));
+  --ds-material-thick: rgb(var(--ds-material-rgb) / calc(0.86 * var(--ds-material-transparency) + 0.06));
+  --ds-material-chrome: var(--ds-material-regular);
+  --ds-material-blur: saturate(180%) blur(var(--ds-material-blur-radius));
+  --ds-material-blur-strong: saturate(200%) blur(calc(var(--ds-material-blur-radius) * 1.6));
+  --ds-glass-blur: saturate(180%) blur(calc(var(--ds-material-blur-radius) * 0.7));
+  --ds-focus-ring: 0 0 0 4px color-mix(in srgb, var(--ds-color-focus) 50%, transparent);
+  --ds-focus-outline: 2px solid var(--ds-color-focus);
+  --ds-color-success: var(--ds-color-green);
+  --ds-color-warning: var(--ds-color-orange);
+  --ds-color-danger: var(--ds-color-red);
+  --ds-color-info: var(--ds-color-blue);
+  --ds-color-success-text: var(--ds-color-green-text);
+  --ds-color-warning-text: var(--ds-color-orange-text);
+  --ds-color-danger-text: var(--ds-color-red-text);
+}
+
+/* ---------- Tema oscuro ---------- */
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --ds-color-blue: #0091ff;
+  --ds-color-green: #30d158;
+  --ds-color-indigo: #6d7cff;
+  --ds-color-orange: #ff9230;
+  --ds-color-pink: #ff375f;
+  --ds-color-purple: #db34f2;
+  --ds-color-red: #ff4245;
+  --ds-color-teal: #00d2e0;
+  --ds-color-yellow: #ffd600;
+  --ds-color-mint: #00dac3;
+  --ds-color-cyan: #3cd3fe;
+  --ds-color-brown: #b78a66;
+
+  --ds-color-red-text: #ff6165;
+  --ds-color-orange-text: #ffa056;
+  --ds-color-yellow-text: #fedf43;
+  --ds-color-green-text: #4ad968;
+  --ds-color-teal-text: #3bddec;
+  --ds-color-indigo-text: #a7aaff;
+  --ds-color-purple-text: #ea8dff;
+  --ds-color-pink-text: #ff8ac4;
+
+  --ds-color-gray: #8e8e93;
+  --ds-color-gray-2: #636366;
+  --ds-color-gray-3: #48484a;
+  --ds-color-gray-4: #3a3a3c;
+  --ds-color-gray-5: #2c2c2e;
+  --ds-color-gray-6: #1c1c1e;
+
+
+  --ds-color-accent-hover: #1a72e0;
+  --ds-color-accent-pressed: #0a5cc4;
+  --ds-color-accent-text: #4da3ff;
+  --ds-color-focus: #4da3ff;
+  --ds-color-link: #4da3ff;
+
+  --ds-color-label: #f5f5f7;
+  --ds-color-label-secondary: rgb(235 235 245 / 0.64);
+  --ds-color-label-tertiary: rgb(235 235 245 / 0.38);
+  --ds-color-label-quaternary: rgb(235 235 245 / 0.18);
+  --ds-color-placeholder: rgb(235 235 245 / 0.4);
+
+  --ds-color-bg: #000000;
+  --ds-color-bg-secondary: #1c1c1e;
+  --ds-color-bg-tertiary: #2c2c2e;
+  --ds-color-bg-grouped: #000000;
+  --ds-color-bg-grouped-secondary: #1c1c1e;
+  --ds-color-bg-elevated: #1c1c1e;
+
+  --ds-color-fill: rgb(120 120 128 / 0.36);
+  --ds-color-fill-secondary: rgb(120 120 128 / 0.32);
+  --ds-color-fill-tertiary: rgb(118 118 128 / 0.24);
+  --ds-color-fill-quaternary: rgb(118 118 128 / 0.18);
+
+  --ds-color-separator: rgb(84 84 88 / 0.65);
+  --ds-color-separator-opaque: #38383a;
+
+  --ds-color-scrim: rgb(0 0 0 / 0.6);
+  --ds-color-segment-thumb: #636366;
+
+  --ds-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --ds-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
+  --ds-shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+  --ds-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+  --ds-shadow-xl: 0 24px 64px rgb(0 0 0 / 0.7);
+
+  --ds-material-rgb: 30 30 32;
+
+  --ds-glass-fill: rgb(40 40 44 / 0.32);
+  --ds-glass-edge: rgb(255 255 255 / 0.18);
+  --ds-glass-shadow: 0 8px 32px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ds-color-blue: #0091ff;
+    --ds-color-green: #30d158;
+    --ds-color-indigo: #6d7cff;
+    --ds-color-orange: #ff9230;
+    --ds-color-pink: #ff375f;
+    --ds-color-purple: #db34f2;
+    --ds-color-red: #ff4245;
+    --ds-color-teal: #00d2e0;
+    --ds-color-yellow: #ffd600;
+    --ds-color-mint: #00dac3;
+    --ds-color-cyan: #3cd3fe;
+    --ds-color-brown: #b78a66;
+
+    --ds-color-red-text: #ff6165;
+    --ds-color-orange-text: #ffa056;
+    --ds-color-yellow-text: #fedf43;
+    --ds-color-green-text: #4ad968;
+    --ds-color-teal-text: #3bddec;
+    --ds-color-indigo-text: #a7aaff;
+    --ds-color-purple-text: #ea8dff;
+    --ds-color-pink-text: #ff8ac4;
+
+    --ds-color-gray: #8e8e93;
+    --ds-color-gray-2: #636366;
+    --ds-color-gray-3: #48484a;
+    --ds-color-gray-4: #3a3a3c;
+    --ds-color-gray-5: #2c2c2e;
+    --ds-color-gray-6: #1c1c1e;
+
+
+    --ds-color-accent-hover: #1a72e0;
+    --ds-color-accent-pressed: #0a5cc4;
+    --ds-color-accent-text: #4da3ff;
+    --ds-color-focus: #4da3ff;
+    --ds-color-link: #4da3ff;
+
+    --ds-color-label: #f5f5f7;
+    --ds-color-label-secondary: rgb(235 235 245 / 0.64);
+    --ds-color-label-tertiary: rgb(235 235 245 / 0.38);
+    --ds-color-label-quaternary: rgb(235 235 245 / 0.18);
+    --ds-color-placeholder: rgb(235 235 245 / 0.4);
+
+    --ds-color-bg: #000000;
+    --ds-color-bg-secondary: #1c1c1e;
+    --ds-color-bg-tertiary: #2c2c2e;
+    --ds-color-bg-grouped: #000000;
+    --ds-color-bg-grouped-secondary: #1c1c1e;
+    --ds-color-bg-elevated: #1c1c1e;
+
+    --ds-color-fill: rgb(120 120 128 / 0.36);
+    --ds-color-fill-secondary: rgb(120 120 128 / 0.32);
+    --ds-color-fill-tertiary: rgb(118 118 128 / 0.24);
+    --ds-color-fill-quaternary: rgb(118 118 128 / 0.18);
+
+    --ds-color-separator: rgb(84 84 88 / 0.65);
+    --ds-color-separator-opaque: #38383a;
+
+    --ds-color-scrim: rgb(0 0 0 / 0.6);
+    --ds-color-segment-thumb: #636366;
+
+    --ds-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+    --ds-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
+    --ds-shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
+    --ds-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.6);
+    --ds-shadow-xl: 0 24px 64px rgb(0 0 0 / 0.7);
+
+    --ds-material-rgb: 30 30 32;
+
+    --ds-glass-fill: rgb(40 40 44 / 0.32);
+    --ds-glass-edge: rgb(255 255 255 / 0.18);
+    --ds-glass-shadow: 0 8px 32px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.18),
+      inset 0 -1px 0 rgb(255 255 255 / 0.05);
+
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Preferencias de accesibilidad ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --ds-material-transparency: 1.25;
+    --ds-material-blur-radius: 0px;
+    --ds-glass-fill: var(--ds-color-bg-elevated);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ds-color-label-secondary: var(--ds-color-label);
+    --ds-color-separator: var(--ds-color-label-tertiary);
+    --ds-material-transparency: 1.25;
+    --ds-material-blur-radius: 0px;
+  }
+}
