@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadConfig } from '../src/config.js';
+import { DEFAULT_PUBLIC_ORIGINS, loadConfig } from '../src/config.js';
 import { checkPasswordPolicy, hashPassword, verifyPassword } from '../src/modules/auth/password.js';
 import { generateToken, hashToken } from '../src/modules/auth/tokens.js';
 import { createTurnstileVerifier } from '../src/modules/auth/turnstile.js';
@@ -79,7 +79,9 @@ describe('loadConfig', () => {
       TOKEN_SECRET: 'b'.repeat(16),
       DATA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
     });
-    expect(config.publicOrigins).toEqual(['http://localhost:5183', 'http://localhost:5174']);
+    expect(config.publicOrigins).toEqual(DEFAULT_PUBLIC_ORIGINS);
+    // pnpm dev serves the web on 127.0.0.1: its writes must not get 403 forbidden_origin.
+    expect(config.publicOrigins).toContain('http://127.0.0.1:5183');
     expect(config.turnstileSecretKey).toBeUndefined();
     expect(config.cookieSecure).toBe(false);
   });

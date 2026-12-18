@@ -65,7 +65,13 @@ function decodeDataKey(raw: string | undefined, problems: string[]): Buffer {
   return key;
 }
 
-export const DEFAULT_PUBLIC_ORIGINS = ['http://localhost:5183', 'http://localhost:5174'];
+// The Vite dev servers listen on 127.0.0.1 (apps/*/vite.config.ts), so allow both host names.
+export const DEFAULT_PUBLIC_ORIGINS = [
+  'http://localhost:5183',
+  'http://localhost:5174',
+  'http://127.0.0.1:5183',
+  'http://127.0.0.1:5174',
+];
 const MIN_SECRET_LENGTH = 16;
 
 function optional(value: string | undefined): string | undefined {
