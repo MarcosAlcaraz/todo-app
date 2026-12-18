@@ -200,25 +200,28 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             {list.doneCount}/{list.taskCount}
           </span>
         )}
-        <button
-          type="button"
-          aria-label={`${t('lists.rename')}: ${list.name}`}
-          onClick={() => {
-            setRenamingId(list.id);
-            setRenameValue(list.name);
-          }}
-        >
-          {t('lists.rename')}
-        </button>
-        {!list.inbox && (
+        {/* Superpuestas al pasar el cursor: no le quitan ancho al nombre de la lista. */}
+        <span className="list-actions">
           <button
             type="button"
-            aria-label={`${t('lists.delete')}: ${list.name}`}
-            onClick={() => setDeleting(list)}
+            aria-label={`${t('lists.rename')}: ${list.name}`}
+            onClick={() => {
+              setRenamingId(list.id);
+              setRenameValue(list.name);
+            }}
           >
-            {t('lists.delete')}
+            {t('lists.rename')}
           </button>
-        )}
+          {!list.inbox && (
+            <button
+              type="button"
+              aria-label={`${t('lists.delete')}: ${list.name}`}
+              onClick={() => setDeleting(list)}
+            >
+              {t('lists.delete')}
+            </button>
+          )}
+        </span>
       </>
     );
 
