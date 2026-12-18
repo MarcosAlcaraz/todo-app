@@ -10,7 +10,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "dev": "pnpm db:up && pnpm -r --parallel --filter \"./apps/*\" dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
@@ -19,7 +19,8 @@
     "e2e": "playwright test --pass-with-no-tests",
     "start": "pnpm --filter @todo/api start",
     "db:generate": "pnpm --filter @todo/api db:generate",
-    "db:migrate": "pnpm --filter @todo/api db:migrate"
+    "db:migrate": "pnpm --filter @todo/api db:migrate",
+    "db:up": "docker compose --env-file apps/api/dev.env up -d --wait db"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

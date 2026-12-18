@@ -8,3 +8,7 @@ description = "Fake temporary password used as a mocked API response in a unit t
 paths = ['''apps/admin/src/features/users/user-actions\.test\.tsx''']
 regexTarget = "match"
 regexes = ['''Tmp-Pass-Abc123xyz''']
+
+[[allowlists]]
+description = "Development-only defaults of pnpm dev (same public values as docker-compose.yml)"
+paths = ['''apps/api/dev\.env''']
