@@ -27,3 +27,26 @@
 
 Actualizar los tests que buscan el detalle bajo la fila (`tasks.test.tsx`, `subtasks.test.tsx`, `tags.test.tsx`,
 `reminders.test.tsx`, `schedule.test.tsx`, `move.test.tsx`, `views.test.tsx`…) para buscarlo dentro del `dialog`.
+
+## Decisiones de implementación
+
+- **Modal propia, no `Sheet`**: `Sheet` de `@ds/ui` usa `<dialog>` nativo (jsdom no tiene `showModal`), corta en
+  700 px, no pone `aria-modal` ni desenfoca el fondo. `TaskModal` es un portal con capa `--ds-color-scrim` +
+  `blur(var(--ds-material-blur-radius))`, panel `--ds-color-bg-elevated` / `--ds-radius-xl` / `--ds-shadow-xl`,
+  foco atrapado a mano (Tab/Shift+Tab), el resto del `body` con `inert` y `overflow: hidden`, y foco devuelto al
+  elemento que la abrió. **Candidato al design system: «Modal»** (diálogo centrado + hoja en ≤ 600 px con fondo
+  desenfocado).
+- `TaskDetail` (y sus secciones) se movió sin cambiar props a `features/tasks/TaskDetail.tsx`; `byPosition`/
+  `mergeById` a `order.ts`. `useTaskModal` reutiliza la modal en pantallas con tareas de varias listas (vistas y
+  Pomodoro).
+- Botones del formulario con `Button` de `@ds/ui`: «Guardar» `filled` (el único), «Borrar tarea» `tinted`
+  `destructive` y «Listo» `plain` (clave i18n nueva `tasks.done`); el ✕ del encabezado usa `tasks.close`.
+- La salida anima `opacity`/`scale` (hoja: `translateY`) y llama a `onClose` en `animationend` (con respaldo de
+  600 ms); con `prefers-reduced-motion: reduce` o sin `matchMedia` cierra al instante. Guardar, mover y borrar
+  cierran sin animación de salida.
+- **Vistas**: «Hoy», «Próximas» y «Completadas» abren la modal en su sitio (antes navegaban a la lista con
+  `?task=`). No existe una vista «Destacadas» (destacar es una agrupación de la lista, cubierta por `TasksPanel`) y
+  la búsqueda es la de la lista (también `TasksPanel`).
+- Orden de CSS: `main.tsx` importa los estilos globales antes que `App`, para que el CSS de cada feature gane los
+  empates; `ds-bridge.css` va al final y repone los colores de `.ds-button[type='submit']`, que el
+  `button[type='submit']` legado pisaba.

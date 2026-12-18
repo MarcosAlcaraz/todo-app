@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -146,11 +146,8 @@ describe('reminders', () => {
     installPushDoubles('granted');
     installFakeApi({ tasks: [makeTask('t1', 'Llamar', 'a000'), makeTask('t2', 'Pagar', 'a001')] });
     renderList('/lists/l1?task=t2');
-    expect(await screen.findByRole('form', { name: 'Detalle de la tarea' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Editar «Pagar»' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    const dialog = await screen.findByRole('dialog', { name: 'Pagar' });
+    expect(within(dialog).getByRole('form', { name: 'Detalle de la tarea' })).toBeInTheDocument();
   });
 
   it('relative shortcuts set a reminder that follows the date', async () => {

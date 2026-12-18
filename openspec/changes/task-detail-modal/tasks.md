@@ -1,6 +1,6 @@
 # Tasks: task-detail-modal
 
-- [ ] 1.1 Web: modal de detalle de tarea
+- [x] 1.1 Web: modal de detalle de tarea
   - **Change:** task-detail-modal
   - **Spec:** `openspec/changes/task-detail-modal/specs/task-detail-modal.md`
   - **Spec wave slice:** n/a

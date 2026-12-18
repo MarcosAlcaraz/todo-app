@@ -8,10 +8,10 @@ import {
 } from '@todo/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { api } from '../../api/client';
 import { formatDueLabel, ScheduleChips } from '../tasks/ScheduleSection';
 import { useUndo } from '../tasks/UndoToast';
+import { useTaskModal } from '../tasks/useTaskModal';
 
 const PAGE = 50;
 
@@ -29,6 +29,13 @@ export function ViewPanel({ kind, lists }: { kind: TaskViewKind; lists: ListDto[
   const [message, setMessage] = useState<string | null>(null);
   const { offer, toast } = useUndo();
   const today = localIsoDate();
+  const detail = useTaskModal({
+    tasks,
+    setTasks,
+    lists,
+    offer,
+    onError: () => setMessage(t('tasks.actionError')),
+  });
 
   const load = useCallback(
     (before?: string) =>
@@ -115,13 +122,16 @@ export function ViewPanel({ kind, lists }: { kind: TaskViewKind; lists: ListDto[
                   aria-label={t('tasks.complete', { title: task.title })}
                   onChange={() => void toggle(task)}
                 />
-                <Link
+                <button
+                  type="button"
                   className="task-title"
-                  to={`/lists/${task.listId}?task=${task.id}`}
                   style={task.completed ? { textDecoration: 'line-through' } : undefined}
+                  aria-label={t('tasks.edit', { title: task.title })}
+                  aria-haspopup="dialog"
+                  onClick={() => detail.open(task.id)}
                 >
                   {task.title}
-                </Link>
+                </button>
                 <span className="task-list-name">{listName(task.listId)}</span>
                 <ScheduleChips task={task} />
               </li>
@@ -145,6 +155,7 @@ export function ViewPanel({ kind, lists }: { kind: TaskViewKind; lists: ListDto[
           {t('views.more')}
         </button>
       )}
+      {detail.modal}
       {toast}
     </div>
   );

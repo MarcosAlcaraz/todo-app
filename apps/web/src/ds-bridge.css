@@ -18,3 +18,20 @@
   --ds-font-sans: var(--font);
   --ds-font-display: var(--font);
 }
+
+/*
+ * Los estilos legados de botón de @todo/shared (`button[type='submit']`, especificidad 0,1,1) ganarían a
+ * `.ds-button` (0,1,0): un Button de @ds/ui con type="submit" vuelve a usar sus propios colores.
+ */
+.ds-button[type='submit'] {
+  color: var(--_fg);
+  background: var(--_bg);
+}
+
+.ds-button[type='submit']:hover {
+  background: var(--_bg-hover);
+}
+
+.ds-button[type='submit']:active {
+  background: var(--_bg-active);
+}

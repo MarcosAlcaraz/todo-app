@@ -128,6 +128,7 @@
     "notes": "Notes",
     "save": "Save",
     "close": "Close",
+    "done": "Done",
     "completed": "Completed ({{count}})",
     "pending": "Pending tasks",
     "reorder": "Reorder “{{title}}”",

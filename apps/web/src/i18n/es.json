@@ -128,6 +128,7 @@
     "notes": "Notas",
     "save": "Guardar",
     "close": "Cerrar",
+    "done": "Listo",
     "completed": "Completadas ({{count}})",
     "pending": "Tareas pendientes",
     "reorder": "Reordenar «{{title}}»",

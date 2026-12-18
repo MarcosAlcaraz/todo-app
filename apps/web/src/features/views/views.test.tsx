@@ -35,10 +35,13 @@ describe('views and inbox', () => {
     renderAt('/views/today');
     expect(await screen.findByRole('heading', { name: 'Hoy', level: 2 })).toBeInTheDocument();
     const overdue = await screen.findByRole('region', { name: 'Vencidas' });
-    expect(within(overdue).getByRole('link', { name: 'Pagar luz' })).toHaveAttribute(
-      'href',
-      '/lists/l1?task=t1',
-    );
+    // The task opens its detail modal right here (change task-detail-modal).
+    await userEvent.click(within(overdue).getByRole('button', { name: /Pagar luz/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pagar luz' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).getByLabelText('Mover a')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const todays = screen.getByRole('region', { name: 'Hoy' });
     expect(within(todays).getByText('Casa')).toBeInTheDocument();
     expect(screen.queryByText('Mañana no')).not.toBeInTheDocument();
@@ -59,7 +62,7 @@ describe('views and inbox', () => {
   it('Completed lists done tasks; empty views say so', async () => {
     installFakeApi({ tasks: [makeTask('t1', 'Hecha', 'a001', true)] });
     renderAt('/views/completed');
-    expect(await screen.findByRole('link', { name: 'Hecha' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Hecha/ })).toBeInTheDocument();
   });
 
   it('the inbox cannot be deleted and offers processing; processing schedules and moves', async () => {
