@@ -148,14 +148,12 @@
   display: flex;
   gap: 2px;
   border-radius: var(--radius-sm);
-  pointer-events: none;
 }
 
 .sidebar li:hover > .list-actions,
 .sidebar li:focus-within > .list-actions {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  pointer-events: auto;
 }
 
 .sidebar form {
@@ -608,7 +606,6 @@
   /* Sin cursor no hay hover: las acciones vuelven a ocupar su lugar en la fila. */
   .sidebar .list-actions {
     position: static;
-    pointer-events: auto;
   }
 }
 
