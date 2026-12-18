@@ -60,7 +60,7 @@
   - **Verification gate:** cmd:pnpm test --project web tags
   - **mockup_ref:** n/a
 
-- [ ] 1.6 E2E de etiquetas y estrella en la web
+- [x] 1.6 E2E de etiquetas y estrella en la web
   - **Change:** mvp-tags-star
   - **Spec:** `openspec/changes/mvp-tags-star/specs/tags.md`
   - **Spec wave slice:** n/a
