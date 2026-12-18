@@ -47,7 +47,7 @@
 
 .lists-page {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }
@@ -135,25 +135,18 @@
   opacity: 1;
 }
 
-/* Las acciones de una lista se superponen al final de su fila (sobre el contador) en vez de
-   ocupar ancho: así el nombre de la lista no se corta. */
-.sidebar li {
-  position: relative;
-}
-
+/* Acciones de una lista: dos iconos compactos al final de la fila, para que el nombre no se corte. */
 .sidebar .list-actions {
-  position: absolute;
-  top: 4px;
-  right: 4px;
   display: flex;
-  gap: 2px;
-  border-radius: var(--radius-sm);
+  flex: none;
 }
 
-.sidebar li:hover > .list-actions,
-.sidebar li:focus-within > .list-actions {
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+.sidebar .list-actions button {
+  width: 26px;
+  padding: 4px 0;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
 }
 
 .sidebar form {
@@ -601,11 +594,6 @@
   .sidebar .list-actions button,
   .task-handle {
     opacity: 1;
-  }
-
-  /* Sin cursor no hay hover: las acciones vuelven a ocupar su lugar en la fila. */
-  .sidebar .list-actions {
-    position: static;
   }
 }
 
