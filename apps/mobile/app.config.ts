@@ -11,6 +11,12 @@ const versionCode = major * 10000 + minor * 100 + patch;
 // it empty to turn the check off in their build.
 const updatesRepo = process.env.MOBILE_UPDATES_REPO ?? 'MarcosAlcaraz/todo-app';
 
+// Exported for the regression test (src/lib/build-config.test.ts).
+export const ROOM_KEEP_RULES = [
+  '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+  '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+].join('\n');
+
 const config = (): ExpoConfig => ({
   // BRAND_SHORT_NAME of @todo/shared (the full name is "It's Done - ToDo").
   name: "It's Done",
@@ -67,7 +73,20 @@ const config = (): ExpoConfig => ({
     ],
     // Like other self-hosted apps, allow http:// for servers on a home network; the app warns
     // that it is unencrypted. https:// is unaffected.
-    ['expo-build-properties', { android: { usesCleartextTraffic: true } }],
+    //
+    // R8 (release builds) removed the no-arg constructor of WorkManager's Room database
+    // (androidx.work.impl.WorkDatabase_Impl), which Room creates by reflection: the app crashed on
+    // launch with NoSuchMethodException before loading any JS. WorkManager comes with
+    // expo-background-task. Keep the constructor of every generated Room database.
+    [
+      'expo-build-properties',
+      {
+        android: {
+          usesCleartextTraffic: true,
+          extraProguardRules: ROOM_KEEP_RULES,
+        },
+      },
+    ],
   ],
 });
 
