@@ -176,7 +176,11 @@ export function ListsPage({ process = false }: { process?: boolean }) {
       </form>
     ) : (
       <>
-        <Link to={`/lists/${list.id}`} aria-current={list.id === listId ? 'page' : undefined}>
+        <Link
+          to={`/lists/${list.id}`}
+          title={list.name}
+          aria-current={list.id === listId ? 'page' : undefined}
+        >
           <span
             className="list-dot"
             style={list.color ? { background: list.color } : undefined}
@@ -200,25 +204,27 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             {list.doneCount}/{list.taskCount}
           </span>
         )}
-        {/* Superpuestas al pasar el cursor: no le quitan ancho al nombre de la lista. */}
+        {/* Iconos compactos (nombre accesible y tooltip traducidos): dejan el ancho al nombre. */}
         <span className="list-actions">
           <button
             type="button"
             aria-label={`${t('lists.rename')}: ${list.name}`}
+            title={t('lists.rename')}
             onClick={() => {
               setRenamingId(list.id);
               setRenameValue(list.name);
             }}
           >
-            {t('lists.rename')}
+            <span aria-hidden="true">✎</span>
           </button>
           {!list.inbox && (
             <button
               type="button"
               aria-label={`${t('lists.delete')}: ${list.name}`}
+              title={t('lists.delete')}
               onClick={() => setDeleting(list)}
             >
-              {t('lists.delete')}
+              <span aria-hidden="true">✕</span>
             </button>
           )}
         </span>
