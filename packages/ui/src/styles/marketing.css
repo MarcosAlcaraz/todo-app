@@ -1,0 +1,104 @@
+/* Patrones de página al estilo apple.com: héroe, secciones, mosaicos, footer. */
+
+.ds-section {
+  padding-block: var(--ds-layout-section-y);
+  background: var(--_section-bg, transparent);
+}
+.ds-section--alt { --_section-bg: var(--ds-color-bg-secondary); }
+.ds-section--inverse {
+  --_section-bg: var(--ds-color-inverse-bg);
+  color: var(--ds-color-inverse-label);
+}
+.ds-section--inverse .ds-text-secondary { color: var(--ds-color-inverse-label-secondary); }
+.ds-section__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  margin-bottom: var(--ds-space-12);
+  max-width: 760px;
+}
+.ds-section__header--center { align-items: center; text-align: center; margin-inline: auto; }
+
+/* ---------- Héroe ---------- */
+.ds-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding-block: clamp(56px, 9vw, 104px) clamp(40px, 6vw, 72px);
+  text-align: center;
+}
+.ds-hero__eyebrow { font: var(--ds-text-eyebrow); letter-spacing: var(--ds-tracking-display); }
+.ds-hero__title { font: var(--ds-text-hero); letter-spacing: var(--ds-tracking-hero); max-width: 14ch; text-wrap: balance; }
+.ds-hero__subtitle {
+  font: var(--ds-text-intro);
+  letter-spacing: var(--ds-tracking-intro);
+  color: var(--ds-color-label-secondary);
+  max-width: 34ch;
+  text-wrap: balance;
+}
+.ds-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-space-4); margin-top: var(--ds-space-5); }
+
+/* ---------- Mosaicos (tiles) ---------- */
+.ds-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+.ds-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 420px;
+  padding: 48px 24px 0;
+  border-radius: var(--ds-radius-xl);
+  background: var(--_tile-bg, var(--ds-color-bg-secondary));
+  color: var(--_tile-fg, var(--ds-color-label));
+  text-align: center;
+  overflow: hidden;
+}
+.ds-tile--dark { --_tile-bg: var(--ds-color-inverse-bg); --_tile-fg: var(--ds-color-inverse-label); box-shadow: inset 0 0 0 0.5px var(--ds-color-separator); }
+.ds-tile__title { font: var(--ds-text-display-3); letter-spacing: var(--ds-tracking-display); }
+.ds-tile__subtitle { font: var(--ds-text-intro); letter-spacing: var(--ds-tracking-intro); opacity: 0.85; }
+.ds-tile__actions { display: flex; gap: 16px; margin-top: 10px; }
+.ds-tile__art { margin-top: auto; width: 100%; display: grid; place-items: end center; }
+
+/* ---------- Bloque de cifras ---------- */
+.ds-stat { display: flex; flex-direction: column; gap: 4px; }
+.ds-stat__value { font: var(--ds-text-display-2); letter-spacing: var(--ds-tracking-display); }
+.ds-stat__label { font: var(--ds-text-subheadline); color: var(--ds-color-label-secondary); }
+
+/* ---------- Footer ---------- */
+.ds-footer {
+  padding-block: var(--ds-space-8) var(--ds-space-6);
+  background: var(--ds-color-bg-secondary);
+  color: var(--ds-color-label-secondary);
+  font: var(--ds-text-caption-1);
+}
+.ds-footer__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ds-space-6);
+  padding-block: var(--ds-space-6);
+  border-block: 0.5px solid var(--ds-color-separator);
+}
+.ds-footer__heading { color: var(--ds-color-label); font-weight: var(--ds-font-weight-semibold); margin-bottom: 10px; }
+.ds-footer__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ds-footer__list a { color: inherit; }
+.ds-footer__list a:hover { color: var(--ds-color-label); }
+.ds-footer__legal { padding-top: var(--ds-space-4); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+/* ---------- Revelado al hacer scroll ---------- */
+.ds-reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 900ms var(--ds-ease-out),
+    transform 900ms var(--ds-ease-out);
+}
+.ds-reveal[data-visible='true'] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-reveal { opacity: 1; transform: none; }
+}

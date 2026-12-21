@@ -9,7 +9,7 @@ import {
   isPriority,
   localIsoDate,
   weekday,
-} from '../src/dates';
+} from '../src/dates.js';
 
 describe('floating dates', () => {
   it('validates real days and times', () => {

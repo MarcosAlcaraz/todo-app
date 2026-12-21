@@ -9,7 +9,8 @@ export const SHORT_BREAK_MINUTES = 5;
 export const LONG_BREAK_MINUTES = 15;
 /** A long break comes after this many focus rounds. */
 export const ROUNDS_BEFORE_LONG_BREAK = 4;
-export const MAX_FOCUS_MINUTES = 240;
+/** Up to 8 hours (change pomodoro); the API and the database accept the same range. */
+export const MAX_FOCUS_MINUTES = 480;
 
 export type FocusPhase = 'focus' | 'break';
 

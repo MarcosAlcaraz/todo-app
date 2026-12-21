@@ -1,0 +1,167 @@
+/*
+ * Modal de detalle de tarea (change task-detail-modal). Solo tokens --ds-* (stylelint del design system).
+ * Candidato a componente «Modal» del design system: fondo con desenfoque, panel centrado y hoja en móvil.
+ */
+
+.task-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-overlay);
+  display: grid;
+  place-items: center;
+  padding: var(--ds-space-6);
+  background: var(--ds-color-scrim);
+  -webkit-backdrop-filter: blur(var(--ds-material-blur-radius));
+  backdrop-filter: blur(var(--ds-material-blur-radius));
+  animation: task-modal-fade-in var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+.task-modal__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 85dvh;
+  overflow: hidden;
+  color: var(--ds-color-label);
+  background: var(--ds-color-bg-elevated);
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-xl);
+  outline: none;
+  animation: task-modal-pop-in var(--ds-duration-spring) var(--ds-ease-spring);
+}
+
+.task-modal__grabber {
+  display: none;
+}
+
+.task-modal__header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2) var(--ds-space-6);
+}
+
+.task-modal__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: var(--ds-text-title-3);
+  font-weight: var(--ds-font-weight-semibold);
+  letter-spacing: var(--ds-tracking-title);
+  overflow-wrap: anywhere;
+}
+
+.task-modal__body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--ds-space-6) var(--ds-space-6);
+}
+
+/* El detalle ya no es una tarjeta bajo la fila: la modal es su superficie. */
+.task-modal .task-detail {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.task-modal .detail-form {
+  align-items: center;
+}
+
+.task-modal--closing {
+  animation: task-modal-fade-out var(--ds-duration-base) var(--ds-ease-standard) forwards;
+}
+
+.task-modal--closing .task-modal__panel {
+  animation: task-modal-pop-out var(--ds-duration-base) var(--ds-ease-in-out) forwards;
+}
+
+/* Móvil: hoja desde abajo. */
+@media (max-width: 600px) {
+  .task-modal {
+    place-items: end stretch;
+    padding: var(--ds-space-6) 0 0;
+  }
+
+  .task-modal__panel {
+    width: 100%;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
+    animation-name: task-modal-sheet-in;
+  }
+
+  .task-modal--closing .task-modal__panel {
+    animation-name: task-modal-sheet-out;
+  }
+
+  .task-modal__grabber {
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 5px;
+    margin: var(--ds-space-2) auto 0;
+    background: var(--ds-color-label-tertiary);
+    border-radius: var(--ds-radius-pill);
+  }
+
+  .task-modal__header {
+    padding-top: var(--ds-space-2);
+    padding-left: var(--ds-space-5);
+  }
+
+  .task-modal__body {
+    padding-inline: var(--ds-space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-modal,
+  .task-modal__panel {
+    animation: none;
+  }
+}
+
+@keyframes task-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes task-modal-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes task-modal-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes task-modal-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes task-modal-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes task-modal-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.task-modal .detail-delete {
+  margin-left: auto;
+}

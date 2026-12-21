@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listTree, parentCandidates, progressOf, type ListDto } from '../src/index';
+import { listTree, parentCandidates, progressOf, type ListDto } from '../src/index.js';
 
 const list = (id: string, extra: Partial<ListDto> = {}): ListDto => ({
   id,

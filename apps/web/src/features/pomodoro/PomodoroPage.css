@@ -1,0 +1,285 @@
+/* Pomodoro (change pomodoro). Solo tokens --ds-* (stylelint del design system). */
+
+.pomodoro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-6);
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  color: var(--ds-color-label);
+}
+
+.pomodoro__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-1);
+  align-self: stretch;
+}
+
+.pomodoro__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  min-height: var(--ds-touch-target);
+  margin-left: calc(-1 * var(--ds-space-1));
+  color: var(--ds-color-link);
+  font: var(--ds-text-body);
+  letter-spacing: var(--ds-tracking-body);
+}
+
+.pomodoro__title {
+  margin: 0;
+  font: var(--ds-text-large-title);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: var(--ds-tracking-large-title);
+}
+
+/* ---------- Aro ---------- */
+
+.pomodoro-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(300px, 78vw);
+  aspect-ratio: 1;
+}
+
+.pomodoro-ring__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* El arco empieza arriba y se acorta en sentido horario. */
+  transform: rotate(-90deg);
+}
+
+.pomodoro-ring__track {
+  stroke: var(--ds-color-fill);
+}
+
+/*
+ * Arco: «blanco» en oscuro y, como el blanco no se ve sobre fondo claro, el color de etiqueta principal en
+ * claro; ambos son --ds-color-label. Candidato a token «ring» del design system.
+ */
+.pomodoro-ring__arc {
+  stroke: var(--ds-color-label);
+  stroke-linecap: round;
+  opacity: 0;
+  transition:
+    stroke-dashoffset var(--ds-duration-base) linear,
+    opacity var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.pomodoro-ring__arc[data-visible] {
+  opacity: 1;
+}
+
+.pomodoro-ring__arc--drawing {
+  transition:
+    stroke-dashoffset var(--ds-duration-slow) var(--ds-ease-spring),
+    opacity var(--ds-duration-instant) var(--ds-ease-standard);
+}
+
+.pomodoro-ring__center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  text-align: center;
+}
+
+.pomodoro__clock {
+  margin: 0;
+  font: var(--ds-text-display-2);
+  font-weight: var(--ds-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ds-tracking-display);
+}
+
+.pomodoro__phase {
+  margin: 0;
+  font: var(--ds-text-headline);
+  letter-spacing: var(--ds-tracking-body);
+  color: var(--ds-color-label);
+}
+
+.pomodoro__session,
+.pomodoro__hint {
+  margin: 0;
+  font: var(--ds-text-subheadline);
+  letter-spacing: var(--ds-tracking-small);
+  color: var(--ds-color-label-secondary);
+}
+
+.pomodoro__hint {
+  text-align: center;
+}
+
+/* ---------- Controles ---------- */
+
+.pomodoro__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-3);
+}
+
+.pomodoro__primary {
+  min-width: 180px;
+}
+
+.pomodoro__secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ds-space-2);
+}
+
+/* ---------- Configuración ---------- */
+
+.pomodoro__settings {
+  align-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pomodoro__settings:disabled .ds-list {
+  opacity: 0.55;
+}
+
+/* ---------- Tareas de la sesión ---------- */
+
+.session-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+  align-self: stretch;
+  padding: var(--ds-space-5);
+  background: var(--ds-color-bg-elevated);
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.session-tasks__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+}
+
+.session-tasks__title {
+  margin: 0;
+  font: var(--ds-text-headline);
+  letter-spacing: var(--ds-tracking-body);
+  color: var(--ds-color-label);
+  text-transform: none;
+}
+
+.session-tasks__count,
+.session-tasks__empty {
+  margin: 0;
+  font: var(--ds-text-subheadline);
+  letter-spacing: var(--ds-tracking-small);
+  color: var(--ds-color-label-secondary);
+}
+
+.session-tasks__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-task {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-height: var(--ds-touch-target);
+  padding-inline: var(--ds-space-1);
+  border-bottom: 1px solid var(--ds-color-separator);
+}
+
+.session-task:last-child {
+  border-bottom: 0;
+}
+
+.session-task__title {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ds-touch-target);
+  padding: 0;
+  color: var(--ds-color-label);
+  font: var(--ds-text-body);
+  letter-spacing: var(--ds-tracking-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border-radius: var(--ds-radius-sm);
+}
+
+.session-task__title:hover {
+  background: transparent;
+  color: var(--ds-color-accent-text);
+}
+
+.session-task--done .session-task__title {
+  color: var(--ds-color-label-tertiary);
+  text-decoration: line-through;
+}
+
+/* «Solo objetivos»: tarjetas con más presencia. */
+.session-tasks__list--goals {
+  gap: var(--ds-space-2);
+}
+
+.session-tasks__list--goals .session-task {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  background: var(--ds-color-fill-quaternary);
+  border-bottom: 0;
+  border-radius: var(--ds-radius-lg);
+}
+
+.session-tasks__list--goals .session-task__title {
+  font: var(--ds-text-headline);
+  letter-spacing: var(--ds-tracking-body);
+}
+
+/* ---------- Estadísticas ---------- */
+
+.pomodoro__stats {
+  align-self: stretch;
+}
+
+.pomodoro__stats .ds-card__title {
+  margin: 0;
+  font: var(--ds-text-title-3);
+  font-weight: var(--ds-font-weight-semibold);
+  letter-spacing: var(--ds-tracking-title);
+  color: var(--ds-color-label);
+  text-transform: none;
+}
+
+.pomodoro__stats p,
+.pomodoro__stats h4 {
+  margin: 0;
+}
+
+.pomodoro__top {
+  margin: 0;
+  padding-left: var(--ds-space-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pomodoro-ring__arc,
+  .pomodoro-ring__arc--drawing {
+    transition: none;
+  }
+}

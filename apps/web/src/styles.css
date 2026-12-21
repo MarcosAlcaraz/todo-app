@@ -895,47 +895,6 @@
 
 /* ---------- Enfoque (focus-timer) ---------- */
 
-.focus-page {
-  display: grid;
-  gap: 12px;
-  max-width: 32rem;
-}
-
-.focus-clock {
-  padding: 24px;
-  text-align: center;
-  border-radius: 24px;
-  background: var(--fill);
-}
-
-.focus-time {
-  margin: 0;
-  font-size: 3.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.focus-phase {
-  margin: 0;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.focus-break .focus-phase {
-  color: var(--text-2);
-}
-
-.focus-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.focus-actions .focus-main {
-  color: #fff;
-  background: var(--accent);
-}
-
 .focus-days {
   display: flex;
   gap: 6px;

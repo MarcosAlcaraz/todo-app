@@ -348,6 +348,6 @@ export const focusSessions = pgTable(
   },
   (t) => [
     index('focus_sessions_user_day_idx').on(t.userId, t.day),
-    check('focus_sessions_minutes_range', sql`${t.minutes} BETWEEN 1 AND 240`),
+    check('focus_sessions_minutes_range', sql`${t.minutes} BETWEEN 1 AND 480`),
   ],
 );

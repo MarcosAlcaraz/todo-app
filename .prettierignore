@@ -24,3 +24,6 @@ opencode.json
 apps/mobile/.expo
 apps/mobile/android
 apps/mobile/ios
+# Vendored @ds/ui keeps its upstream formatting (packages/ui/VENDORED.md).
+packages/ui/src
+packages/ui/stylelint.config.mjs

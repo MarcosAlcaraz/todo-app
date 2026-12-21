@@ -57,13 +57,30 @@ describe.skipIf(!baseUrl)('focus timer', () => {
     expect(after.tasks).toEqual([{ taskId: mail, title: 'Correo', minutes: 15 }]);
   });
 
+  it('accepts sessions of up to 8 hours (change pomodoro)', async () => {
+    const a = await signUp(app, 'ana');
+    const long = await call('POST', '/focus/sessions', a, { minutes: 480, day: '2030-05-10' });
+    expect(long.statusCode).toBe(201);
+    expect(long.json().session.minutes).toBe(480);
+    expect(
+      (await call('POST', '/focus/sessions', a, { minutes: 300, day: '2030-05-10' })).statusCode,
+    ).toBe(201);
+    for (const minutes of [0, 481]) {
+      expect(
+        (await call('POST', '/focus/sessions', a, { minutes, day: '2030-05-10' })).statusCode,
+      ).toBe(422);
+    }
+    const stats = (await call('GET', '/focus/stats?today=2030-05-10', a)).json().stats;
+    expect(stats.today).toEqual({ minutes: 780, sessions: 2 });
+  });
+
   it('validates input and keeps accounts apart', async () => {
     const a = await signUp(app, 'ana');
     const b = await signUp(app, 'beto');
     const bTask = await newTask(b, 'Secreto');
     for (const payload of [
       { minutes: 0, day: '2030-05-10' },
-      { minutes: 241, day: '2030-05-10' },
+      { minutes: 481, day: '2030-05-10' },
       { minutes: 2.5, day: '2030-05-10' },
       { minutes: 25, day: '10/05/2030' },
       { minutes: 25, day: '2030-05-10', taskId: 'x' },

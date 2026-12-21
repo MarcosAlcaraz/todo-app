@@ -9,7 +9,7 @@ import { ChangePassword } from './features/auth/ChangePassword';
 import { AuthProvider } from './features/auth/AuthContext';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { ListsPage } from './features/lists/ListsPage';
-import { FocusPage } from './features/focus/FocusPage';
+import { PomodoroPage } from './features/pomodoro/PomodoroPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { TagsPage } from './features/tags/TagsPage';
 import { RequireWelcomeSeen } from './features/welcome/RequireWelcomeSeen';
@@ -41,7 +41,7 @@ export function App() {
                 <Route path="/lists/:listId" element={<ListsPage />} />
                 <Route path="/tags" element={<TagsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/focus" element={<FocusPage />} />
+                <Route path="/focus" element={<PomodoroPage />} />
                 <Route path="/views/:kind" element={<ListsPage />} />
                 <Route path="/inbox/process" element={<ListsPage process />} />
               </Route>

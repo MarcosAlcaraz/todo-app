@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupTasks, type GroupLabels, type TaskDto } from '../src/index';
+import { groupTasks, type GroupLabels, type TaskDto } from '../src/index.js';
 
 function task(id: string, extra: Partial<TaskDto> = {}): TaskDto {
   return {

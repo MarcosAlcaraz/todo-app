@@ -31,6 +31,8 @@ test.describe('tags', () => {
     await addTask(page, 'Mudanza');
     await page.getByRole('button', { name: 'Editar «Mudanza»' }).click();
     await createTag(page, 'Casa', 'azul');
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
 
     await page.getByRole('button', { name: 'Nueva lista' }).click();
     await page.getByLabel('Nombre de la nueva lista').fill('Compras');
