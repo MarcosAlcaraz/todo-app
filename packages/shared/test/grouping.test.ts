@@ -23,6 +23,7 @@ function task(id: string, extra: Partial<TaskDto> = {}): TaskDto {
     someday: false,
     priority: 0,
     recurrence: null,
+    assignee: null,
     ...extra,
   };
 }

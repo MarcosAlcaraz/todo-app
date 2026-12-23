@@ -23,6 +23,7 @@ const task = (id: string, dueDate: string | null): TaskDto => ({
   someday: false,
   priority: 0,
   recurrence: null,
+  assignee: null,
 });
 const words = { overdue: 'Vencidas', today: 'Hoy', tomorrow: 'Mañana' };
 const shape = (s: ReturnType<typeof viewSections>) =>
@@ -60,6 +61,21 @@ describe('view sections', () => {
   it('completed is one untitled section', () => {
     expect(shape(viewSections('completed', [task('a', null)], '2026-12-12', words, 'es'))).toEqual([
       [null, ['a']],
+    ]);
+  });
+
+  it('groups «Asignadas a mí» by list (shared-lists)', () => {
+    const tasks = [
+      { ...task('a', null), listId: 'l1' },
+      { ...task('b', null), listId: 'l2' },
+      { ...task('c', null), listId: 'l1' },
+    ];
+    const names: Record<string, string> = { l1: 'Casa', l2: 'Viaje' };
+    expect(
+      shape(viewSections('assigned', tasks, '2026-12-01', words, 'es', (id) => names[id] ?? '')),
+    ).toEqual([
+      ['Casa', ['a', 'c']],
+      ['Viaje', ['b']],
     ]);
   });
 });

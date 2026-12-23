@@ -137,4 +137,38 @@ describe('todo API (mobile)', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 422, code: 'quota_exceeded' });
   });
+
+  it('calls the shared-lists routes: members, invite, leave, invitations, assign', async () => {
+    const member = {
+      userId: 'u2',
+      username: 'beto',
+      email: null,
+      role: 'member',
+      status: 'pending',
+    };
+    const { calls, todo } = setup((method, path) => {
+      if (path === '/lists/l1/members' && method === 'GET')
+        return { status: 200, body: { members: [member] } };
+      if (path === '/lists/l1/members') return { status: 201, body: { member } };
+      if (path === '/me/invitations') return { status: 200, body: { invitations: [] } };
+      if (path === '/tasks/t1') return { status: 200, body: { task: { id: 't1' } } };
+      return { status: 204 };
+    });
+    expect(await todo.lists.members('l1')).toEqual([member]);
+    expect(await todo.lists.invite('l1', 'beto@example.com')).toEqual(member);
+    await todo.lists.removeMember('l1', 'u2');
+    expect(await todo.invitations.all()).toEqual([]);
+    await todo.invitations.accept('l9');
+    await todo.tasks.update('t1', { assigneeId: 'u2' });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'GET /lists/l1/members',
+      'POST /lists/l1/members',
+      'DELETE /lists/l1/members/u2',
+      'GET /me/invitations',
+      'POST /me/invitations/l9/accept',
+      'PATCH /tasks/t1',
+    ]);
+    expect(calls[1]!.body).toEqual({ identifier: 'beto@example.com' });
+    expect(calls[5]!.body).toEqual({ assigneeId: 'u2' });
+  });
 });

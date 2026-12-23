@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 import { dataErrorKey } from '../i18n/errors';
 import { todo } from '../session-context';
+import { usePeopleSheet } from './sharing';
 import { ChoiceDialog } from './todo';
 
 type Step = 'menu' | 'color' | 'parent' | null;
 
 /**
  * Options of a list, shared by the lists screen (long press) and the list screen (⋯): rename,
- * color, parent, reusable, reset, archive or restore, delete.
+ * color, parent, reusable, reset, archive or restore, delete, and «Compartir»/«Personas». In a list
+ * shared with me (member) only «Personas» and my own archive are offered.
  */
 export function useListMenu({
   lists,
@@ -18,6 +20,7 @@ export function useListMenu({
   onRename,
   onDeleted,
   onReset,
+  onLeft,
   onError,
 }: {
   /** All lists, for the parent choice (loaded on demand when not given). */
@@ -27,12 +30,19 @@ export function useListMenu({
   onRename: (list: ListDto) => void;
   onDeleted: (list: ListDto) => void;
   onReset?: (list: ListDto) => void;
+  /** I left a list shared with me (defaults to `onDeleted`). */
+  onLeft?: (list: ListDto) => void;
   onError: (key: string) => void;
 }) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(null);
   const [target, setTarget] = useState<ListDto | null>(null);
   const [all, setAll] = useState<ListDto[]>(lists ?? []);
+  const people = usePeopleSheet({
+    onChanged: (list) => onChange(list, false),
+    onLeft: onLeft ?? onDeleted,
+    onError,
+  });
 
   async function save(list: ListDto, changes: UpdateListRequest, refetch = false) {
     try {
@@ -66,28 +76,45 @@ export function useListMenu({
 
   const known = lists ?? all;
   const candidates = target ? parentCandidates(target, known) : [];
-  const menu = target
-    ? [
-        { key: 'rename', label: t('common.rename') },
-        { key: 'color', label: t('lists.color') },
-        ...(!target.inbox && (candidates.length > 0 || target.parentId)
-          ? [{ key: 'parent', label: t('lists.parent') }]
-          : []),
-        {
-          key: 'reusable',
-          label: target.reusable ? t('lists.reusableOff') : t('lists.reusableOn'),
-        },
-        ...(target.reusable ? [{ key: 'reset', label: t('lists.reset') }] : []),
-        ...(target.inbox
-          ? []
-          : [
-              target.archived
-                ? { key: 'restore', label: t('lists.restore') }
-                : { key: 'archive', label: t('lists.archive') },
-              { key: 'delete', label: t('common.delete') },
-            ]),
-      ]
-    : [];
+  const peopleItem = target
+    ? {
+        key: 'people',
+        label:
+          target.memberCount > 0
+            ? t('sharing.people', { count: target.memberCount + 1 })
+            : t('sharing.share'),
+      }
+    : null;
+  const menu = !target
+    ? []
+    : target.role === 'member'
+      ? [
+          peopleItem!,
+          target.archived
+            ? { key: 'restore', label: t('lists.restore') }
+            : { key: 'archive', label: t('lists.archive') },
+        ]
+      : [
+          { key: 'rename', label: t('common.rename') },
+          { key: 'color', label: t('lists.color') },
+          ...(!target.inbox && (candidates.length > 0 || target.parentId)
+            ? [{ key: 'parent', label: t('lists.parent') }]
+            : []),
+          {
+            key: 'reusable',
+            label: target.reusable ? t('lists.reusableOff') : t('lists.reusableOn'),
+          },
+          ...(target.reusable ? [{ key: 'reset', label: t('lists.reset') }] : []),
+          ...(target.inbox
+            ? []
+            : [
+                target.archived
+                  ? { key: 'restore', label: t('lists.restore') }
+                  : { key: 'archive', label: t('lists.archive') },
+                peopleItem!,
+                { key: 'delete', label: t('common.delete') },
+              ]),
+        ];
 
   function pick(key: string) {
     const list = target;
@@ -115,6 +142,8 @@ export function useListMenu({
         return void save(list, { archived: false }, true);
       case 'delete':
         return confirmDelete(list);
+      case 'people':
+        return people.open(list);
     }
   }
 
@@ -123,7 +152,13 @@ export function useListMenu({
     <>
       <ChoiceDialog
         visible={step === 'menu'}
-        title={target ? t('lists.options', { name: target.name }) : ''}
+        title={
+          target
+            ? target.role === 'member' && target.ownerName
+              ? `${t('lists.options', { name: target.name })} · ${t('sharing.sharedBy', { owner: target.ownerName })}`
+              : t('lists.options', { name: target.name })
+            : ''
+        }
         options={menu}
         onPick={pick}
         onClose={() => setStep((s) => (s === 'menu' ? null : s))}
@@ -150,6 +185,7 @@ export function useListMenu({
         }
         onClose={() => setStep((s) => (s === 'parent' ? null : s))}
       />
+      {people.sheets}
     </>
   );
   return { open, dialogs };

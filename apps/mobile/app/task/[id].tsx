@@ -21,6 +21,7 @@ import { todo } from '../../src/session-context';
 import { ReminderSection } from '../../src/ui/reminder';
 import { RepeatEditor } from '../../src/ui/repeat';
 import { ScheduleEditor } from '../../src/ui/schedule';
+import { AssignSection } from '../../src/ui/sharing';
 import { Body, Button, ErrorText, Loading } from '../../src/ui/components';
 import { font, radius, useTheme } from '../../src/ui/theme';
 import {
@@ -98,7 +99,8 @@ export default function TaskScreen() {
   if (!task) return error ? <ErrorText>{t(error)}</ErrorText> : <Loading />;
 
   const assigned = new Set(task.tags.map((tag) => tag.id));
-  const listName = lists.find((list) => list.id === task.listId)?.name ?? '';
+  const taskList = lists.find((list) => list.id === task.listId);
+  const listName = taskList?.name ?? '';
 
   function toggleTag(tagId: string) {
     if (!task) return;
@@ -152,6 +154,8 @@ export default function TaskScreen() {
           />
         </View>
         {listName !== '' && <Body muted>{t('task.list', { name: listName })}</Body>}
+
+        <AssignSection task={task} list={taskList} onChange={setTask} />
 
         <SectionTitle>{t('schedule.title')}</SectionTitle>
         <ScheduleEditor task={task} onSave={(changes) => void update(changes)} />

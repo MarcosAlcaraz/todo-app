@@ -3,6 +3,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AppState,
   RefreshControl,
   SectionList,
   StyleSheet,
@@ -14,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dataErrorKey } from '../../src/i18n/errors';
 import { groupTasks, localIsoDate } from '@todo/shared';
+import { isShared, SHARED_REFRESH_MS } from '../../src/lib/sharing';
 import { replaceById, splitTasks } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
@@ -61,6 +63,22 @@ export default function ListScreen() {
   }, [id]);
 
   useFocusEffect(load);
+
+  // A shared list shows the others' changes: it reloads every 30 s and on returning to the app.
+  const shared = list ? isShared(list) : false;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shared) return;
+      const timer = setInterval(load, SHARED_REFRESH_MS);
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') load();
+      });
+      return () => {
+        clearInterval(timer);
+        subscription.remove();
+      };
+    }, [shared, load]),
+  );
 
   // Search runs a moment after the last keystroke; a blank query shows the normal view.
   useEffect(() => {
@@ -119,6 +137,7 @@ export default function ListScreen() {
     },
     onRename: () => setRenaming(true),
     onDeleted: () => router.back(),
+    onLeft: () => router.back(),
     onReset: () => load(),
     onError: setError,
   });

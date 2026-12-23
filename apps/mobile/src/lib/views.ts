@@ -8,7 +8,8 @@ export interface ViewSection {
 
 /**
  * Sections of a cross-list view: Today splits overdue from today, Upcoming has one section per day
- * (labelled like the rows: Tomorrow, weekday…), Completed is a single untitled section.
+ * (labelled like the rows: Tomorrow, weekday…), Assigned to me has one section per list (titled
+ * with `listName`), Completed is a single untitled section.
  */
 export function viewSections(
   kind: TaskViewKind,
@@ -16,6 +17,7 @@ export function viewSections(
   today: string,
   words: { overdue: string; today: string; tomorrow: string },
   language: string,
+  listName: (listId: string) => string = () => '',
 ): ViewSection[] {
   const sections: ViewSection[] = [];
   for (const task of tasks) {
@@ -28,6 +30,9 @@ export function viewSections(
     } else if (kind === 'upcoming' && task.dueDate) {
       key = task.dueDate;
       title = formatDue(task.dueDate, null, today, language, words);
+    } else if (kind === 'assigned') {
+      key = task.listId;
+      title = listName(task.listId) || null;
     }
     const section = sections.find((s) => s.key === key);
     if (section) section.data.push(task);

@@ -24,6 +24,9 @@ const list = (id: string, name = id): ListDto => ({
   inbox: false,
   taskCount: 0,
   doneCount: 0,
+  role: 'owner',
+  memberCount: 0,
+  ownerName: null,
 });
 function task(id: string, extra: Partial<TaskDto> = {}): TaskDto {
   return {
@@ -47,6 +50,7 @@ function task(id: string, extra: Partial<TaskDto> = {}): TaskDto {
     someday: false,
     priority: 0,
     recurrence: null,
+    assignee: null,
     ...extra,
   };
 }

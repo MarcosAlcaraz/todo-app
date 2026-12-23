@@ -1,6 +1,6 @@
 # Tasks: shared-lists
 
-- [ ] 1.1 Migración `0013_shared_lists` y esquema
+- [x] 1.1 Migración `0013_shared_lists` y esquema
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -12,7 +12,7 @@
     `tasks.assignee_id` con índice; `pnpm db:generate` produce `0013_shared_lists.sql` solo con `ADD`/`CREATE`.
   - **Verification gate:** cmd:pnpm build && pnpm exec vitest run --project api
 
-- [ ] 1.2 Correo en la cuenta (cifrado + huella)
+- [x] 1.2 Correo en la cuenta (cifrado + huella)
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -24,7 +24,7 @@
     opcional; admin muestra y edita el correo.
   - **Verification gate:** cmd:pnpm exec vitest run --project api
 
-- [ ] 2.1 Control de acceso por lista (`lib/access.ts`)
+- [x] 2.1 Control de acceso por lista (`lib/access.ts`)
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -36,7 +36,7 @@
     sustituido o justificado como personal; test transversal de 404 por ruta; `pnpm test` verde.
   - **Verification gate:** cmd:pnpm exec vitest run --project api
 
-- [ ] 2.2 Invitaciones y miembros
+- [x] 2.2 Invitaciones y miembros
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -48,7 +48,7 @@
     hora, orden y archivo propios del miembro; contrato en `packages/shared`.
   - **Verification gate:** cmd:pnpm exec vitest run --project api --project shared
 
-- [ ] 2.3 Asignación, vista «Asignadas a mí» y borrado de usuarios
+- [x] 2.3 Asignación, vista «Asignadas a mí» y borrado de usuarios
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -60,7 +60,7 @@
     `views/assigned`; Hoy/Próximas con tareas asignadas; desasignar al salir; reasignar el creador al borrar usuario.
   - **Verification gate:** cmd:pnpm exec vitest run --project api
 
-- [ ] 3.1 Web: correo, compartir e invitaciones
+- [x] 3.1 Web: correo, compartir e invitaciones
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -72,7 +72,7 @@
     compartida; textos en es/en.
   - **Verification gate:** cmd:pnpm exec vitest run --project web && pnpm lint
 
-- [ ] 3.2 Web: asignar y «Asignadas a mí»
+- [x] 3.2 Web: asignar y «Asignadas a mí»
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -84,7 +84,7 @@
     iniciales en la fila; vista nueva; refresco al enfocar y cada 30 s; e2e de C6.1 y C6.2.
   - **Verification gate:** playwright:e2e/web/shared-lists.spec.ts
 
-- [ ] 3.3 Admin: correo y aviso al borrar
+- [x] 3.3 Admin: correo y aviso al borrar
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a
@@ -96,7 +96,7 @@
     miembros afectados.
   - **Verification gate:** cmd:pnpm exec vitest run --project admin
 
-- [ ] 4.1 App Android: correo, compartir, invitaciones, asignar
+- [x] 4.1 App Android: correo, compartir, invitaciones, asignar
   - **Change:** shared-lists
   - **Spec:** `openspec/changes/shared-lists/design.md`
   - **Spec wave slice:** n/a

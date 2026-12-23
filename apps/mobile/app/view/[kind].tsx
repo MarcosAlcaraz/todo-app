@@ -90,6 +90,7 @@ export default function ViewScreen() {
       tomorrow: t('schedule.tomorrow'),
     },
     i18n.language,
+    (id) => lists.find((l) => l.id === id)?.name ?? '',
   );
   const listName = (id: string) => lists.find((l) => l.id === id)?.name ?? '';
 

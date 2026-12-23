@@ -9,7 +9,9 @@ import { byPosition, replaceById } from '../src/lib/tasks';
 import { todo } from '../src/session-context';
 import { useAvailableUpdate } from '../src/updates';
 import { Body, Button, ErrorText } from '../src/ui/components';
+import { isShared } from '../src/lib/sharing';
 import { useListMenu } from '../src/ui/list-menu';
+import { Invitations } from '../src/ui/sharing';
 import { font, useTheme } from '../src/ui/theme';
 import {
   HeaderButton,
@@ -134,7 +136,12 @@ export default function ListsScreen() {
             }}
           />
         }
-        ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
+        ListHeaderComponent={
+          <>
+            <Invitations onAnswered={load} />
+            {error ? <ErrorText>{t(error)}</ErrorText> : null}
+          </>
+        }
         ListEmptyComponent={lists ? <Body muted>{t('lists.empty')}</Body> : undefined}
         renderItem={({ item }) =>
           item.kind === 'view' ? (
@@ -174,10 +181,23 @@ export default function ListsScreen() {
                 )
               }
               trailing={
-                item.list.taskCount > 0 ? (
-                  <Text style={[styles.progress, { color: theme.text2 }]}>
-                    {item.list.doneCount}/{item.list.taskCount}
-                  </Text>
+                isShared(item.list) || item.list.taskCount > 0 ? (
+                  <View style={styles.trailing}>
+                    {isShared(item.list) && (
+                      <Text
+                        style={styles.shared}
+                        accessible
+                        accessibilityLabel={t('sharing.sharedMark')}
+                      >
+                        👥
+                      </Text>
+                    )}
+                    {item.list.taskCount > 0 && (
+                      <Text style={[styles.progress, { color: theme.text2 }]}>
+                        {item.list.doneCount}/{item.list.taskCount}
+                      </Text>
+                    )}
+                  </View>
                 ) : undefined
               }
               onPress={() => router.push({ pathname: '/list/[id]', params: { id: item.list.id } })}
@@ -203,10 +223,17 @@ export default function ListsScreen() {
   );
 }
 
-const VIEW_ICONS: Record<TaskViewKind, string> = { today: '☀️', upcoming: '📅', completed: '✅' };
+const VIEW_ICONS: Record<TaskViewKind, string> = {
+  today: '☀️',
+  upcoming: '📅',
+  assigned: '🙋',
+  completed: '✅',
+};
 
 const styles = StyleSheet.create({
   icon: { fontSize: 15 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   progress: { fontFamily: font.regular, fontSize: 13 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  shared: { fontSize: 13 },
 });
