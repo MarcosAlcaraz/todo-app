@@ -1,6 +1,6 @@
 {
   "name": "@todo/mobile",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "private": true,
   "description": "App Android (React Native + Expo) de Mis tareas: pide la dirección de tu servidor y usa su API con tokens (ADR-003).",
   "main": "expo-router/entry",
