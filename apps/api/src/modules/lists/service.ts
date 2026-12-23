@@ -64,6 +64,9 @@ export function createListService({ db, cipher }: { db: Database; cipher: FieldC
     inbox: row.inbox,
     taskCount: row.taskCount ?? 0,
     doneCount: row.doneCount ?? 0,
+    role: row.role ?? 'owner',
+    memberCount: row.memberCount ?? 0,
+    ownerName: row.ownerName ?? null,
   });
 
   const unreadable = (row: repo.ListRow): ListFailure => ({
@@ -160,6 +163,15 @@ export function createListService({ db, cipher }: { db: Database; cipher: FieldC
       const current = await repo.findList(tx, userId, id);
       if (!current) return { ok: false, code: 'not_found' } as const;
 
+      // shared-lists: a member only archives the list in their own sidebar; the rest is the owner's.
+      if (current.role === 'member') {
+        if (Object.keys(set).length > 0 || 'parentId' in input || !('archived' in input)) {
+          return { ok: false, code: 'not_found' } as const;
+        }
+        await repo.setMemberArchived(tx, userId, id, input.archived ? new Date() : null);
+        return { ok: true, list: toDto((await repo.findList(tx, userId, id))!) } as const;
+      }
+
       if (current.inbox && (input.archived === true || (input.parentId ?? null) !== null)) {
         return invalid('the inbox cannot be archived or nested');
       }
@@ -169,7 +181,7 @@ export function createListService({ db, cipher }: { db: Database; cipher: FieldC
           if (!isUuid(parentId)) return { ok: false, code: 'not_found' } as const;
           if (parentId === id) return invalid('a list cannot contain itself');
           const parent = await repo.findList(tx, userId, parentId);
-          if (!parent) return { ok: false, code: 'not_found' } as const;
+          if (!parent || parent.role !== 'owner') return { ok: false, code: 'not_found' } as const;
           if (parent.parentId !== null) return invalid('sub-lists have one level');
           if (parent.inbox) return invalid('the inbox cannot contain lists');
           if (parent.archivedAt !== null) return invalid('the parent list is archived');
@@ -197,15 +209,18 @@ export function createListService({ db, cipher }: { db: Database; cipher: FieldC
   /** Reopens every task and subtask of a list (reusable lists). */
   async function reset(userId: string, id: string) {
     return db.transaction(async (tx) => {
-      if (!(await repo.findList(tx, userId, id))) return { ok: false, code: 'not_found' } as const;
-      await repo.reopenAll(tx, userId, id);
+      if ((await repo.findList(tx, userId, id))?.role !== 'owner') {
+        return { ok: false, code: 'not_found' } as const;
+      }
+      await repo.reopenAll(tx, id);
       return { ok: true, list: toDto((await repo.findList(tx, userId, id))!) } as const;
     });
   }
 
   async function remove(userId: string, id: string) {
     const current = await repo.findList(db, userId, id);
-    if (current?.inbox) return invalid('the inbox cannot be deleted');
+    if (current?.role !== 'owner') return { ok: false, code: 'not_found' } as const;
+    if (current.inbox) return invalid('the inbox cannot be deleted');
     return (await repo.deleteList(db, userId, id))
       ? ({ ok: true } as const)
       : ({ ok: false, code: 'not_found' } as const);

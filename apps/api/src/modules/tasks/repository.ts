@@ -1,6 +1,7 @@
 import { and, eq, getTableColumns, isNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { reminders, subtasks, tasks, taskTags } from '../../db/schema.js';
+import { taskVisibleTo } from '../../lib/access.js';
 
 export type Executor = Database | Parameters<Parameters<Database['transaction']>[0]>[0];
 export type TaskRow = typeof tasks.$inferSelect & {
@@ -11,6 +12,7 @@ export type TaskRow = typeof tasks.$inferSelect & {
   reminderTimeZone: string | null;
   reminderStatus: (typeof reminders.$inferSelect)['status'] | null;
   reminderBeforeDue: number | null;
+  assigneeName: string | null;
 };
 
 /** Subtask counters and the reminder computed in the same query as the task (no N+1). */
@@ -24,7 +26,14 @@ const withCounts = {
   // which would make the inner `id` resolve to subtasks.id.
   subtaskTotal: sql<number>`(SELECT count(*)::int FROM ${subtasks} WHERE ${subtasks.taskId} = "tasks"."id")`,
   subtaskDone: sql<number>`(SELECT count(*)::int FROM ${subtasks} WHERE ${subtasks.taskId} = "tasks"."id" AND ${subtasks.completed})`,
+  assigneeName: sql<
+    string | null
+  >`(SELECT u.username FROM users u WHERE u.id = "tasks"."assignee_id")`,
 };
+
+/** Each person sees only their own reminder of a task (shared-lists). */
+const ownReminder = (userId: string) =>
+  and(eq(reminders.taskId, tasks.id), eq(reminders.userId, userId));
 
 export async function tasksOfList(
   db: Executor,
@@ -35,11 +44,11 @@ export async function tasksOfList(
   return db
     .select(withCounts)
     .from(tasks)
-    .leftJoin(reminders, eq(reminders.taskId, tasks.id))
+    .leftJoin(reminders, ownReminder(userId))
     .where(
       and(
         eq(tasks.listId, listId),
-        eq(tasks.userId, userId),
+        taskVisibleTo(userId),
         options.pendingOnly ? isNull(tasks.completedAt) : undefined,
       ),
     )
@@ -50,8 +59,8 @@ export async function findTask(db: Executor, userId: string, id: string) {
   const [row] = await db
     .select(withCounts)
     .from(tasks)
-    .leftJoin(reminders, eq(reminders.taskId, tasks.id))
-    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .leftJoin(reminders, ownReminder(userId))
+    .where(and(eq(tasks.id, id), taskVisibleTo(userId)))
     .limit(1);
   return row;
 }
@@ -92,6 +101,7 @@ export async function insertTask(
     repeatUnit?: TaskRow['repeatUnit'];
     repeatInterval?: number;
     repeatWeekdays?: number;
+    assigneeId?: string | null;
   },
 ) {
   const [row] = await db.insert(tasks).values(values).returning();
@@ -103,6 +113,7 @@ export async function insertTask(
     reminderTimeZone: null,
     reminderStatus: null,
     reminderBeforeDue: null,
+    assigneeName: null,
   };
 }
 
@@ -136,13 +147,14 @@ export async function updateTask(
       | 'repeatInterval'
       | 'repeatWeekdays'
       | 'nextTaskId'
+      | 'assigneeId'
     >
   >,
 ) {
   const updated = await db
     .update(tasks)
     .set({ ...set, updatedAt: new Date() })
-    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .where(and(eq(tasks.id, id), taskVisibleTo(userId)))
     .returning({ id: tasks.id });
   return updated.length ? findTask(db, userId, id) : undefined;
 }
@@ -188,7 +200,7 @@ export async function moveTask(db: Executor, userId: string, id: string, positio
   const updated = await db
     .update(tasks)
     .set({ position, updatedAt: new Date() })
-    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .where(and(eq(tasks.id, id), taskVisibleTo(userId)))
     .returning({ id: tasks.id });
   return updated.length ? findTask(db, userId, id) : undefined;
 }
@@ -196,7 +208,7 @@ export async function moveTask(db: Executor, userId: string, id: string, positio
 export async function deleteTask(db: Executor, userId: string, id: string): Promise<boolean> {
   const rows = await db
     .delete(tasks)
-    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+    .where(and(eq(tasks.id, id), taskVisibleTo(userId)))
     .returning({ id: tasks.id });
   return rows.length === 1;
 }
@@ -204,6 +216,7 @@ export async function deleteTask(db: Executor, userId: string, id: string): Prom
 /** Filters of the cross-list views (dates are the client's local, «floating» days). */
 export type ViewFilter =
   | { kind: 'today'; today: string }
+  | { kind: 'assigned' }
   | { kind: 'upcoming'; today: string; until: string }
   | { kind: 'completed'; limit: number; before: Date | null };
 
@@ -214,11 +227,16 @@ export type ViewFilter =
  * Completed: newest first, `limit` at a time before `before`.
  */
 export async function tasksInView(db: Executor, userId: string, filter: ViewFilter) {
-  const activeLists = sql`${tasks.listId} IN (SELECT l.id FROM lists l WHERE l.user_id = ${userId} AND l.archived_at IS NULL)`;
+  // shared-lists: my active lists (without tasks assigned to someone else) and, from active lists
+  // shared with me, the tasks assigned to me.
+  const ownActive = sql`${tasks.listId} IN (SELECT l.id FROM lists l WHERE l.user_id = ${userId} AND l.archived_at IS NULL)`;
+  const sharedActive = sql`${tasks.listId} IN (SELECT m.list_id FROM list_members m WHERE m.user_id = ${userId} AND m.accepted_at IS NOT NULL AND m.archived_at IS NULL)`;
+  const assignedToMe = sql`${tasks.assigneeId} = ${userId}`;
+  const activeLists = sql`((${ownActive} AND (${tasks.assigneeId} IS NULL OR ${assignedToMe})) OR (${sharedActive} AND ${assignedToMe}))`;
   const base = db
     .select(withCounts)
     .from(tasks)
-    .leftJoin(reminders, eq(reminders.taskId, tasks.id))
+    .leftJoin(reminders, ownReminder(userId))
     .$dynamic();
   const byDue = [
     sql`${tasks.dueDate}`,
@@ -227,11 +245,14 @@ export async function tasksInView(db: Executor, userId: string, filter: ViewFilt
     sql`${tasks.position} COLLATE "C"`,
   ];
   switch (filter.kind) {
+    case 'assigned':
+      return base
+        .where(and(sql`(${ownActive} OR ${sharedActive})`, assignedToMe, isNull(tasks.completedAt)))
+        .orderBy(sql`${tasks.dueDate} NULLS LAST`, ...byDue.slice(1));
     case 'today':
       return base
         .where(
           and(
-            eq(tasks.userId, userId),
             activeLists,
             isNull(tasks.completedAt),
             eq(tasks.someday, false),
@@ -244,7 +265,6 @@ export async function tasksInView(db: Executor, userId: string, filter: ViewFilt
       return base
         .where(
           and(
-            eq(tasks.userId, userId),
             activeLists,
             isNull(tasks.completedAt),
             eq(tasks.someday, false),
@@ -258,7 +278,6 @@ export async function tasksInView(db: Executor, userId: string, filter: ViewFilt
       return base
         .where(
           and(
-            eq(tasks.userId, userId),
             activeLists,
             sql`${tasks.completedAt} IS NOT NULL`,
             filter.before ? sql`${tasks.completedAt} < ${filter.before.toISOString()}` : undefined,
@@ -284,15 +303,16 @@ export async function insertSubtasks(
   if (rows.length > 0) await db.insert(subtasks).values(rows);
 }
 
-export async function copyTaskTags(db: Executor, userId: string, fromId: string, toId: string) {
+/** Copies the tags every person put on a task (each person's tags are their own). */
+export async function copyTaskTags(db: Executor, fromId: string, toId: string) {
   await db.execute(sql`
     INSERT INTO ${taskTags} (task_id, tag_id, user_id)
-    SELECT ${toId}, tag_id, user_id FROM ${taskTags} WHERE task_id = ${fromId} AND user_id = ${userId}`);
+    SELECT ${toId}, tag_id, user_id FROM ${taskTags} WHERE task_id = ${fromId}`);
 }
 
-export async function reminderOf(db: Executor, taskId: string) {
-  const [row] = await db.select().from(reminders).where(eq(reminders.taskId, taskId)).limit(1);
-  return row;
+/** Every person's reminder of a task. */
+export async function remindersOf(db: Executor, taskId: string) {
+  return db.select().from(reminders).where(eq(reminders.taskId, taskId));
 }
 
 export async function insertReminder(
@@ -313,5 +333,5 @@ export async function insertReminder(
 export async function deleteTaskIfPending(db: Executor, userId: string, id: string) {
   await db
     .delete(tasks)
-    .where(and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.completedAt)));
+    .where(and(eq(tasks.id, id), taskVisibleTo(userId), isNull(tasks.completedAt)));
 }

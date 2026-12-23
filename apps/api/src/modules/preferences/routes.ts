@@ -3,8 +3,17 @@ import { eq } from 'drizzle-orm';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
 import type { Database } from '../../db/client.js';
 import { users } from '../../db/schema.js';
+import type { FieldCipher } from '../../lib/crypto.js';
 import { bodyOf, sendError } from '../../lib/http.js';
 import { isBeforeDue } from '../reminders/relative.js';
+import {
+  emailColumns,
+  emailTaken,
+  isEmailConflict,
+  parseEmail,
+  readEmail,
+  type EmailIndex,
+} from '../sharing/email.js';
 
 function isTimeZone(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > 100) return false;
@@ -16,20 +25,39 @@ function isTimeZone(value: unknown): value is string {
   }
 }
 
-/** `/me/preferences` (reminders-plus): the default reminder and the zone it uses. */
-export const preferencesPlugin: FastifyPluginCallback<{ db: Database }> = (api, { db }, done) => {
+export interface PreferencesPluginOptions {
+  db: Database;
+  cipher: FieldCipher;
+  emailIndex: EmailIndex;
+}
+
+/**
+ * `/me/preferences`: the default reminder and the zone it uses (reminders-plus) and the optional
+ * email others can invite me by (shared-lists).
+ */
+export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> = (
+  api,
+  { db, cipher, emailIndex },
+  done,
+) => {
   const guard = { preHandler: api.authenticate };
   const userId = (request: FastifyRequest) => request.user!.id;
 
   const read = async (id: string): Promise<Preferences> => {
     const [row] = await db
-      .select({ defaultReminderMinutes: users.defaultReminderMinutes, timeZone: users.timeZone })
+      .select({
+        id: users.id,
+        defaultReminderMinutes: users.defaultReminderMinutes,
+        timeZone: users.timeZone,
+        emailEnc: users.emailEnc,
+      })
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
     return {
       defaultReminderMinutes: row?.defaultReminderMinutes ?? null,
       timeZone: row?.timeZone ?? null,
+      email: row ? readEmail(cipher, row) : null,
     };
   };
 
@@ -39,7 +67,21 @@ export const preferencesPlugin: FastifyPluginCallback<{ db: Database }> = (api, 
 
   api.patch('/me/preferences', guard, async (request, reply) => {
     const body = bodyOf(request);
-    const set: { defaultReminderMinutes?: number | null; timeZone?: string } = {};
+    const set: {
+      defaultReminderMinutes?: number | null;
+      timeZone?: string;
+      emailEnc?: string | null;
+      emailHash?: string | null;
+    } = {};
+    if ('email' in body) {
+      const parsed = parseEmail(body.email);
+      if (!parsed.ok) return sendError(reply, 422, parsed.code, parsed.detail);
+      const columns = emailColumns(cipher, emailIndex, userId(request), parsed.email);
+      if (columns.emailHash && (await emailTaken(db, columns.emailHash, userId(request)))) {
+        return sendError(reply, 409, 'email_taken', 'Another account uses that email');
+      }
+      Object.assign(set, columns);
+    }
     if ('defaultReminderMinutes' in body) {
       const value = body.defaultReminderMinutes;
       if (value !== null && !isBeforeDue(value)) {
@@ -65,10 +107,15 @@ export const preferencesPlugin: FastifyPluginCallback<{ db: Database }> = (api, 
       }
     }
     if (Object.keys(set).length > 0) {
-      await db
-        .update(users)
-        .set(set)
-        .where(eq(users.id, userId(request)));
+      try {
+        await db
+          .update(users)
+          .set(set)
+          .where(eq(users.id, userId(request)));
+      } catch (error) {
+        if (!isEmailConflict(error)) throw error;
+        return sendError(reply, 409, 'email_taken', 'Another account uses that email');
+      }
     }
     return { preferences: await read(userId(request)) };
   });

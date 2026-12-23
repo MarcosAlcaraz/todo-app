@@ -106,7 +106,7 @@ export function createReminderService({
     if (!(await taskRepo.findTask(db, userId, taskId))) {
       return { ok: false, code: 'not_found' } as const satisfies ReminderFailure;
     }
-    await repo.deleteReminder(db, taskId);
+    await repo.deleteReminder(db, taskId, userId);
     return { ok: true } as const;
   }
 

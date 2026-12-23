@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { AuthUser, TokenPairResponse } from '@todo/shared';
 import type { AppConfig } from '../../config.js';
 import type { Database } from '../../db/client.js';
-import { createCipher } from '../../lib/crypto.js';
+import { createCipher, createEmailIndex } from '../../lib/crypto.js';
+import { users } from '../../db/schema.js';
+import { eq } from 'drizzle-orm';
+import { emailColumns, emailTaken, isEmailConflict, parseEmail } from '../sharing/email.js';
 import { INITIAL_LIST_NAME, appendList } from '../lists/service.js';
 import {
   checkPasswordPolicy,
@@ -48,6 +51,7 @@ export function normalizeUsername(raw: unknown): string | null {
 export type AuthFailure =
   | { ok: false; code: 'invalid_input'; detail: string }
   | { ok: false; code: 'username_taken' }
+  | { ok: false; code: 'email_taken' }
   | { ok: false; code: 'invalid_credentials' }
   | { ok: false; code: 'account_disabled' }
   | { ok: false; code: 'forbidden' }
@@ -61,6 +65,7 @@ export interface AuthServiceDeps {
 
 export function createAuthService({ db, config }: AuthServiceDeps) {
   const cipher = createCipher(config.dataEncryptionKey);
+  const emailIndex = createEmailIndex(config.dataEncryptionKey);
   const hash = (token: string) => hashToken(config.tokenSecret, token);
 
   async function createWebSession(executor: repo.Executor, userId: string, device: string | null) {
@@ -76,7 +81,13 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     return { token, expiresAt };
   }
 
-  async function register(rawUsername: unknown, password: unknown, device: string | null = null) {
+  /** `rawEmail` is optional (shared-lists): absent, null or empty means none. */
+  async function register(
+    rawUsername: unknown,
+    password: unknown,
+    device: string | null = null,
+    rawEmail: unknown = null,
+  ) {
     const username = normalizeUsername(rawUsername);
     if (!username) {
       return {
@@ -92,19 +103,31 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     if (problem)
       return { ok: false, code: 'invalid_input', detail: `password: ${problem}` } as const;
 
+    const email = parseEmail(rawEmail ?? null);
+    if (!email.ok) return { ok: false, code: 'invalid_input', detail: email.detail } as const;
     if (await repo.findUserByUsername(db, username)) {
       return { ok: false, code: 'username_taken' } as const;
+    }
+    if (email.email && (await emailTaken(db, emailIndex(email.email)))) {
+      return { ok: false, code: 'email_taken' } as const;
     }
     const passwordHash = await hashPassword(password);
     try {
       return await db.transaction(async (tx) => {
         const user = await repo.insertUser(tx, { username, passwordHash, role: 'user' });
+        if (email.email) {
+          await tx
+            .update(users)
+            .set(emailColumns(cipher, emailIndex, user.id, email.email))
+            .where(eq(users.id, user.id));
+        }
         // AC-30.1.1: every new account starts with the list `Tareas`, in the same transaction.
         await appendList(tx, cipher, user.id, INITIAL_LIST_NAME, { inbox: true });
         const session = await createWebSession(tx, user.id, device);
         return { ok: true, user: toPublicUser(user), session } as const;
       });
     } catch (error) {
+      if (isEmailConflict(error)) return { ok: false, code: 'email_taken' } as const;
       if (repo.isUniqueViolation(error)) return { ok: false, code: 'username_taken' } as const;
       throw error;
     }

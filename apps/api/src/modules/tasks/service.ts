@@ -17,6 +17,7 @@ import {
   type TaskDto,
 } from '@todo/shared';
 import type { Database } from '../../db/client.js';
+import { canOpenList, pruneListAccess } from '../../lib/access.js';
 import { DecryptionError, type FieldCipher } from '../../lib/crypto.js';
 import { positionAfter, positionBetween } from '../../lib/position.js';
 import { normalizeForSearch } from '../../lib/search.js';
@@ -29,6 +30,7 @@ import * as repo from './repository.js';
 
 export type TaskFailure =
   | { ok: false; code: 'invalid_input'; detail: string }
+  | { ok: false; code: 'assignee_not_member' }
   | { ok: false; code: 'quota_exceeded' }
   | { ok: false; code: 'not_found' }
   | { ok: false; code: 'data_unreadable'; table: string; column: string; rowId: string };
@@ -163,6 +165,10 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
           weekdays: maskToWeekdays(row.repeatWeekdays),
         }
       : null,
+    assignee:
+      row.assigneeId && row.assigneeName
+        ? { id: row.assigneeId, username: row.assigneeName }
+        : null,
   });
 
   /** DTO of a single row, or the failure to report when it cannot be decrypted. */
@@ -200,6 +206,8 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
         if (!Number.isInteger(days) || days < 1 || days > 31) return invalid('days must be 1-31');
         filter = { kind, today: query.today, until: addDays(query.today, days) };
       }
+    } else if (kind === 'assigned') {
+      filter = { kind };
     } else if (kind === 'completed') {
       const limit = query.limit === undefined ? 50 : Number(query.limit);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
@@ -384,6 +392,20 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
       if ('problem' in schedule) return invalid(schedule.problem);
       Object.assign(set, schedule.value);
     }
+    if ('assigneeId' in input) {
+      // shared-lists: someone who can open the task's list, or null to unassign.
+      if (input.assigneeId !== null && !isUuid(input.assigneeId)) {
+        return invalid('assigneeId must be a uuid or null');
+      }
+      const assigneeId =
+        input.assigneeId === null ? null : (input.assigneeId as string).toLowerCase();
+      const current = await repo.findTask(db, userId, id);
+      if (!current) return { ok: false, code: 'not_found' } as const;
+      if (assigneeId !== null && !(await canOpenList(db, assigneeId, current.listId))) {
+        return { ok: false, code: 'assignee_not_member' } as const;
+      }
+      set.assigneeId = assigneeId;
+    }
     let destListId: string | undefined;
     if ('listId' in input) {
       if (!isUuid(input.listId)) return invalid('listId must be a uuid');
@@ -414,11 +436,13 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
           set.listId = dest;
           set.position = positionAfter(await repo.lastTaskPosition(tx, dest));
         }
-        const reminder = set.completedAt ? await repo.reminderOf(tx, id) : undefined;
+        const taskReminders = set.completedAt ? await repo.remindersOf(tx, id) : [];
         const updated = await repo.updateTask(tx, userId, id, set);
+        // Moved to a list some people cannot open: their reminders, tags and assignment go.
+        if (updated && dest !== undefined) await pruneListAccess(tx, dest);
         if (updated && set.completedAt) await repo.cancelPendingReminder(tx, id);
         if (updated && set.completedAt && before.completedAt === null && !before.nextTaskId) {
-          const nextId = await spawnNext(tx, userId, { ...before, ...set }, reminder);
+          const nextId = await spawnNext(tx, userId, { ...before, ...set }, taskReminders);
           if (nextId) await repo.updateTask(tx, userId, id, { nextTaskId: nextId });
         }
         if (updated && set.completedAt === null && before.nextTaskId) {
@@ -454,7 +478,7 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
     tx: repo.Executor,
     userId: string,
     task: repo.TaskRow,
-    reminder: Awaited<ReturnType<typeof repo.reminderOf>>,
+    taskReminders: Awaited<ReturnType<typeof repo.remindersOf>>,
   ): Promise<string | null> {
     if (!task.repeatUnit || !task.dueDate) return null;
     if ((await repo.countTasks(tx, task.listId)) >= MAX_TASKS_PER_LIST) return null;
@@ -484,8 +508,9 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
       repeatUnit: task.repeatUnit,
       repeatInterval: task.repeatInterval,
       repeatWeekdays: task.repeatWeekdays,
+      assigneeId: task.assigneeId,
     });
-    await repo.copyTaskTags(tx, userId, task.id, id);
+    await repo.copyTaskTags(tx, task.id, id);
     const subs = await repo.subtasksOf(tx, task.id);
     await repo.insertSubtasks(
       tx,
@@ -501,8 +526,9 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
         };
       }),
     );
-    if (reminder) {
-      // A relative reminder follows the new date; a fixed one moves by the same days.
+    // Every person's reminder comes along: a relative one follows the new date, a fixed one moves by
+    // the same number of days.
+    for (const reminder of taskReminders) {
       const remindAt =
         reminder.beforeDueMinutes !== null
           ? relative.relativeInstant(
@@ -514,7 +540,7 @@ export function createTaskService({ db, cipher }: { db: Database; cipher: FieldC
           : shiftDaysInZone(reminder.remindAt, delta, reminder.timeZone);
       await repo.insertReminder(tx, {
         taskId: id,
-        userId,
+        userId: reminder.userId,
         remindAt,
         timeZone: reminder.timeZone,
         beforeDueMinutes: reminder.beforeDueMinutes,

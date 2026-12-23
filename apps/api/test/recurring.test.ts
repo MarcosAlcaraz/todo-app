@@ -54,7 +54,7 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
     const noDate = await call('PATCH', `/tasks/${plain.id}`, a, { recurrence: { unit: 'day' } });
     expect(noDate.statusCode).toBe(422);
     const set = await call('PATCH', `/tasks/${plain.id}`, a, {
-      dueDate: '2026-12-14',
+      dueDate: '2037-12-14',
       recurrence: { unit: 'week', interval: 1, weekdays: [5, 1] },
     });
     expect(set.json().task.recurrence).toEqual({ unit: 'week', interval: 1, weekdays: [1, 5] });
@@ -69,7 +69,7 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
       { unit: 'month', weekdays: [1] },
     ]) {
       const res = await call('PATCH', `/tasks/${plain.id}`, a, {
-        dueDate: '2026-12-14',
+        dueDate: '2037-12-14',
         recurrence: bad,
       });
       expect(res.statusCode).toBe(422);
@@ -83,9 +83,9 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
       await call('POST', `/lists/${listId}/tasks`, a, {
         title: 'Regar',
         notes: 'las de la terraza',
-        dueDate: '2026-12-14',
+        dueDate: '2037-12-14',
         dueTime: '09:00',
-        startDate: '2026-12-13',
+        startDate: '2037-12-13',
         priority: 2,
         recurrence: { unit: 'week', weekdays: [1, 4] },
       })
@@ -97,7 +97,7 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
       .subtask;
     await call('PATCH', `/subtasks/${sub.id}`, a, { completed: true });
     await call('PUT', `/tasks/${task.id}/reminder`, a, {
-      remindAt: '2026-12-14T15:00:00.000Z',
+      remindAt: '2037-12-14T15:00:00.000Z',
       timeZone: 'America/Mexico_City',
     });
 
@@ -110,9 +110,9 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
       title: 'Regar',
       notes: 'las de la terraza',
       completed: false,
-      dueDate: '2026-12-17', // Thursday after Monday the 14th
+      dueDate: '2037-12-17', // Thursday after Monday the 14th
       dueTime: '09:00',
-      startDate: '2026-12-16',
+      startDate: '2037-12-16',
       priority: 2,
       starred: true,
       recurrence: { unit: 'week', interval: 1, weekdays: [1, 4] },
@@ -121,7 +121,7 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
     });
     expect(next.tags.map((g) => g.id)).toEqual([tag.id]);
     expect(next.reminder).toMatchObject({
-      remindAt: '2026-12-17T15:00:00.000Z',
+      remindAt: '2037-12-17T15:00:00.000Z',
       status: 'pending',
     });
 
@@ -136,7 +136,7 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
     const task = (
       await call('POST', `/lists/${listId}/tasks`, a, {
         title: 'Pagar renta',
-        dueDate: '2026-12-01',
+        dueDate: '2037-12-01',
         recurrence: { unit: 'month' },
       })
     ).json().task as Task;
@@ -148,14 +148,14 @@ describe.skipIf(!baseUrl)('recurring tasks', () => {
     // And completing again creates it again.
     await call('PATCH', `/tasks/${task.id}`, a, { completed: true });
     const again = await tasksOf(a, listId);
-    expect(again.find((x) => x.id !== task.id)?.dueDate).toBe('2027-01-01');
+    expect(again.find((x) => x.id !== task.id)?.dueDate).toBe('2038-01-01');
   });
 
   it('a non-recurring task never spawns', async () => {
     const a = await signUp(app, 'ana');
     const listId = await firstList(a);
     const task = (
-      await call('POST', `/lists/${listId}/tasks`, a, { title: 'Una vez', dueDate: '2026-12-01' })
+      await call('POST', `/lists/${listId}/tasks`, a, { title: 'Una vez', dueDate: '2037-12-01' })
     ).json().task as Task;
     await call('PATCH', `/tasks/${task.id}`, a, { completed: true });
     expect(await tasksOf(a, listId)).toHaveLength(1);

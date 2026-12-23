@@ -70,6 +70,71 @@ export interface ListDto {
   inbox: boolean;
   taskCount: number;
   doneCount: number;
+  /** shared-lists: `owner` for my own lists, `member` for lists shared with me. */
+  role: ListRole;
+  /** People who accepted an invitation (the owner not counted); > 0 means the list is shared. */
+  memberCount: number;
+  /** Username of the owner; null on my own lists. */
+  ownerName: string | null;
+}
+
+/** shared-lists ------------------------------------------------------------------------------ */
+export type ListRole = 'owner' | 'member';
+/** Accepted and pending members of a list, the owner not counted. */
+export const MAX_LIST_MEMBERS = 20;
+/** Invitations a user can send per hour. */
+export const MAX_INVITATIONS_PER_HOUR = 30;
+export const EMAIL_MAX = 254;
+
+/** Trimmed, lower-case email; the form used for uniqueness and lookups. */
+export const normalizeEmail = (value: string) => value.trim().toLowerCase();
+
+/** Deliberately loose check (no SMTP to verify against): one `@`, a dot in the domain, no spaces. */
+export function isEmail(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const email = value.trim();
+  return email.length <= EMAIL_MAX && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/** A person of a shared list as its members see it. */
+export interface ListMemberDto {
+  userId: string;
+  username: string;
+  /** Only shown to people of the same list. */
+  email: string | null;
+  role: ListRole;
+  /** `pending` rows are only listed to the owner. */
+  status: 'accepted' | 'pending';
+}
+export interface ListMembersResponse {
+  members: ListMemberDto[];
+}
+export interface InviteRequest {
+  /** Exact email or username of someone on this server. */
+  identifier: string;
+}
+export interface InvitationDto {
+  listId: string;
+  listName: string;
+  invitedBy: string | null;
+  createdAt: string;
+}
+export interface InvitationsResponse {
+  invitations: InvitationDto[];
+}
+
+/** The person a task is assigned to. */
+export interface AssigneeDto {
+  id: string;
+  username: string;
+}
+
+/** Up to two letters for an avatar: `ana.lopez` → `AL`, `marcos` → `MA`. */
+export function initialsOf(username: string): string {
+  const parts = username.split(/[._]+/).filter(Boolean);
+  const letters =
+    parts.length >= 2 ? `${parts[0]![0]}${parts[1]![0]}` : (parts[0] ?? username).slice(0, 2);
+  return letters.toUpperCase();
 }
 
 /** Web Push subscriptions per user (design.md of mvp-pwa-reminders, D-013). */
@@ -99,6 +164,8 @@ export interface Preferences {
   defaultReminderMinutes: number | null;
   /** Zone for default reminders (the device that set it). */
   timeZone: string | null;
+  /** shared-lists: optional email others can invite me by; null = none. */
+  email: string | null;
 }
 export interface PreferencesResponse {
   preferences: Preferences;
@@ -160,6 +227,8 @@ export interface TaskDto {
   priority: Priority;
   /** Repeats from the due date; completing creates the next occurrence. */
   recurrence: Recurrence | null;
+  /** shared-lists: person of the list the task is assigned to. */
+  assignee: AssigneeDto | null;
 }
 
 /** Scheduling fields accepted when creating or updating a task (null clears). */
@@ -231,8 +300,13 @@ export interface UpdateListRequest {
   reusable?: boolean;
 }
 /** Cross-list views: `GET /views/:kind`. */
-export type TaskViewKind = 'today' | 'upcoming' | 'completed';
-export const TASK_VIEW_KINDS: readonly TaskViewKind[] = ['today', 'upcoming', 'completed'];
+export type TaskViewKind = 'today' | 'upcoming' | 'assigned' | 'completed';
+export const TASK_VIEW_KINDS: readonly TaskViewKind[] = [
+  'today',
+  'upcoming',
+  'assigned',
+  'completed',
+];
 /** Days ahead shown by Upcoming. */
 export const UPCOMING_DAYS = 7;
 
@@ -318,6 +392,16 @@ export interface AdminUser {
   createdAt: string;
   /** ISO 8601; `null` when the account never signed in. */
   lastAccessAt: string | null;
+  /** shared-lists: optional email the person can be invited by. */
+  email: string | null;
+}
+
+/** shared-lists: what deleting an account takes from other people (`GET /admin/users/:id/sharing`). */
+export interface AdminSharingImpact {
+  /** Lists of this person that others accepted. */
+  sharedLists: number;
+  /** Distinct people in those lists. */
+  members: number;
 }
 
 /** Response of `GET /admin/users`. */

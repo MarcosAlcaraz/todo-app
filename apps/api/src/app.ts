@@ -12,12 +12,13 @@ import {
   type BackupRunner,
 } from './modules/backups/service.js';
 import { createTurnstileVerifier, type TurnstileVerifier } from './modules/auth/turnstile.js';
-import { createCipher } from './lib/crypto.js';
+import { createCipher, createEmailIndex } from './lib/crypto.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { listsPlugin } from './modules/lists/routes.js';
 import { transferPlugin } from './modules/transfer/routes.js';
 import { focusPlugin } from './modules/focus/routes.js';
 import { preferencesPlugin } from './modules/preferences/routes.js';
+import { sharingPlugin } from './modules/sharing/routes.js';
 import { pushPlugin } from './modules/push/routes.js';
 import { remindersPlugin } from './modules/reminders/routes.js';
 import { subtasksPlugin } from './modules/subtasks/routes.js';
@@ -66,15 +67,17 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
               },
             })
           : undefined;
-        api.register(adminRoutes, { prefix: '/admin', db, backups });
         const cipher = createCipher(config.dataEncryptionKey);
+        const emailIndex = createEmailIndex(config.dataEncryptionKey);
+        api.register(adminRoutes, { prefix: '/admin', db, cipher, emailIndex, backups });
         api.register(listsPlugin, { db, cipher });
         api.register(tasksPlugin, { db, cipher });
         api.register(subtasksPlugin, { db, cipher });
         api.register(remindersPlugin, { db, cipher });
         api.register(pushPlugin, { db, vapid: config.vapid });
         api.register(tagsPlugin, { db, cipher });
-        api.register(preferencesPlugin, { db });
+        api.register(preferencesPlugin, { db, cipher, emailIndex });
+        api.register(sharingPlugin, { db, cipher, emailIndex });
         api.register(focusPlugin, { db, cipher });
         api.register(transferPlugin, { db, cipher });
       }

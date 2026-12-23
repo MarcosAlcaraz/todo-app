@@ -22,8 +22,9 @@ export function relativeInstant(
 
 /**
  * Keeps reminders in step with the task's date (reminders-plus). A relative reminder moves with the
- * date (pending if still ahead, missed otherwise) and goes away with it. A task that just got a date
- * and has no reminder receives the user's default reminder, if any and still ahead.
+ * date (pending if still ahead, missed otherwise) and goes away with it; in a shared list this holds
+ * for every person's reminder. A task that just got a date and has no reminder of `userId` (who
+ * changed it) receives that user's default reminder, if any and still ahead.
  */
 export async function afterDueChange(
   db: Executor,
@@ -33,11 +34,12 @@ export async function afterDueChange(
   options: { hadDueDate: boolean; now?: Date },
 ) {
   const now = options.now ?? new Date();
-  const [reminder] = await db.select().from(reminders).where(eq(reminders.taskId, taskId)).limit(1);
-  if (reminder && reminder.beforeDueMinutes !== null) {
+  const rows = await db.select().from(reminders).where(eq(reminders.taskId, taskId));
+  for (const reminder of rows) {
+    if (reminder.beforeDueMinutes === null) continue;
     if (!task.dueDate) {
       await db.delete(reminders).where(eq(reminders.id, reminder.id));
-      return;
+      continue;
     }
     const at = relativeInstant(
       task.dueDate,
@@ -49,9 +51,9 @@ export async function afterDueChange(
       .update(reminders)
       .set({ remindAt: at, status: at > now ? 'pending' : 'missed', sentAt: null })
       .where(eq(reminders.id, reminder.id));
-    return;
   }
-  if (reminder || options.hadDueDate || !task.dueDate || task.completed) return;
+  const mine = rows.some((reminder) => reminder.userId === userId);
+  if (mine || options.hadDueDate || !task.dueDate || task.completed) return;
   const [user] = await db
     .select({ minutes: users.defaultReminderMinutes, timeZone: users.timeZone })
     .from(users)

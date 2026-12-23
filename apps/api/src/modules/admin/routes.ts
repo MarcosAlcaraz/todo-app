@@ -1,11 +1,15 @@
 import type { FastifyPluginCallback, FastifyReply, FastifyRequest } from 'fastify';
 import type { Database } from '../../db/client.js';
+import type { FieldCipher } from '../../lib/crypto.js';
+import type { EmailIndex } from '../sharing/email.js';
 import { backupRoutes } from '../backups/routes.js';
 import type { BackupsService } from '../backups/service.js';
 import { createAdminService, type AdminFailure } from './service.js';
 
 export interface AdminRoutesOptions {
   db: Database;
+  cipher: FieldCipher;
+  emailIndex: EmailIndex;
   /** Backups of the whole database; absent when not configured (routes answer 503). */
   backups?: BackupsService;
 }
@@ -26,6 +30,10 @@ function sendFailure(reply: FastifyReply, failure: AdminFailure) {
       return reply
         .code(422)
         .send({ error: 'confirmation_mismatch', message: 'The typed username does not match' });
+    case 'email_taken':
+      return reply
+        .code(409)
+        .send({ error: 'email_taken', message: 'Another account uses that email' });
     case 'invalid_input':
       return reply.code(422).send({ error: 'invalid_input', message: failure.detail });
   }
@@ -42,7 +50,7 @@ type IdParams = { id: string };
  * sees account data (A-020). Must be registered after `authPlugin`.
  */
 export const adminRoutes: FastifyPluginCallback<AdminRoutesOptions> = (admin, options, done) => {
-  const service = createAdminService({ db: options.db });
+  const service = createAdminService(options);
   const guard = admin.requireRole('admin', { adminCookie: true });
   admin.addHook('preHandler', guard);
   // Unknown admin paths answer 403/401 to non-admins instead of leaking a 404.
@@ -84,6 +92,18 @@ export const adminRoutes: FastifyPluginCallback<AdminRoutesOptions> = (admin, op
     );
     if (!result.ok) return sendFailure(reply, result);
     return reply.code(204).send();
+  });
+
+  admin.put<{ Params: IdParams }>('/users/:id/email', async (request, reply) => {
+    const result = await service.setEmail(request.params.id, bodyOf(request).email);
+    if (!result.ok) return sendFailure(reply, result);
+    return { user: result.user };
+  });
+
+  admin.get<{ Params: IdParams }>('/users/:id/sharing', async (request, reply) => {
+    const result = await service.sharing(request.params.id);
+    if (!result.ok) return sendFailure(reply, result);
+    return { impact: result.impact };
   });
 
   admin.post<{ Params: IdParams }>('/users/:id/role', async (request, reply) => {
