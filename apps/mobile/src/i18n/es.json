@@ -158,11 +158,9 @@
     "snooze_other": "Posponer {{count}} min"
   },
   "updates": {
-    "available": "Versión {{version}} disponible.",
-    "download": "Descargar",
-    "dismiss": "Ahora no",
+    "available": "Actualización disponible: v{{version}}. Toca para descargarla en GitHub.",
     "setting": "Buscar actualizaciones",
-    "settingHint": "Una vez al día la app consulta en GitHub si hay una versión nueva. No envía datos tuyos.",
+    "settingHint": "Cada vez que abres la app consulta en GitHub si hay una versión nueva y, si la hay, muestra un botón junto a «Cuenta». No envía datos tuyos.",
     "version": "Versión instalada: {{version}}"
   },
   "appearance": {

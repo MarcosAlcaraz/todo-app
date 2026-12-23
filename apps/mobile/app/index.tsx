@@ -1,16 +1,16 @@
 import { listTree, TASK_VIEW_KINDS, type ListDto, type TaskViewKind } from '@todo/shared';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dataErrorKey } from '../src/i18n/errors';
 import { byPosition, replaceById } from '../src/lib/tasks';
 import { todo } from '../src/session-context';
-import { checkForUpdate, dismissUpdate } from '../src/updates';
+import { useAvailableUpdate } from '../src/updates';
 import { Body, Button, ErrorText } from '../src/ui/components';
 import { useListMenu } from '../src/ui/list-menu';
-import { font, radius, useTheme } from '../src/ui/theme';
+import { font, useTheme } from '../src/ui/theme';
 import {
   HeaderButton,
   ListDot,
@@ -18,6 +18,7 @@ import {
   listStyles,
   PromptDialog,
   SectionTitle,
+  UpdateButton,
 } from '../src/ui/todo';
 
 type Dialog = { kind: 'create' } | { kind: 'rename'; list: ListDto } | null;
@@ -35,17 +36,7 @@ export default function ListsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [update, setUpdate] = useState<{ version: string; url: string } | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    void checkForUpdate().then((found) => {
-      if (alive) setUpdate(found);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const update = useAvailableUpdate();
 
   const load = useCallback(() => {
     todo.lists
@@ -112,11 +103,19 @@ export default function ListsScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <HeaderButton
-              title={t('account.title')}
-              label={t('account.title')}
-              onPress={() => router.push('/account')}
-            />
+            <View style={styles.headerRight}>
+              {update && (
+                <UpdateButton
+                  label={t('updates.available', { version: update.version })}
+                  onPress={() => void Linking.openURL(update.url)}
+                />
+              )}
+              <HeaderButton
+                title={t('account.title')}
+                label={t('account.title')}
+                onPress={() => router.push('/account')}
+              />
+            </View>
           ),
         }}
       />
@@ -135,35 +134,7 @@ export default function ListsScreen() {
             }}
           />
         }
-        ListHeaderComponent={
-          error || update ? (
-            <View style={{ gap: 8 }}>
-              {update && (
-                <View
-                  style={[
-                    styles.banner,
-                    { backgroundColor: theme.surface, borderColor: theme.accent },
-                  ]}
-                >
-                  <Body>{t('updates.available', { version: update.version })}</Body>
-                  <Button
-                    title={t('updates.download')}
-                    onPress={() => void Linking.openURL(update.url)}
-                  />
-                  <Button
-                    title={t('updates.dismiss')}
-                    variant="plain"
-                    onPress={() => {
-                      void dismissUpdate(update.version);
-                      setUpdate(null);
-                    }}
-                  />
-                </View>
-              )}
-              {error && <ErrorText>{t(error)}</ErrorText>}
-            </View>
-          ) : undefined
-        }
+        ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
         ListEmptyComponent={lists ? <Body muted>{t('lists.empty')}</Body> : undefined}
         renderItem={({ item }) =>
           item.kind === 'view' ? (
@@ -236,6 +207,6 @@ const VIEW_ICONS: Record<TaskViewKind, string> = { today: '☀️', upcoming: '�
 
 const styles = StyleSheet.create({
   icon: { fontSize: 15 },
-  banner: { borderWidth: 1, borderRadius: radius.md, padding: 14, gap: 8 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   progress: { fontFamily: font.regular, fontSize: 13 },
 });

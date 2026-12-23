@@ -8,7 +8,8 @@ export interface GithubRelease {
 }
 
 export const TAG_PREFIX = 'mobile-v';
-export const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
+/** Minimum gap between GitHub queries: the app checks on every open, within GitHub's anonymous limit. */
+export const CHECK_EVERY_MS = 15 * 60 * 1000;
 
 /** `1.2.3` → [1, 2, 3]; anything else → null. */
 export function parseVersion(value: string): [number, number, number] | null {
@@ -43,14 +44,12 @@ export function latestMobileRelease(releases: readonly GithubRelease[]) {
   return best;
 }
 
-/** The update to announce, if any: newer than installed and not dismissed. */
+/** The update to announce, if any: newer than the installed version (shown until it is installed). */
 export function updateToAnnounce(
   latest: { version: string; url: string } | null,
   installed: string,
-  dismissed: string | null,
 ) {
   if (!latest || compareVersions(latest.version, installed) <= 0) return null;
-  if (dismissed && compareVersions(latest.version, dismissed) <= 0) return null;
   return latest;
 }
 
