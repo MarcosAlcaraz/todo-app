@@ -469,6 +469,23 @@ export function HeaderButton({
   );
 }
 
+/** Small header icon shown while a newer version exists: an arrow with an accent dot. */
+export function UpdateButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      hitSlop={12}
+      onPress={onPress}
+      style={[styles.updateButton, { borderColor: theme.accent }]}
+    >
+      <Text style={[styles.updateArrow, { color: theme.accent }]}>↓</Text>
+      <View style={[styles.updateDot, { backgroundColor: theme.accent, borderColor: theme.bg }]} />
+    </Pressable>
+  );
+}
+
 export const listStyles = StyleSheet.create({
   content: { padding: 16, gap: 8, paddingBottom: 32 },
   footer: { padding: 16, gap: 8 },
@@ -524,4 +541,22 @@ const styles = StyleSheet.create({
   sheet: { borderRadius: radius.lg, padding: 20, gap: 12 },
   sheetTitle: { fontSize: 20, fontFamily: font.bold },
   headerButton: { fontSize: 16, fontFamily: font.semibold, paddingHorizontal: 4 },
+  updateButton: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  updateArrow: { fontSize: 14, fontFamily: font.semibold, lineHeight: 16 },
+  updateDot: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+  },
 });

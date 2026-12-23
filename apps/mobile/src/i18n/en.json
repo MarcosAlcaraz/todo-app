@@ -158,11 +158,9 @@
     "snooze_other": "Snooze {{count}} min"
   },
   "updates": {
-    "available": "Version {{version}} is available.",
-    "download": "Download",
-    "dismiss": "Not now",
+    "available": "Update available: v{{version}}. Tap to download it from GitHub.",
     "setting": "Check for updates",
-    "settingHint": "Once a day the app asks GitHub whether there is a new version. It sends no data about you.",
+    "settingHint": "Each time you open the app it checks GitHub for a new version and, if there is one, shows a button next to “Account”. It sends no data about you.",
     "version": "Installed version: {{version}}"
   },
   "appearance": {

@@ -142,8 +142,9 @@ hora. No usa Firebase ni ningún servicio de Google. Android puede retrasar unos
 Cada aviso tiene «Posponer 10 min», y en «Cuenta» eliges un recordatorio por defecto para las tareas con fecha y si el
 icono muestra cuántas tareas hay para hoy.
 
-Una vez al día la app consulta los Releases de este repositorio en GitHub y, si hay una versión nueva, muestra un aviso
-con un enlace para descargarla (no envía datos tuyos). Puedes desactivarlo en «Cuenta». Reordenar tareas, cambiar la agrupación de una lista y editar o borrar
+Cada vez que abres la app (como mucho cada 15 minutos) consulta los Releases de este repositorio en GitHub y, si hay
+una versión nueva, muestra junto a «Cuenta» un pequeño botón con una flecha que abre el Release para descargar el APK
+(no envía datos tuyos). Sigue visible hasta que instalas esa versión. Puedes desactivarlo en «Cuenta». Reordenar tareas, cambiar la agrupación de una lista y editar o borrar
 etiquetas se hacen desde la web.
 
 ### Compilar tu propio APK

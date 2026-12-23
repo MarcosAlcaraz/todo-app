@@ -41,19 +41,20 @@ describe('update check', () => {
     expect(latestMobileRelease([])).toBeNull();
   });
 
-  it('announces only a newer, not dismissed version', () => {
+  it('announces a newer version until it is installed', () => {
     const latest = { version: '0.4.0', url: 'u' };
-    expect(updateToAnnounce(latest, '0.3.0', null)).toBe(latest);
-    expect(updateToAnnounce(latest, '0.4.0', null)).toBeNull();
-    expect(updateToAnnounce(latest, '0.3.0', '0.4.0')).toBeNull();
-    expect(updateToAnnounce({ version: '0.5.0', url: 'u' }, '0.3.0', '0.4.0')).not.toBeNull();
-    expect(updateToAnnounce(null, '0.3.0', null)).toBeNull();
+    expect(updateToAnnounce(latest, '0.3.0')).toBe(latest);
+    expect(updateToAnnounce(latest, '0.4.0')).toBeNull();
+    expect(updateToAnnounce(latest, '0.5.0')).toBeNull();
+    expect(updateToAnnounce(null, '0.3.0')).toBeNull();
   });
 
-  it('checks at most once a day', () => {
+  it('checks on every open, at most every 15 minutes', () => {
+    const minute = 60 * 1000;
+    expect(CHECK_EVERY_MS).toBe(15 * minute);
     expect(shouldCheck(null, 1000)).toBe(true);
-    expect(shouldCheck(1000, 1000 + CHECK_EVERY_MS - 1)).toBe(false);
-    expect(shouldCheck(1000, 1000 + CHECK_EVERY_MS)).toBe(true);
+    expect(shouldCheck(1000, 1000 + 5 * minute)).toBe(false);
+    expect(shouldCheck(1000, 1000 + 20 * minute)).toBe(true);
     expect(shouldCheck(5000, 1000)).toBe(true);
   });
 
