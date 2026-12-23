@@ -38,6 +38,7 @@ export function useTaskModal({ tasks, setTasks, lists, offer, onError }: Options
       }
       onTagDeleted={(tagId) => map((x) => ({ ...x, tags: x.tags.filter((g) => g.id !== tagId) }))}
       otherLists={lists.filter((l) => l.id !== task.listId)}
+      list={lists.find((l) => l.id === task.listId)}
       onMove={(listId) => {
         api.tasks
           .update(task.id, { listId })

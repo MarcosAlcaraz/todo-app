@@ -338,6 +338,8 @@ export interface UpdateTaskRequest extends TaskScheduleInput {
   starred?: boolean;
   /** Moves the task to the end of another list of the user. */
   listId?: string;
+  /** shared-lists: a person of the task's list, or null to unassign. */
+  assigneeId?: string | null;
 }
 
 /** The signed-in account as the API returns it (`GET /me`, login): never credentials. */

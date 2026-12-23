@@ -1,4 +1,10 @@
-import type { AdminBackup, AdminRole, AdminUser, AdminUserPage } from '@todo/shared';
+import type {
+  AdminBackup,
+  AdminRole,
+  AdminSharingImpact,
+  AdminUser,
+  AdminUserPage,
+} from '@todo/shared';
 
 export interface SessionUser {
   id: string;
@@ -67,6 +73,15 @@ export const api = {
   enable: (id: string) => post<{ user: AdminUser }>(`/admin/users/${id}/enable`),
   setRole: (id: string, role: AdminRole) =>
     post<{ user: AdminUser }>(`/admin/users/${id}/role`, { role }),
+  /** shared-lists: sets or clears (null) the email others can invite the person by. */
+  setEmail: (id: string, email: string | null) =>
+    request<{ user: AdminUser }>(`/admin/users/${id}/email`, {
+      method: 'PUT',
+      body: JSON.stringify({ email }),
+    }).then((r) => r.user),
+  /** shared-lists: lists of the person others accepted, for the delete warning. */
+  sharingImpact: (id: string) =>
+    request<{ impact: AdminSharingImpact }>(`/admin/users/${id}/sharing`).then((r) => r.impact),
   deleteUser: (id: string, confirmUsername: string) =>
     request<void>(`/admin/users/${id}`, {
       method: 'DELETE',

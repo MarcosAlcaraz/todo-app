@@ -1,4 +1,12 @@
-import type { ListDto, ListViewMode, SubtaskDto, TagFullDto, TaskDto } from '@todo/shared';
+import type {
+  InvitationDto,
+  ListDto,
+  ListMemberDto,
+  ListViewMode,
+  SubtaskDto,
+  TagFullDto,
+  TaskDto,
+} from '@todo/shared';
 import { vi } from 'vitest';
 
 const json = (status: number, body: unknown) =>
@@ -14,8 +22,21 @@ export const testUser = {
 
 /** In-memory stand-in for the lists/tasks API, installed as the global `fetch`. */
 export function installFakeApi(
-  seed: { lists?: ListDto[]; tasks?: TaskDto[]; subtasks?: SubtaskDto[]; tags?: TagFullDto[] } = {},
+  seed: {
+    lists?: ListDto[];
+    tasks?: TaskDto[];
+    subtasks?: SubtaskDto[];
+    tags?: TagFullDto[];
+    /** shared-lists: people of each list (owner included), by list id. */
+    members?: Record<string, ListMemberDto[]>;
+    invitations?: InvitationDto[];
+    /** shared-lists: accounts an invitation can find, by exact email or username. */
+    people?: ListMemberDto[];
+  } = {},
 ) {
+  const members: Record<string, ListMemberDto[]> = seed.members ?? {};
+  let invitations: InvitationDto[] = seed.invitations ?? [];
+  const people: ListMemberDto[] = seed.people ?? [];
   const lists: ListDto[] = seed.lists ?? [makeList('l1', 'Tareas', 'a0')];
   const tasks: TaskDto[] = seed.tasks ?? [];
   const subtasks: SubtaskDto[] = seed.subtasks ?? [];
@@ -40,7 +61,11 @@ export function installFakeApi(
       current: false,
     },
   ];
-  const preferences: Record<string, unknown> = { defaultReminderMinutes: null, timeZone: null };
+  const preferences: Record<string, unknown> = {
+    defaultReminderMinutes: null,
+    timeZone: null,
+    email: null,
+  };
   let counter = 0;
 
   const handler = (url: string, init?: RequestInit): Response => {
@@ -114,8 +139,50 @@ export function installFakeApi(
       return json(201, { result: { lists: 2, tasks: 5, subtasks: 0, tags: 1, reminders: 0 } });
     }
     if (path === '/me/preferences') {
-      if (method === 'PATCH') Object.assign(preferences, body);
+      if (method === 'PATCH') {
+        if (body.email === 'taken@example.com') return json(409, { error: 'email_taken' });
+        Object.assign(preferences, body);
+      }
       return json(200, { preferences });
+    }
+    // shared-lists
+    if (path === '/me/invitations' && method === 'GET') return json(200, { invitations });
+    const answerMatch = /^\/me\/invitations\/([^/]+)\/(accept|decline)$/.exec(path);
+    if (answerMatch && method === 'POST') {
+      const found = invitations.find((i) => i.listId === answerMatch[1]);
+      if (!found) return json(404, { error: 'not_found' });
+      invitations = invitations.filter((i) => i !== found);
+      if (answerMatch[2] === 'accept') {
+        lists.push(
+          makeList(found.listId, found.listName, `z${lists.length}`, {
+            role: 'member',
+            memberCount: 1,
+            ownerName: found.invitedBy,
+          }),
+        );
+      }
+      return json(204, null);
+    }
+    const membersMatch = /^\/lists\/([^/]+)\/members(?:\/([^/]+))?$/.exec(path);
+    if (membersMatch) {
+      const listId = membersMatch[1]!;
+      const people_ = (members[listId] ??= []);
+      if (method === 'GET') return json(200, { members: people_ });
+      if (method === 'POST') {
+        const who = String(body.identifier).trim().toLowerCase();
+        const person = people.find((p) => p.username === who || p.email === who);
+        if (!person) return json(404, { error: 'user_not_found' });
+        if (people_.some((m) => m.userId === person.userId)) {
+          return json(409, { error: 'already_member' });
+        }
+        const member = { ...person, role: 'member' as const, status: 'pending' as const };
+        people_.push(member);
+        return json(201, { member });
+      }
+      if (method === 'DELETE') {
+        members[listId] = people_.filter((m) => m.userId !== membersMatch[2]);
+        return json(204, null);
+      }
     }
     const viewMatch = /^\/views\/([a-z]+)/.exec(path);
     if (viewMatch && method === 'GET') {
@@ -383,6 +450,18 @@ export function installFakeApi(
           ...(body.recurrence !== undefined && {
             recurrence: body.recurrence as TaskDto['recurrence'],
           }),
+          ...(body.assigneeId !== undefined && {
+            assignee:
+              body.assigneeId === null
+                ? null
+                : {
+                    id: body.assigneeId as string,
+                    username:
+                      Object.values(members)
+                        .flat()
+                        .find((m) => m.userId === body.assigneeId)?.username ?? '?',
+                  },
+          }),
           ...(body.completed !== undefined && {
             completed: body.completed as boolean,
             completedAt: body.completed ? '2026-01-02T00:00:00Z' : null,
@@ -431,6 +510,7 @@ export const NO_SCHEDULE = {
   someday: false,
   priority: 0,
   recurrence: null,
+  assignee: null,
 } as const satisfies Partial<TaskDto>;
 
 export function makeList(
@@ -452,6 +532,9 @@ export function makeList(
     inbox: false,
     taskCount: 0,
     doneCount: 0,
+    role: 'owner',
+    memberCount: 0,
+    ownerName: null,
     ...extra,
   };
 }
@@ -482,4 +565,7 @@ export const LIST_DEFAULTS = {
   inbox: false,
   taskCount: 0,
   doneCount: 0,
+  role: 'owner',
+  memberCount: 0,
+  ownerName: null,
 } as const;

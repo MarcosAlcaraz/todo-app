@@ -2,6 +2,7 @@ import { parentCandidates, TAG_COLORS, type ListDto, type UpdateListRequest } fr
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
+import { SharePanel } from '../sharing/SharePanel';
 
 interface ListSettingsProps {
   list: ListDto;
@@ -10,13 +11,29 @@ interface ListSettingsProps {
   onChange: (list: ListDto, refetch?: boolean) => void;
   /** After a reset, so the open tasks reload. */
   onReset: () => void;
+  /** shared-lists: someone joined or left; the caller reloads the lists. */
+  onMembersChanged: () => void;
+  /** shared-lists: I left this list. */
+  onLeft: () => void;
 }
 
-/** Color, parent, reusable, reset and archive of one list. */
-export function ListSettings({ list, lists, onChange, onReset }: ListSettingsProps) {
+/**
+ * Color, parent, reusable, reset and archive of one list, and who it is shared with. On a list
+ * shared with me only the archive (in my own sidebar) and the people are mine to see.
+ */
+export function ListSettings({
+  list,
+  lists,
+  onChange,
+  onReset,
+  onMembersChanged,
+  onLeft,
+}: ListSettingsProps) {
   const { t } = useTranslation();
   const id = useId();
+  const owner = list.role === 'owner';
   const [open, setOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [error, setError] = useState(false);
   const candidates = parentCandidates(list, lists);
 
@@ -42,7 +59,19 @@ export function ListSettings({ list, lists, onChange, onReset }: ListSettingsPro
   return (
     <div className="list-settings">
       <div className="list-settings-bar">
-        {list.reusable && (
+        {!list.inbox && (
+          <button
+            type="button"
+            aria-expanded={sharing}
+            aria-controls={`${id}-share`}
+            onClick={() => setSharing((v) => !v)}
+          >
+            {list.memberCount > 0 || !owner
+              ? t('sharing.people', { count: list.memberCount + 1 })
+              : t('sharing.share')}
+          </button>
+        )}
+        {owner && list.reusable && (
           <button type="button" onClick={() => void reset()}>
             {t('lists.reset')}
           </button>
@@ -56,7 +85,20 @@ export function ListSettings({ list, lists, onChange, onReset }: ListSettingsPro
           {t('lists.options')}
         </button>
       </div>
-      {open && (
+      {sharing && (
+        <div id={`${id}-share`} className="list-settings-panel">
+          <SharePanel list={list} onChanged={onMembersChanged} onLeft={onLeft} />
+        </div>
+      )}
+      {open && !owner && (
+        <div id={`${id}-panel`} className="list-settings-panel">
+          <p className="hint">{t('sharing.sharedBy', { owner: list.ownerName ?? '' })}</p>
+          <button type="button" onClick={() => void save({ archived: true }, true)}>
+            {t('lists.archive')}
+          </button>
+        </div>
+      )}
+      {open && owner && (
         <div id={`${id}-panel`} className="list-settings-panel">
           <fieldset className="color-picker">
             <legend>{t('lists.color')}</legend>

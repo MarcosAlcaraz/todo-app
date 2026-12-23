@@ -19,6 +19,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   groupTasks,
+  initialsOf,
   localIsoDate,
   TASK_TITLE_MAX,
   type ListDto,
@@ -112,6 +113,8 @@ interface TasksPanelProps {
 }
 
 const SEARCH_DELAY_MS = 250;
+/** How often an open shared list reloads to show other people's changes. */
+const SHARED_REFRESH_MS = 30_000;
 
 /** Tasks of one open list: add field, pending items and the collapsible Completed group. */
 export function TasksPanel({
@@ -168,6 +171,26 @@ export function TasksPanel({
       active = false;
     };
   }, [listId, t]);
+
+  // shared-lists: other people change a shared list; pick their changes up on focus and every 30 s.
+  const thisList = lists.find((l) => l.id === listId);
+  const shared = thisList !== undefined && (thisList.role === 'member' || thisList.memberCount > 0);
+  useEffect(() => {
+    if (!shared) return;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      api.tasks
+        .list(listId)
+        .then((fresh) => setTasks(fresh))
+        .catch(() => {});
+    };
+    const timer = setInterval(refresh, SHARED_REFRESH_MS);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [shared, listId]);
 
   // Debounced server search; a response that arrives after the text changed is discarded.
   useEffect(() => {
@@ -397,6 +420,15 @@ export function TasksPanel({
         {task.starred ? '★' : '☆'}
       </button>
       <ScheduleChips task={task} />
+      {task.assignee && (
+        <span
+          className="avatar task-assignee"
+          title={task.assignee.username}
+          aria-label={t('assign.rowLabel', { name: task.assignee.username })}
+        >
+          {initialsOf(task.assignee.username)}
+        </span>
+      )}
       {task.tags.length > 0 && (
         <ul className="task-tags" aria-label={t('tasks.tagsAssigned')}>
           {task.tags.map((g) => (
@@ -490,19 +522,22 @@ export function TasksPanel({
           />
           {t('tasks.searchIncludeCompleted')}
         </label>
-        <label>
-          {t('tasks.groupBy')}
-          <select
-            value={viewMode}
-            onChange={(e) => void changeViewMode(e.target.value as ListViewMode)}
-          >
-            <option value="free">{t('tasks.groupFree')}</option>
-            <option value="tag">{t('tasks.groupTag')}</option>
-            <option value="star">{t('tasks.groupStar')}</option>
-            <option value="priority">{t('tasks.groupPriority')}</option>
-            <option value="due">{t('tasks.groupDue')}</option>
-          </select>
-        </label>
+        {/* The grouping belongs to the list: only its owner changes it (shared-lists). */}
+        {thisList?.role !== 'member' && (
+          <label>
+            {t('tasks.groupBy')}
+            <select
+              value={viewMode}
+              onChange={(e) => void changeViewMode(e.target.value as ListViewMode)}
+            >
+              <option value="free">{t('tasks.groupFree')}</option>
+              <option value="tag">{t('tasks.groupTag')}</option>
+              <option value="star">{t('tasks.groupStar')}</option>
+              <option value="priority">{t('tasks.groupPriority')}</option>
+              <option value="due">{t('tasks.groupDue')}</option>
+            </select>
+          </label>
+        )}
       </div>
       {message && <p role="alert">{message}</p>}
       {searching ? (
@@ -571,6 +606,7 @@ export function TasksPanel({
           onTaskChange={replace}
           onTagDeleted={dropTag}
           otherLists={lists.filter((l) => l.id !== listId)}
+          list={lists.find((l) => l.id === listId)}
           onMove={(destId) => void moveToList(editingTask, destId)}
           onSave={(ti, no) => void save(editingTask, ti, no)}
           onDelete={() => remove(editingTask)}

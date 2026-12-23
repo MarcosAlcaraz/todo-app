@@ -45,6 +45,7 @@
     },
     "columns": {
       "username": "Username",
+      "email": "Email",
       "role": "Role",
       "status": "Status",
       "createdAt": "Created",
@@ -81,7 +82,9 @@
         "user": "Remove admin"
       },
       "delete": "Delete {{username}}",
-      "deleteShort": "Delete"
+      "deleteShort": "Delete",
+      "email": "Change the email of {{username}}",
+      "emailShort": "Email"
     },
     "reset": {
       "title": "Temporary password for {{username}}",
@@ -95,14 +98,24 @@
       "warning": "The account and all its data will be removed. This cannot be undone.",
       "label": "Type {{username}} to confirm",
       "confirm": "Delete permanently",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sharing_one": "Shares {{count}} list with {{members}} person(s): the list will be gone for them.",
+      "sharing_other": "Shares {{count}} lists with {{members}} person(s): those lists will be gone for them."
     },
     "errors": {
       "self": "You cannot do this on your own account.",
       "lastAdmin": "At least one active administrator must remain.",
       "notFound": "The user no longer exists.",
       "confirmation": "The typed name does not match the user.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "emailTaken": "Another account already uses that email.",
+      "emailInvalid": "Enter a valid email or leave it empty."
+    },
+    "email": {
+      "title": "Email of {{username}}",
+      "label": "Email",
+      "hint": "Optional. Other people on the server can invite this account to their lists with it. Leave it empty to remove it.",
+      "save": "Save"
     }
   },
   "nav": {

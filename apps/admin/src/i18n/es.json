@@ -45,6 +45,7 @@
     },
     "columns": {
       "username": "Usuario",
+      "email": "Correo",
       "role": "Rol",
       "status": "Estado",
       "createdAt": "Fecha de alta",
@@ -81,7 +82,9 @@
         "user": "Quitar admin"
       },
       "delete": "Borrar a {{username}}",
-      "deleteShort": "Borrar"
+      "deleteShort": "Borrar",
+      "email": "Cambiar el correo de {{username}}",
+      "emailShort": "Correo"
     },
     "reset": {
       "title": "Contraseña temporal de {{username}}",
@@ -95,14 +98,24 @@
       "warning": "Se eliminarán la cuenta y todos sus datos. No se puede deshacer.",
       "label": "Escribe {{username}} para confirmar",
       "confirm": "Borrar definitivamente",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "sharing_one": "Comparte {{count}} lista con {{members}} persona(s): la lista dejará de existir para ellas.",
+      "sharing_other": "Comparte {{count}} listas con {{members}} persona(s): esas listas dejarán de existir para ellas."
     },
     "errors": {
       "self": "No puedes hacer esto sobre tu propia cuenta.",
       "lastAdmin": "Debe quedar al menos un administrador activo.",
       "notFound": "El usuario ya no existe.",
       "confirmation": "El nombre escrito no coincide con el usuario.",
-      "generic": "Algo salió mal. Inténtalo de nuevo."
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "emailTaken": "Otra cuenta ya usa ese correo.",
+      "emailInvalid": "Escribe un correo válido o déjalo vacío."
+    },
+    "email": {
+      "title": "Correo de {{username}}",
+      "label": "Correo",
+      "hint": "Opcional. Con él otras personas del servidor pueden invitar a esta cuenta a sus listas. Déjalo vacío para quitarlo.",
+      "save": "Guardar"
     }
   },
   "nav": {

@@ -87,6 +87,7 @@ export function UsersPage() {
             <thead>
               <tr>
                 <th scope="col">{t('users.columns.username')}</th>
+                <th scope="col">{t('users.columns.email')}</th>
                 <th scope="col">{t('users.columns.role')}</th>
                 <th scope="col">{t('users.columns.status')}</th>
                 <th scope="col">{t('users.columns.createdAt')}</th>
@@ -98,6 +99,7 @@ export function UsersPage() {
               {data.items.map((u: AdminUser) => (
                 <tr key={u.id}>
                   <th scope="row">{u.username}</th>
+                  <td>{u.email ?? '—'}</td>
                   <td>{t(`users.roles.${u.role}`)}</td>
                   <td>{t(`users.statuses.${u.status}`)}</td>
                   <td>{formatDate(u.createdAt)}</td>

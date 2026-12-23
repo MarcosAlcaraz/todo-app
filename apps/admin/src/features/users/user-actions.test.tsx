@@ -14,6 +14,7 @@ const mk = (id: string, username: string, role = 'user') => ({
   status: 'active',
   createdAt: '2026-12-01T10:00:00.000Z',
   lastAccessAt: null,
+  email: null,
 });
 
 function stubApi(extra: (url: string, init?: RequestInit) => Response | undefined) {
@@ -96,5 +97,40 @@ describe('user actions', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Debe quedar al menos un administrador activo.',
     );
+  });
+
+  it('warns before deleting someone whose lists others accepted (shared-lists C8.2)', async () => {
+    stubApi((url) =>
+      url.endsWith('/admin/users/u1/sharing')
+        ? json(200, { impact: { sharedLists: 2, members: 3 } })
+        : undefined,
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar a ana' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Comparte 2 listas con 3 persona(s)',
+    );
+  });
+
+  it('sets the email and shows when another account uses it (shared-lists C1.2)', async () => {
+    const fetchMock = stubApi((url, init) =>
+      init?.method === 'PUT' && url.endsWith('/admin/users/u1/email')
+        ? JSON.parse(init.body as string).email === 'dup@example.com'
+          ? json(409, { error: 'email_taken' })
+          : json(200, { user: { ...mk('u1', 'ana'), email: 'ana@example.com' } })
+        : undefined,
+    );
+    renderHome();
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar el correo de ana' }));
+    const field = screen.getByLabelText('Correo');
+    await userEvent.type(field, 'dup@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Otra cuenta ya usa ese correo.');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'ana@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const puts = fetchMock.mock.calls.filter(([, i]) => i?.method === 'PUT');
+    expect(JSON.parse(puts.at(-1)?.[1]?.body as string)).toEqual({ email: 'ana@example.com' });
   });
 });

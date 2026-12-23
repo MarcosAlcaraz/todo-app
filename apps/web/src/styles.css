@@ -951,3 +951,169 @@
   border-radius: var(--radius);
   background: var(--fill);
 }
+
+/* ---------- Listas compartidas y asignación (shared-lists) ---------- */
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+
+.shared-mark {
+  font-size: 12px;
+}
+
+.invitations {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+.invitations h2 {
+  margin-top: 0;
+}
+
+.invitations p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.invitation-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--bg);
+  text-align: center;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+.share-panel h3,
+.assign-section h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.share-invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.share-invite label,
+.share-invite .hint {
+  flex-basis: 100%;
+}
+
+.share-invite input {
+  flex: 1;
+  min-width: 12em;
+}
+
+.share-members {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-members li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.share-member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-member-role {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.assign-current {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 6px;
+}
+
+.assign-combobox {
+  position: relative;
+}
+
+.assign-combobox input {
+  width: 100%;
+}
+
+.assign-combobox [role='listbox'] {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  max-height: 14em;
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+
+.assign-combobox [role='option'] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.assign-combobox [role='option'].active,
+.assign-combobox [role='option']:hover {
+  background: var(--fill);
+}
+
+.task-assignee {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+}
+
+.settings-email {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.settings-email label,
+.settings-email .hint,
+.settings-email p {
+  flex-basis: 100%;
+}
