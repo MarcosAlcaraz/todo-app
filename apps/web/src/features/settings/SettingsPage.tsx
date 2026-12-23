@@ -1,26 +1,34 @@
-import { REMINDER_OFFSETS, type Preferences } from '@todo/shared';
-import { useEffect, useId, useState } from 'react';
+import { EMAIL_MAX, REMINDER_OFFSETS, type Preferences } from '@todo/shared';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { offsetLabel } from '../tasks/ReminderSection';
 import { BackupSection } from './BackupSection';
 import { SessionsSection } from './SessionsSection';
 import { badgeEnabled, badgeSupported, setBadgeEnabled } from './badge';
 
-/** Account settings: default reminder, icon badge, password. */
+/** Account settings: email, default reminder, icon badge, password. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const id = useId();
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [badge, setBadge] = useState(badgeEnabled);
   const [message, setMessage] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [emailNote, setEmailNote] = useState<{ kind: 'status' | 'alert'; text: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     let active = true;
     api.preferences
       .get()
-      .then((p) => active && setPrefs(p))
+      .then((p) => {
+        if (!active) return;
+        setPrefs(p);
+        setEmail(p.email ?? '');
+      })
       .catch(() => active && setMessage(t('settings.loadError')));
     return () => {
       active = false;
@@ -42,10 +50,51 @@ export function SettingsPage() {
     }
   }
 
+  /** shared-lists: optional email others can invite me by (empty clears it). */
+  async function saveEmail(e: FormEvent) {
+    e.preventDefault();
+    setEmailNote(null);
+    try {
+      const saved = await api.preferences.update({ email: email.trim() || null });
+      setPrefs(saved);
+      setEmail(saved.email ?? '');
+      setEmailNote({ kind: 'status', text: t('settings.emailSaved') });
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : '';
+      setEmailNote({
+        kind: 'alert',
+        text: t(
+          code === 'email_taken'
+            ? 'settings.emailTaken'
+            : code === 'email_invalid'
+              ? 'settings.emailInvalid'
+              : 'settings.saveError',
+        ),
+      });
+    }
+  }
+
   return (
     <section className="settings-page" aria-labelledby={`${id}-title`}>
       <Link to="/">{t('tagsPage.back')}</Link>
       <h2 id={`${id}-title`}>{t('settings.title')}</h2>
+      <form onSubmit={(e) => void saveEmail(e)} className="settings-email">
+        <label htmlFor={`${id}-email`}>{t('settings.email')}</label>
+        <input
+          id={`${id}-email`}
+          type="email"
+          autoComplete="email"
+          maxLength={EMAIL_MAX}
+          value={email}
+          disabled={!prefs}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button type="submit" disabled={!prefs || email.trim() === (prefs.email ?? '')}>
+          {t('lists.save')}
+        </button>
+        <p className="hint">{t('settings.emailHint')}</p>
+        {emailNote && <p role={emailNote.kind}>{emailNote.text}</p>}
+      </form>
       <label htmlFor={`${id}-default`}>{t('settings.defaultReminder')}</label>
       <select
         id={`${id}-default`}

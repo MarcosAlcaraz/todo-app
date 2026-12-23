@@ -14,6 +14,9 @@ const list = (id: string, extra: Partial<ListDto> = {}): ListDto => ({
   inbox: false,
   taskCount: 0,
   doneCount: 0,
+  role: 'owner',
+  memberCount: 0,
+  ownerName: null,
   ...extra,
 });
 

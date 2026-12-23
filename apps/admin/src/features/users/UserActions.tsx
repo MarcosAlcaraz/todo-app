@@ -1,4 +1,4 @@
-import type { AdminUser } from '@todo/shared';
+import type { AdminSharingImpact, AdminUser } from '@todo/shared';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../api/client';
@@ -7,6 +7,8 @@ import { Dialog } from './Dialog';
 /** Maps an API failure to an i18n key under `users.errors`. */
 function errorKey(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === 'email_taken') return 'emailTaken';
+    if (error.code === 'invalid_input') return 'emailInvalid';
     if (error.status === 409 && error.code === 'last_admin') return 'lastAdmin';
     if (error.status === 409) return 'self';
     if (error.status === 404) return 'notFound';
@@ -15,7 +17,7 @@ function errorKey(error: unknown): string {
   return 'generic';
 }
 
-type Dialogs = { kind: 'reset'; password: string } | { kind: 'delete' } | null;
+type Dialogs = { kind: 'reset'; password: string } | { kind: 'delete' } | { kind: 'email' } | null;
 
 interface Props {
   user: AdminUser;
@@ -33,6 +35,9 @@ export function UserActions({ user, isSelf, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(user.email ?? '');
+  const [impact, setImpact] = useState<AdminSharingImpact | null>(null);
+  const emailId = useId();
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -101,17 +106,35 @@ export function UserActions({ user, isSelf, onChanged }: Props) {
       </button>{' '}
       <button
         type="button"
+        disabled={busy}
+        aria-label={t('users.actions.email', { username: name })}
+        onClick={() => {
+          setError(null);
+          setEmail(user.email ?? '');
+          setDialog({ kind: 'email' });
+        }}
+      >
+        {t('users.actions.emailShort')}
+      </button>{' '}
+      <button
+        type="button"
         disabled={isSelf || busy}
         aria-label={t('users.actions.delete', { username: name })}
         onClick={() => {
           setError(null);
+          setImpact(null);
           setDialog({ kind: 'delete' });
+          // shared-lists: warn when other people lose lists with this account.
+          api
+            .sharingImpact(user.id)
+            .then(setImpact)
+            .catch(() => {});
         }}
         className="btn-danger"
       >
         {t('users.actions.deleteShort')}
       </button>
-      {error && <p role="alert">{t(`users.errors.${error}`)}</p>}
+      {error && dialog?.kind !== 'email' && <p role="alert">{t(`users.errors.${error}`)}</p>}
       {dialog?.kind === 'reset' && (
         <Dialog
           title={t('users.reset.title', { username: name })}
@@ -147,9 +170,47 @@ export function UserActions({ user, isSelf, onChanged }: Props) {
           </button>
         </Dialog>
       )}
+      {dialog?.kind === 'email' && (
+        <Dialog title={t('users.email.title', { username: name })} onClose={close}>
+          <label htmlFor={emailId}>{t('users.email.label')}</label>{' '}
+          <input
+            id={emailId}
+            type="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <p>{t('users.email.hint')}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await api.setEmail(user.id, email.trim() || null);
+                close();
+                onChanged();
+              })
+            }
+          >
+            {t('users.email.save')}
+          </button>{' '}
+          <button type="button" onClick={close}>
+            {t('users.delete.cancel')}
+          </button>
+          {error && <p role="alert">{t(`users.errors.${error}`)}</p>}
+        </Dialog>
+      )}
       {dialog?.kind === 'delete' && (
         <Dialog title={t('users.delete.title', { username: name })} onClose={close}>
           <p>{t('users.delete.warning')}</p>
+          {impact && impact.sharedLists > 0 && (
+            <p role="alert">
+              {t('users.delete.sharing', {
+                count: impact.sharedLists,
+                members: impact.members,
+              })}
+            </p>
+          )}
           <label htmlFor={confirmId}>{t('users.delete.label', { username: name })}</label>{' '}
           <input
             id={confirmId}

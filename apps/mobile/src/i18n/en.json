@@ -128,7 +128,18 @@
     "generic": "The action couldn't be completed. Try again.",
     "load": "Couldn't load the data.",
     "invalidReminder": "That date can't be used for a reminder: it must be in the future.",
-    "taskCompleted": "The task is completed: it can't have a reminder."
+    "taskCompleted": "The task is completed: it can't have a reminder.",
+    "sharing": {
+      "userNotFound": "Nobody on this server has that email or username.",
+      "alreadyMember": "That person is already in the list or has a pending invitation.",
+      "self": "You cannot invite yourself.",
+      "inbox": "The inbox cannot be shared.",
+      "limit": "This list has reached the maximum of 20 people.",
+      "rateLimited": "You sent many invitations; wait a while.",
+      "notMember": "That person is no longer in the list.",
+      "emailTaken": "Another account already uses that email.",
+      "emailInvalid": "Enter a valid email or leave it empty."
+    }
   },
   "reminders": {
     "title": "Reminder",
@@ -243,12 +254,14 @@
   "views": {
     "today": "Today",
     "upcoming": "Upcoming",
+    "assigned": "Assigned to me",
     "completed": "Completed",
     "more": "Load more",
     "empty": {
       "today": "Nothing for today. 🎉",
       "upcoming": "Nothing in the next 7 days.",
-      "completed": "You have not completed tasks yet."
+      "completed": "You have not completed tasks yet.",
+      "assigned": "No tasks assigned to you."
     }
   },
   "process": {
@@ -292,7 +305,10 @@
     "defaultReminder": "Default reminder",
     "noDefault": "None",
     "defaultReminderHint": "Added to tasks that get a date and have no reminder yet.",
-    "badge": "Today's task count on the icon"
+    "badge": "Today's task count on the icon",
+    "email": "Email",
+    "emailHint": "Optional. Other people on this server can invite you to their lists with it. It is not verified and no emails are sent.",
+    "emailSaved": "Email saved."
   },
   "focus": {
     "title": "Focus",
@@ -358,5 +374,45 @@
     "endedOthers_one": "{{count}} session ended.",
     "endedOthers_other": "{{count}} sessions ended.",
     "logout": "Sign out here"
+  },
+  "sharing": {
+    "share": "Share",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "title": "People in “{{name}}”",
+    "invite": "Invite someone",
+    "inviteLabel": "Email or username",
+    "inviteConfirm": "Invite",
+    "inviteHint": "Enter the exact email or username of someone on this server. They will see the invitation when they open the app.",
+    "owner": "Owner",
+    "member": "Member",
+    "pending": "Invitation pending",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "{{name}} will no longer see the list and its tasks.",
+    "remove": "Remove",
+    "cancelTitle": "Cancel the invitation of {{name}}?",
+    "cancelInvite": "Cancel invitation",
+    "leave": "Leave the list",
+    "leaveTitle": "Leave the list?",
+    "leaveBody": "You will no longer see “{{name}}” and its tasks. Your reminders and assignments in it will be removed.",
+    "sharedBy": "by {{owner}}",
+    "sharedMark": "Shared list",
+    "invitations_one": "You have an invitation",
+    "invitations_other": "You have {{count}} invitations",
+    "invitationText": "{{name}} invites you to “{{list}}”.",
+    "someone": "Someone",
+    "accept": "Accept",
+    "decline": "Decline"
+  },
+  "assign": {
+    "title": "Assign",
+    "search": "Search a person by email or username",
+    "placeholder": "Search by email or username",
+    "nobody": "Not assigned.",
+    "assignedTo": "Assigned to {{name}}",
+    "unassign": "Remove",
+    "noMatch": "Nobody in the list matches.",
+    "pick": "Assign to {{name}}",
+    "rowLabel": "Assigned to {{name}}"
   }
 }

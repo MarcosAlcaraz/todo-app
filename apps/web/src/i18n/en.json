@@ -253,12 +253,14 @@
     "title": "Views",
     "today": "Today",
     "upcoming": "Upcoming",
+    "assigned": "Assigned to me",
     "completed": "Completed",
     "more": "Load more",
     "empty": {
       "today": "Nothing for today. 🎉",
       "upcoming": "Nothing in the next 7 days.",
-      "completed": "You have not completed tasks yet."
+      "completed": "You have not completed tasks yet.",
+      "assigned": "No tasks assigned to you."
     }
   },
   "process": {
@@ -303,7 +305,12 @@
     "defaultReminder": "Default reminder",
     "noDefault": "None",
     "defaultReminderHint": "Added to tasks that get a date and have no reminder yet.",
-    "badge": "Show today's task count on the icon"
+    "badge": "Show today's task count on the icon",
+    "email": "Email",
+    "emailHint": "Optional. Other people on this server can invite you to their lists with it. It is not verified and no emails are sent.",
+    "emailSaved": "Email saved.",
+    "emailTaken": "Another account already uses that email.",
+    "emailInvalid": "Enter a valid email or leave it empty."
   },
   "focus": {
     "title": "Pomodoro",
@@ -410,5 +417,57 @@
     "endedOthers_one": "{{count}} session ended.",
     "endedOthers_other": "{{count}} sessions ended.",
     "logout": "Sign out here"
+  },
+  "sharing": {
+    "share": "Share",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "title": "People in this list",
+    "inviteLabel": "Invite by email or username",
+    "invitePlaceholder": "name@example.com or username",
+    "invite": "Invite",
+    "inviteHint": "Enter the exact email or username of someone on this server. They will see the invitation when they sign in and can accept it.",
+    "invited": "Invitation sent to {{name}}.",
+    "memberHint": "List of {{owner}}. You can edit its tasks; only its owner can rename it, delete it or invite people.",
+    "members": "People",
+    "owner": "Owner",
+    "member": "Member",
+    "pending": "Invitation pending",
+    "remove": "Remove {{name}} from the list",
+    "removeShort": "Remove",
+    "cancelInvite": "Cancel the invitation of {{name}}",
+    "cancel": "Cancel invitation",
+    "leave": "Leave the list",
+    "leaveTitle": "Leave the list?",
+    "leaveBody": "You will no longer see “{{name}}” and its tasks. Your reminders and assignments in it will be removed.",
+    "sharedBy": "Shared by {{owner}}",
+    "sharedMark": "Shared list",
+    "invitations": "Invitations",
+    "invitationText": "{{name}} invites you to “{{list}}”.",
+    "someone": "Someone",
+    "accept": "Accept",
+    "decline": "Decline",
+    "errors": {
+      "load": "We could not load the people of this list.",
+      "generic": "We could not complete that. Please try again.",
+      "userNotFound": "Nobody on this server has that email or username.",
+      "alreadyMember": "That person is already in the list or has a pending invitation.",
+      "self": "You cannot invite yourself.",
+      "limit": "This list has reached the maximum of 20 people.",
+      "rateLimited": "You sent many invitations; wait a while.",
+      "inbox": "The inbox cannot be shared."
+    }
+  },
+  "assign": {
+    "title": "Assign",
+    "search": "Search a person by email or username",
+    "placeholder": "Search by email or username",
+    "people": "People in this list",
+    "nobody": "Not assigned.",
+    "assignedTo": "Assigned to {{name}}",
+    "unassign": "Unassign",
+    "noMatch": "Nobody in the list matches.",
+    "error": "We could not save the assignment.",
+    "rowLabel": "Assigned to {{name}}"
   }
 }

@@ -56,6 +56,8 @@ function sendFailure(reply: FastifyReply, failure: AuthFailure) {
       return fail(reply, 422, 'invalid_input', failure.detail);
     case 'username_taken':
       return fail(reply, 409, 'username_taken', 'That username is already taken');
+    case 'email_taken':
+      return fail(reply, 409, 'email_taken', 'Another account uses that email');
     case 'invalid_credentials':
       return fail(reply, 401, 'invalid_credentials', 'Invalid username or password');
     case 'account_disabled':
@@ -191,7 +193,12 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
     if (!(await verifyTurnstile(token, request.ip))) {
       return fail(reply, 400, 'turnstile_failed', 'Turnstile verification failed');
     }
-    const result = await service.register(body.username, body.password, deviceOf(request));
+    const result = await service.register(
+      body.username,
+      body.password,
+      deviceOf(request),
+      body.email,
+    );
     if (!result.ok) return sendFailure(reply, result);
     setSessionCookie(reply, result.session.token, result.session.expiresAt);
     return reply.code(201).send({ user: result.user });

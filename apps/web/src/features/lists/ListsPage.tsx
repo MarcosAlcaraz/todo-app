@@ -10,6 +10,7 @@ import { ViewPanel } from '../views/ViewPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { refreshBadge } from '../settings/badge';
 import { ListSettings } from './ListSettings';
+import { Invitations } from '../sharing/Invitations';
 
 /** Protected home: sidebar with views and lists, plus the open list, view or inbox processing. */
 export function ListsPage({ process = false }: { process?: boolean }) {
@@ -79,6 +80,24 @@ export function ListsPage({ process = false }: { process?: boolean }) {
     } catch {
       setMessage(t('lists.actionError'));
     }
+  }
+
+  /** shared-lists: member counts changed, or a list was accepted. */
+  async function reloadLists(open?: string) {
+    try {
+      setLists(await api.lists.list());
+      if (open) void navigate(`/lists/${open}`);
+    } catch {
+      setMessage(t('lists.actionError'));
+    }
+  }
+
+  /** shared-lists: I left the open list. */
+  function leftList(id: string) {
+    const remaining = (lists ?? []).filter((l) => l.id !== id);
+    setLists(remaining);
+    const next = listTree(remaining).active[0]?.list;
+    void navigate(next ? `/lists/${next.id}` : '/');
   }
 
   async function restore(list: ListDto) {
@@ -187,6 +206,23 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             aria-hidden="true"
           />
           <span className="list-name">{list.name}</span>
+          {(list.role === 'member' || list.memberCount > 0) && (
+            <span
+              className="shared-mark"
+              aria-label={
+                list.role === 'member'
+                  ? t('sharing.sharedBy', { owner: list.ownerName ?? '' })
+                  : t('sharing.sharedMark')
+              }
+              title={
+                list.role === 'member'
+                  ? t('sharing.sharedBy', { owner: list.ownerName ?? '' })
+                  : t('sharing.sharedMark')
+              }
+            >
+              👥
+            </span>
+          )}
           {list.inbox && (
             <span className="inbox-mark" aria-hidden="true" title={t('lists.inbox')}>
               📥
@@ -205,35 +241,38 @@ export function ListsPage({ process = false }: { process?: boolean }) {
           </span>
         )}
         {/* Iconos compactos (nombre accesible y tooltip traducidos): dejan el ancho al nombre. */}
-        <span className="list-actions">
-          <button
-            type="button"
-            aria-label={`${t('lists.rename')}: ${list.name}`}
-            title={t('lists.rename')}
-            onClick={() => {
-              setRenamingId(list.id);
-              setRenameValue(list.name);
-            }}
-          >
-            <span aria-hidden="true">✎</span>
-          </button>
-          {!list.inbox && (
+        {list.role === 'owner' && (
+          <span className="list-actions">
             <button
               type="button"
-              aria-label={`${t('lists.delete')}: ${list.name}`}
-              title={t('lists.delete')}
-              onClick={() => setDeleting(list)}
+              aria-label={`${t('lists.rename')}: ${list.name}`}
+              title={t('lists.rename')}
+              onClick={() => {
+                setRenamingId(list.id);
+                setRenameValue(list.name);
+              }}
             >
-              <span aria-hidden="true">✕</span>
+              <span aria-hidden="true">✎</span>
             </button>
-          )}
-        </span>
+            {!list.inbox && (
+              <button
+                type="button"
+                aria-label={`${t('lists.delete')}: ${list.name}`}
+                title={t('lists.delete')}
+                onClick={() => setDeleting(list)}
+              >
+                <span aria-hidden="true">✕</span>
+              </button>
+            )}
+          </span>
+        )}
       </>
     );
 
   return (
     <section data-testid="task-list-home" aria-label={t('auth.home.label')} className="lists-page">
       <nav aria-label={t('lists.sidebar')} className="sidebar">
+        <Invitations onAccepted={(id) => void reloadLists(id)} />
         <ul className="view-links" aria-label={t('views.title')}>
           {TASK_VIEW_KINDS.map((k) => (
             <li key={k}>
@@ -326,6 +365,8 @@ export function ListsPage({ process = false }: { process?: boolean }) {
               lists={lists ?? []}
               onChange={(updated, refetch) => void onListChange(updated, refetch)}
               onReset={() => setResetCount((n) => n + 1)}
+              onMembersChanged={() => void reloadLists()}
+              onLeft={() => leftList(current.id)}
             />
             <TasksPanel
               key={`${current.id}-${resetCount}`}

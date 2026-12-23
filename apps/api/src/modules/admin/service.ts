@@ -5,6 +5,15 @@ import {
   type AdminUserPage,
 } from '@todo/shared';
 import type { Database } from '../../db/client.js';
+import type { FieldCipher } from '../../lib/crypto.js';
+import {
+  emailColumns,
+  emailTaken,
+  isEmailConflict,
+  parseEmail,
+  readEmail,
+  type EmailIndex,
+} from '../sharing/email.js';
 import { generateTemporaryPassword, hashPassword } from '../auth/password.js';
 import * as authRepo from '../auth/repository.js';
 import { normalizeUsername } from '../auth/service.js';
@@ -19,15 +28,17 @@ export type AdminFailure =
   | { ok: false; code: 'cannot_target_self' }
   | { ok: false; code: 'last_admin' }
   | { ok: false; code: 'confirmation_mismatch' }
+  | { ok: false; code: 'email_taken' }
   | { ok: false; code: 'invalid_input'; detail: string };
 
-export const toAdminUser = (user: authRepo.UserRow): AdminUser => ({
+export const toAdminUser = (user: authRepo.UserRow, cipher: FieldCipher): AdminUser => ({
   id: user.id,
   username: user.username,
   role: user.role,
   status: user.status,
   createdAt: user.createdAt.toISOString(),
   lastAccessAt: user.lastAccessAt ? user.lastAccessAt.toISOString() : null,
+  email: readEmail(cipher, user),
 });
 
 /** Positive integer from a query value; `fallback` when absent, `null` when malformed. */
@@ -37,7 +48,16 @@ function intParam(raw: unknown, fallback: number): number | null {
   return Number(raw);
 }
 
-export function createAdminService({ db }: { db: Database }) {
+export function createAdminService({
+  db,
+  cipher,
+  emailIndex,
+}: {
+  db: Database;
+  cipher: FieldCipher;
+  emailIndex: EmailIndex;
+}) {
+  const dto = (user: authRepo.UserRow) => toAdminUser(user, cipher);
   /** Loads the target, refusing the caller's own account when `blockSelf` is set. */
   async function target(actorId: string, id: string, blockSelf = true) {
     const user = UUID.test(id) ? await authRepo.findUserById(db, id) : undefined;
@@ -69,7 +89,7 @@ export function createAdminService({ db }: { db: Database }) {
       limit: pageSize,
       offset: (page - 1) * pageSize,
     });
-    const body: AdminUserPage = { items: rows.map(toAdminUser), page, pageSize, total };
+    const body: AdminUserPage = { items: rows.map(dto), page, pageSize, total };
     return { ok: true, page: body } as const;
   }
 
@@ -105,7 +125,7 @@ export function createAdminService({ db }: { db: Database }) {
       }
       const user = (await repo.setStatus(tx, found.user.id, status))!;
       if (status === 'disabled') await authRepo.deleteSessionsOfUser(tx, user.id);
-      return { ok: true, user: toAdminUser(user) } as const;
+      return { ok: true, user: dto(user) } as const;
     });
   }
 
@@ -137,11 +157,38 @@ export function createAdminService({ db }: { db: Database }) {
         return { ok: false, code: 'last_admin' } as const;
       }
       const user = (await repo.setRole(tx, found.user.id, role))!;
-      return { ok: true, user: toAdminUser(user) } as const;
+      return { ok: true, user: dto(user) } as const;
     });
   }
 
-  return { list, resetPassword, setStatus, remove, setRole };
+  /** Sets or clears the email of any account (shared-lists). */
+  async function setEmail(id: string, raw: unknown) {
+    const found = await target('', id, false);
+    if (!found.ok) return found;
+    const parsed = parseEmail(raw);
+    if (!parsed.ok) return { ok: false, code: 'invalid_input', detail: parsed.detail } as const;
+    const columns = emailColumns(cipher, emailIndex, id, parsed.email);
+    if (columns.emailHash && (await emailTaken(db, columns.emailHash, id))) {
+      return { ok: false, code: 'email_taken' } as const;
+    }
+    try {
+      await repo.setEmail(db, id, columns);
+    } catch (error) {
+      if (!isEmailConflict(error)) throw error;
+      return { ok: false, code: 'email_taken' } as const;
+    }
+    const user = await authRepo.findUserById(db, id);
+    return { ok: true, user: dto(user!) } as const;
+  }
+
+  /** Shared lists and people affected by deleting the account. */
+  async function sharing(id: string) {
+    const found = await target('', id, false);
+    if (!found.ok) return found;
+    return { ok: true, impact: await repo.sharingImpact(db, id) } as const;
+  }
+
+  return { list, resetPassword, setStatus, remove, setRole, setEmail, sharing };
 }
 
 export type AdminService = ReturnType<typeof createAdminService>;

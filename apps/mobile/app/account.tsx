@@ -7,6 +7,7 @@ import { useSession } from '../src/session-context';
 import { AppearanceSettings } from '../src/ui/appearance';
 import { BackupSettings } from '../src/ui/backup';
 import { SessionsSettings } from '../src/ui/sessions';
+import { EmailSetting } from '../src/ui/sharing';
 import { ReminderSettings } from '../src/ui/reminder-settings';
 import { Body, Button, ErrorText, Screen, Title } from '../src/ui/components';
 import { font, useTheme } from '../src/ui/theme';
@@ -37,6 +38,7 @@ export default function AccountScreen() {
       <Body>{t('account.signedInAs', { username: state.user.username })}</Body>
       {server && <Body muted>{t('auth.server', { host: displayServer(server) })}</Body>}
       {server && isInsecure(server) && <ErrorText>{t('server.insecure')}</ErrorText>}
+      <EmailSetting />
       <AppearanceSettings />
       <ReminderSettings />
       <Text style={{ color: theme.text, fontFamily: font.semibold, fontSize: 16 }}>

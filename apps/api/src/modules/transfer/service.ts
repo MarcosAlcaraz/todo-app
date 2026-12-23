@@ -16,7 +16,7 @@ import {
   type ExportTask,
   type ImportResult,
 } from '@todo/shared';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { lists, reminders, subtasks, tags, taskTags, tasks } from '../../db/schema.js';
 import type { FieldCipher } from '../../lib/crypto.js';
@@ -77,8 +77,13 @@ interface PlannedList {
 }
 
 export function createTransferService({ db, cipher }: { db: Database; cipher: FieldCipher }) {
-  /** Everything the account holds, in the portable format. */
+  /**
+   * Everything the account holds, in the portable format: the user's own lists with all their tasks
+   * (also those other members added), and the user's tags and reminders on them. Lists shared with
+   * the user are exported by their owner (shared-lists).
+   */
   async function exportAll(userId: string, skip: SkipFn): Promise<ExportFile> {
+    const ownTasks = sql`(SELECT t.id FROM tasks t JOIN lists l ON l.id = t.list_id WHERE l.user_id = ${userId})`;
     const listRows = await db
       .select()
       .from(lists)
@@ -87,20 +92,26 @@ export function createTransferService({ db, cipher }: { db: Database; cipher: Fi
     const taskRows = await db
       .select()
       .from(tasks)
-      .where(eq(tasks.userId, userId))
+      .where(sql`${tasks.listId} IN (SELECT l.id FROM lists l WHERE l.user_id = ${userId})`)
       .orderBy(byPositionC(tasks.position), asc(tasks.id));
     const subtaskRows = await db
       .select()
       .from(subtasks)
-      .where(eq(subtasks.userId, userId))
+      .where(sql`${subtasks.taskId} IN ${ownTasks}`)
       .orderBy(sql`${subtasks.position} COLLATE "C"`, asc(subtasks.id));
     const tagRows = await db
       .select()
       .from(tags)
       .where(eq(tags.userId, userId))
       .orderBy(byPositionC(tags.position), asc(tags.id));
-    const links = await db.select().from(taskTags).where(eq(taskTags.userId, userId));
-    const reminderRows = await db.select().from(reminders).where(eq(reminders.userId, userId));
+    const links = await db
+      .select()
+      .from(taskTags)
+      .where(and(eq(taskTags.userId, userId), sql`${taskTags.taskId} IN ${ownTasks}`));
+    const reminderRows = await db
+      .select()
+      .from(reminders)
+      .where(and(eq(reminders.userId, userId), sql`${reminders.taskId} IN ${ownTasks}`));
 
     const read = (table: string, column: string, rowId: string, value: string): string | null => {
       try {

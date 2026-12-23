@@ -1,4 +1,4 @@
-import type { TagDto, TaskDto } from '@todo/shared';
+import { initialsOf, type TagDto, type TaskDto } from '@todo/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -99,6 +99,23 @@ export function TagChip({
   );
 }
 
+/** Round badge with a person's initials (rows, people, assignment). */
+export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[
+        styles.avatar,
+        { width: size, height: size, borderRadius: size / 2, borderColor: theme.accent },
+      ]}
+    >
+      <Text style={[styles.avatarText, { color: theme.accent, fontSize: size * 0.42 }]}>
+        {initialsOf(name)}
+      </Text>
+    </View>
+  );
+}
+
 /** One task in a list: check box, title with stars/tags/subtask progress, and the star. */
 export function TaskRow({
   task,
@@ -126,7 +143,8 @@ export function TaskRow({
     task.dueDate !== null ||
     task.priority > 0 ||
     task.someday ||
-    task.startDate !== null;
+    task.startDate !== null ||
+    task.assignee !== null;
   return (
     <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <CheckBox
@@ -163,6 +181,14 @@ export function TaskRow({
             {task.tags.map((tag) => (
               <TagChip key={tag.id} tag={tag} />
             ))}
+            {task.assignee && (
+              <View
+                accessible
+                accessibilityLabel={t('assign.rowLabel', { name: task.assignee.username })}
+              >
+                <Avatar name={task.assignee.username} size={20} />
+              </View>
+            )}
           </View>
         )}
       </Pressable>
@@ -492,6 +518,8 @@ export const listStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  avatarText: { fontFamily: font.semibold },
   indent: { marginLeft: 24 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   check: {

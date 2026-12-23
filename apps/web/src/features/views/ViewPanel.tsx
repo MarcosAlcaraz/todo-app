@@ -96,6 +96,10 @@ export function ViewPanel({ kind, lists }: { kind: TaskViewKind; lists: ListDto[
     } else if (kind === 'upcoming') {
       key = task.dueDate ?? '';
       label = formatDueLabel(t, i18n.language, key, null, today);
+    } else if (kind === 'assigned') {
+      // shared-lists: grouped by list, so each person knows where the task lives.
+      key = task.listId;
+      label = listName(task.listId);
     } else {
       key = 'all';
       label = '';

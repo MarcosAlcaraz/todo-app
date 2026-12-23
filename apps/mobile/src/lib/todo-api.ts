@@ -26,6 +26,10 @@ import type {
   UpdateListRequest,
   UpdateSubtaskRequest,
   UpdateTaskRequest,
+  InvitationDto,
+  InvitationsResponse,
+  ListMemberDto,
+  ListMembersResponse,
 } from '@todo/shared';
 import type { ApiClient } from './api';
 
@@ -48,6 +52,24 @@ export function createTodoApi({ request }: Pick<ApiClient, 'request'>) {
       reset: (listId: string): Promise<ListDto> =>
         request<ListResponse>('POST', `/lists/${id(listId)}/reset`, {}).then((r) => r.list),
       remove: (listId: string) => request<void>('DELETE', `/lists/${id(listId)}`),
+      /** shared-lists: owner and accepted members (pending invitations too, for the owner). */
+      members: (listId: string): Promise<ListMemberDto[]> =>
+        request<ListMembersResponse>('GET', `/lists/${id(listId)}/members`).then((r) => r.members),
+      /** Invites someone by exact email or username; they must accept. */
+      invite: (listId: string, identifier: string): Promise<ListMemberDto> =>
+        request<{ member: ListMemberDto }>('POST', `/lists/${id(listId)}/members`, {
+          identifier,
+        }).then((r) => r.member),
+      /** The owner removes someone; with my own id, I leave the list. */
+      removeMember: (listId: string, userId: string) =>
+        request<void>('DELETE', `/lists/${id(listId)}/members/${id(userId)}`),
+    },
+    invitations: {
+      all: (): Promise<InvitationDto[]> =>
+        request<InvitationsResponse>('GET', '/me/invitations').then((r) => r.invitations),
+      accept: (listId: string) => request<void>('POST', `/me/invitations/${id(listId)}/accept`, {}),
+      decline: (listId: string) =>
+        request<void>('POST', `/me/invitations/${id(listId)}/decline`, {}),
     },
     tasks: {
       /** With a non-blank `q` only matches come back; `includeCompleted` adds the done ones. */

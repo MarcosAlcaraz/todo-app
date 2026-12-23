@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Registers a fresh user through the UI and waits for the protected home. */
-export async function registerNewUser(page: Page): Promise<void> {
+/** Registers a fresh user through the UI, waits for the protected home and returns the username. */
+export async function registerNewUser(page: Page): Promise<string> {
   const username = `e2e.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   await page.goto('/register');
   await page.getByLabel('Usuario').fill(username);
@@ -16,4 +16,5 @@ export async function registerNewUser(page: Page): Promise<void> {
   await expect(welcome).toBeVisible();
   await welcome.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByTestId('task-list-home')).toBeVisible();
+  return username;
 }

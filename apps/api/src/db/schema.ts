@@ -49,9 +49,15 @@ export const users = pgTable(
     timeZone: text('time_zone'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastAccessAt: timestamp('last_access_at', { withTimezone: true }),
+    // shared-lists: optional email, encrypted (ADR-004) plus an HMAC blind index for lookups.
+    emailEnc: text('email_enc'),
+    emailHash: text('email_hash'),
   },
   (t) => [
     uniqueIndex('users_username_uq').on(t.username),
+    uniqueIndex('users_email_hash_uq')
+      .on(t.emailHash)
+      .where(sql`${t.emailHash} IS NOT NULL`),
     check('users_username_format', sql`${t.username} ~ '^[a-z0-9._]{3,32}$'`),
     check(
       'users_default_reminder_range',
@@ -140,7 +146,36 @@ export const lists = pgTable(
 );
 
 /**
- * Tasks. `user_id` is denormalized so every query can filter by owner.
+ * Invitations to and members of shared lists (shared-lists). The owner is `lists.user_id` and has no
+ * row here. `accepted_at` null = pending invitation, which gives no access. `position` and
+ * `archived_at` are the member's own sidebar order and archive.
+ */
+export const listMembers = pgTable(
+  'list_members',
+  {
+    listId: uuid('list_id')
+      .notNull()
+      .references(() => lists.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    position: text('position'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.userId] }),
+    // Lists shared with a user, and their pending invitations.
+    index('list_members_user_idx').on(t.userId, t.acceptedAt),
+    // Invitation rate limit (per inviter, recent rows).
+    index('list_members_invited_by_idx').on(t.invitedBy, t.createdAt),
+  ],
+);
+
+/**
+ * Tasks. `user_id` is the creator; access goes through the list (owner or accepted member).
  * `title_enc` / `notes_enc` are encrypted (ADR-004); completing a task only sets
  * `completed_at`, never `position`.
  */
@@ -176,6 +211,10 @@ export const tasks = pgTable(
     position: text('position').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    // shared-lists: one person of the list the task is assigned to.
+    assigneeId: uuid('assignee_id').references((): AnyPgColumn => users.id, {
+      onDelete: 'set null',
+    }),
   },
   (t) => [
     // Tasks of a list in order (GET /lists/:id/tasks, append at the end).
@@ -184,6 +223,10 @@ export const tasks = pgTable(
     index('tasks_user_id_idx').on(t.userId),
     // Today / Upcoming views (views-today-upcoming).
     index('tasks_user_due_idx').on(t.userId, t.dueDate),
+    // «Assigned to me» and Today/Upcoming of shared lists.
+    index('tasks_assignee_idx')
+      .on(t.assigneeId)
+      .where(sql`${t.assigneeId} IS NOT NULL`),
     check('tasks_due_time_needs_date', sql`${t.dueTime} IS NULL OR ${t.dueDate} IS NOT NULL`),
     check('tasks_repeat_needs_due', sql`${t.repeatUnit} IS NULL OR ${t.dueDate} IS NOT NULL`),
     check('tasks_repeat_interval_range', sql`${t.repeatInterval} BETWEEN 1 AND 365`),
@@ -221,7 +264,8 @@ export const subtasks = pgTable(
 export const reminderStatus = pgEnum('reminder_status', ['pending', 'sent', 'missed', 'cancelled']);
 
 /**
- * One reminder per task (unique `task_id`, D-006). `user_id` is denormalized; deleting the
+ * One reminder per task and person (unique `task_id, user_id`; D-006, shared-lists): in a shared
+ * list each member keeps their own. Deleting the
  * task, its list or the user cascades by FK. `remind_at` is UTC, `time_zone` is the IANA zone.
  */
 export const reminders = pgTable(
@@ -243,8 +287,8 @@ export const reminders = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // One reminder per task; also the join key from tasks.
-    uniqueIndex('reminders_task_id_uq').on(t.taskId),
+    // One reminder per task and person; also the join key from tasks.
+    uniqueIndex('reminders_task_user_uq').on(t.taskId, t.userId),
     check(
       'reminders_before_due_range',
       sql`${t.beforeDueMinutes} IS NULL OR ${t.beforeDueMinutes} BETWEEN 0 AND 10080`,

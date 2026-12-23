@@ -121,6 +121,7 @@ describe.skipIf(!baseUrl)('reminders-plus', () => {
     expect((await call('GET', '/me/preferences', a)).json().preferences).toEqual({
       defaultReminderMinutes: null,
       timeZone: null,
+      email: null,
     });
     expect(
       (await call('PATCH', '/me/preferences', a, { defaultReminderMinutes: 15 })).statusCode,
@@ -129,7 +130,11 @@ describe.skipIf(!baseUrl)('reminders-plus', () => {
       defaultReminderMinutes: 15,
       timeZone: ZONE,
     });
-    expect(saved.json().preferences).toEqual({ defaultReminderMinutes: 15, timeZone: ZONE });
+    expect(saved.json().preferences).toEqual({
+      defaultReminderMinutes: 15,
+      timeZone: ZONE,
+      email: null,
+    });
 
     const created = await newTask(a, { dueDate: '2030-05-10', dueTime: '10:00' });
     expect(created.reminder).toMatchObject({ remindAt: '2030-05-10T15:45:00.000Z', beforeDue: 15 });

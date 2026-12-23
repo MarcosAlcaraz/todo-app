@@ -27,6 +27,8 @@ export const remindersPlugin: FastifyPluginCallback<RemindersPluginOptions> = (
         return sendError(reply, 422, 'invalid_input', failure.detail);
       case 'quota_exceeded':
         return sendError(reply, 422, 'quota_exceeded', 'Limit reached');
+      case 'assignee_not_member':
+        return sendError(reply, 422, 'assignee_not_member', 'That person is not in this list');
       case 'not_found':
         return notFound(reply);
       case 'data_unreadable':

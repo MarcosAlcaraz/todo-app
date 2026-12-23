@@ -253,12 +253,14 @@
     "title": "Vistas",
     "today": "Hoy",
     "upcoming": "Próximas",
+    "assigned": "Asignadas a mí",
     "completed": "Completadas",
     "more": "Cargar más",
     "empty": {
       "today": "Nada para hoy. 🎉",
       "upcoming": "Nada en los próximos 7 días.",
-      "completed": "Aún no has completado tareas."
+      "completed": "Aún no has completado tareas.",
+      "assigned": "No tienes tareas asignadas."
     }
   },
   "process": {
@@ -303,7 +305,12 @@
     "defaultReminder": "Recordatorio por defecto",
     "noDefault": "Ninguno",
     "defaultReminderHint": "Se añade a las tareas que reciben una fecha y aún no tienen recordatorio.",
-    "badge": "Mostrar en el icono cuántas tareas hay para hoy"
+    "badge": "Mostrar en el icono cuántas tareas hay para hoy",
+    "email": "Correo",
+    "emailHint": "Opcional. Otras personas de este servidor pueden invitarte a sus listas con él. No se verifica ni se envían correos.",
+    "emailSaved": "Correo guardado.",
+    "emailTaken": "Otra cuenta ya usa ese correo.",
+    "emailInvalid": "Escribe un correo válido o déjalo vacío."
   },
   "focus": {
     "title": "Pomodoro",
@@ -410,5 +417,57 @@
     "endedOthers_one": "Se cerró {{count}} sesión.",
     "endedOthers_other": "Se cerraron {{count}} sesiones.",
     "logout": "Cerrar sesión aquí"
+  },
+  "sharing": {
+    "share": "Compartir",
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} personas",
+    "title": "Personas de la lista",
+    "inviteLabel": "Invitar por correo o usuario",
+    "invitePlaceholder": "correo@ejemplo.com o usuario",
+    "invite": "Invitar",
+    "inviteHint": "Escribe el correo o el usuario exacto de alguien de este servidor. Verá la invitación al entrar y podrá aceptarla.",
+    "invited": "Invitación enviada a {{name}}.",
+    "memberHint": "Lista de {{owner}}. Puedes editar sus tareas; solo su dueño puede renombrarla, borrarla o invitar.",
+    "members": "Personas",
+    "owner": "Propietario",
+    "member": "Miembro",
+    "pending": "Invitación pendiente",
+    "remove": "Quitar a {{name}} de la lista",
+    "removeShort": "Quitar",
+    "cancelInvite": "Cancelar la invitación de {{name}}",
+    "cancel": "Cancelar invitación",
+    "leave": "Salir de la lista",
+    "leaveTitle": "¿Salir de la lista?",
+    "leaveBody": "Dejarás de ver «{{name}}» y sus tareas. Tus recordatorios y asignaciones en ella se quitarán.",
+    "sharedBy": "Compartida por {{owner}}",
+    "sharedMark": "Lista compartida",
+    "invitations": "Invitaciones",
+    "invitationText": "{{name}} te invita a «{{list}}».",
+    "someone": "Alguien",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "errors": {
+      "load": "No pudimos cargar las personas de la lista.",
+      "generic": "No pudimos completar la acción. Inténtalo de nuevo.",
+      "userNotFound": "No hay nadie con ese correo o usuario en este servidor.",
+      "alreadyMember": "Esa persona ya está en la lista o tiene una invitación pendiente.",
+      "self": "No puedes invitarte a ti mismo.",
+      "limit": "La lista llegó al máximo de 20 personas.",
+      "rateLimited": "Enviaste muchas invitaciones; espera un rato.",
+      "inbox": "La Entrada no se puede compartir."
+    }
+  },
+  "assign": {
+    "title": "Asignar",
+    "search": "Buscar persona por correo o usuario",
+    "placeholder": "Buscar por correo o usuario",
+    "people": "Personas de la lista",
+    "nobody": "Sin asignar.",
+    "assignedTo": "Asignada a {{name}}",
+    "unassign": "Quitar asignación",
+    "noMatch": "Nadie de la lista coincide.",
+    "error": "No pudimos guardar la asignación.",
+    "rowLabel": "Asignada a {{name}}"
   }
 }

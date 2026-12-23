@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { reminders } from '../../db/schema.js';
 
-/** Creates or replaces the task's single reminder and leaves it `pending` (D-006). */
+/** Creates or replaces the person's reminder of a task and leaves it `pending` (D-006). */
 export async function upsertReminder(
   db: Database,
   values: {
@@ -17,7 +17,7 @@ export async function upsertReminder(
     .insert(reminders)
     .values(values)
     .onConflictDoUpdate({
-      target: reminders.taskId,
+      target: [reminders.taskId, reminders.userId],
       set: {
         remindAt: values.remindAt,
         timeZone: values.timeZone,
@@ -28,6 +28,6 @@ export async function upsertReminder(
     });
 }
 
-export async function deleteReminder(db: Database, taskId: string) {
-  await db.delete(reminders).where(eq(reminders.taskId, taskId));
+export async function deleteReminder(db: Database, taskId: string, userId: string) {
+  await db.delete(reminders).where(and(eq(reminders.taskId, taskId), eq(reminders.userId, userId)));
 }

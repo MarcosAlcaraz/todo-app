@@ -14,6 +14,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { api } from '../../api/client';
+import { AssignSection } from './AssignSection';
 import { ReminderSection } from './ReminderSection';
 import { ScheduleSection } from './ScheduleSection';
 import { byPosition, mergeById } from './order';
@@ -25,6 +26,8 @@ export interface TaskDetailProps {
   onTaskChange: (task: TaskDto) => void;
   onTagDeleted: (tagId: string) => void;
   otherLists: ListDto[];
+  /** The task's own list (shared-lists: decides whether «Assign» shows). */
+  list?: ListDto;
   onMove: (listId: string) => void;
   onSave: (title: string, notes: string) => void;
   onDelete: () => void;
@@ -39,6 +42,7 @@ export function TaskDetail({
   onTaskChange,
   onTagDeleted,
   otherLists,
+  list,
   onMove,
   onSave,
   onDelete,
@@ -76,6 +80,7 @@ export function TaskDetail({
           </select>
         </label>
       )}
+      <AssignSection task={task} list={list} onChange={onTaskChange} />
       <ScheduleSection task={task} onChange={onTaskChange} />
       <ReminderSection task={task} onChange={onReminder} />
       {!task.completed && (

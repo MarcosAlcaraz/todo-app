@@ -24,6 +24,7 @@ function task(id: string, position: string, extra: Partial<TaskDto> = {}): TaskD
     someday: false,
     priority: 0,
     recurrence: null,
+    assignee: null,
     ...extra,
   };
 }

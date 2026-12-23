@@ -46,7 +46,7 @@ describe.skipIf(!baseUrl)('reminders schema migration', () => {
     return { userId, listId, taskId };
   }
 
-  it('applies defaults and rejects a second reminder for the same task', async () => {
+  it('applies defaults and rejects a second reminder for the same task and person', async () => {
     const { userId, taskId } = await seed();
     const row = (
       await t.pool.query('SELECT status, sent_at FROM reminders WHERE task_id = $1', [taskId])
@@ -58,7 +58,7 @@ describe.skipIf(!baseUrl)('reminders schema migration', () => {
         `INSERT INTO reminders (task_id, user_id, remind_at, time_zone) VALUES ($1, $2, now(), 'UTC')`,
         [taskId, userId],
       ),
-    ).rejects.toThrow(/reminders_task_id_uq/);
+    ).rejects.toThrow(/reminders_task_user_uq/);
   });
 
   it('cascades task, list and user deletes to the reminder', async () => {

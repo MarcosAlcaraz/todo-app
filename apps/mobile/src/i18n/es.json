@@ -128,7 +128,18 @@
     "generic": "No se pudo completar la acción. Inténtalo de nuevo.",
     "load": "No se pudieron cargar los datos.",
     "invalidReminder": "Esa fecha no sirve para un recordatorio: debe ser futura.",
-    "taskCompleted": "La tarea está completada: no admite recordatorio."
+    "taskCompleted": "La tarea está completada: no admite recordatorio.",
+    "sharing": {
+      "userNotFound": "No hay nadie con ese correo o usuario en este servidor.",
+      "alreadyMember": "Esa persona ya está en la lista o tiene una invitación pendiente.",
+      "self": "No puedes invitarte a ti mismo.",
+      "inbox": "La Entrada no se puede compartir.",
+      "limit": "La lista llegó al máximo de 20 personas.",
+      "rateLimited": "Enviaste muchas invitaciones; espera un rato.",
+      "notMember": "Esa persona ya no está en la lista.",
+      "emailTaken": "Otra cuenta ya usa ese correo.",
+      "emailInvalid": "Escribe un correo válido o déjalo vacío."
+    }
   },
   "reminders": {
     "title": "Recordatorio",
@@ -243,12 +254,14 @@
   "views": {
     "today": "Hoy",
     "upcoming": "Próximas",
+    "assigned": "Asignadas a mí",
     "completed": "Completadas",
     "more": "Cargar más",
     "empty": {
       "today": "Nada para hoy. 🎉",
       "upcoming": "Nada en los próximos 7 días.",
-      "completed": "Aún no has completado tareas."
+      "completed": "Aún no has completado tareas.",
+      "assigned": "No tienes tareas asignadas."
     }
   },
   "process": {
@@ -292,7 +305,10 @@
     "defaultReminder": "Recordatorio por defecto",
     "noDefault": "Ninguno",
     "defaultReminderHint": "Se añade a las tareas que reciben una fecha y aún no tienen recordatorio.",
-    "badge": "Contador de tareas de hoy en el icono"
+    "badge": "Contador de tareas de hoy en el icono",
+    "email": "Correo",
+    "emailHint": "Opcional. Otras personas de este servidor pueden invitarte a sus listas con él. No se verifica ni se envían correos.",
+    "emailSaved": "Correo guardado."
   },
   "focus": {
     "title": "Enfoque",
@@ -358,5 +374,45 @@
     "endedOthers_one": "Se cerró {{count}} sesión.",
     "endedOthers_other": "Se cerraron {{count}} sesiones.",
     "logout": "Cerrar sesión aquí"
+  },
+  "sharing": {
+    "share": "Compartir",
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} personas",
+    "title": "Personas de «{{name}}»",
+    "invite": "Invitar a alguien",
+    "inviteLabel": "Correo o usuario",
+    "inviteConfirm": "Invitar",
+    "inviteHint": "Escribe el correo o el usuario exacto de alguien de este servidor. Verá la invitación al abrir la app.",
+    "owner": "Propietario",
+    "member": "Miembro",
+    "pending": "Invitación pendiente",
+    "removeTitle": "¿Quitar a {{name}}?",
+    "removeBody": "{{name}} dejará de ver la lista y sus tareas.",
+    "remove": "Quitar",
+    "cancelTitle": "¿Cancelar la invitación de {{name}}?",
+    "cancelInvite": "Cancelar invitación",
+    "leave": "Salir de la lista",
+    "leaveTitle": "¿Salir de la lista?",
+    "leaveBody": "Dejarás de ver «{{name}}» y sus tareas. Tus recordatorios y asignaciones en ella se quitarán.",
+    "sharedBy": "de {{owner}}",
+    "sharedMark": "Lista compartida",
+    "invitations_one": "Tienes una invitación",
+    "invitations_other": "Tienes {{count}} invitaciones",
+    "invitationText": "{{name}} te invita a «{{list}}».",
+    "someone": "Alguien",
+    "accept": "Aceptar",
+    "decline": "Rechazar"
+  },
+  "assign": {
+    "title": "Asignar",
+    "search": "Buscar persona por correo o usuario",
+    "placeholder": "Buscar por correo o usuario",
+    "nobody": "Sin asignar.",
+    "assignedTo": "Asignada a {{name}}",
+    "unassign": "Quitar",
+    "noMatch": "Nadie de la lista coincide.",
+    "pick": "Asignar a {{name}}",
+    "rowLabel": "Asignada a {{name}}"
   }
 }

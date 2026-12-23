@@ -9,6 +9,7 @@ import { and, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
 import type { Database } from '../../db/client.js';
 import { focusSessions, tasks } from '../../db/schema.js';
+import { taskVisibleTo } from '../../lib/access.js';
 import type { FieldCipher } from '../../lib/crypto.js';
 import { bodyOf, isUuid, sendError } from '../../lib/http.js';
 
@@ -53,7 +54,7 @@ export const focusPlugin: FastifyPluginCallback<{ db: Database; cipher: FieldCip
       const [task] = await db
         .select({ id: tasks.id })
         .from(tasks)
-        .where(and(eq(tasks.id, body.taskId), eq(tasks.userId, owner)))
+        .where(and(eq(tasks.id, body.taskId), taskVisibleTo(owner)))
         .limit(1);
       // Someone else's task or a deleted one: same answer, never 403.
       if (!task) return sendError(reply, 404, 'not_found', 'Not found');

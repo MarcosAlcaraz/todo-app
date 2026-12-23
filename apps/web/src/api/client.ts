@@ -33,6 +33,10 @@ import type {
   ReorderTagsRequest,
   MergeTagRequest,
   VapidPublicKeyResponse,
+  InvitationDto,
+  InvitationsResponse,
+  ListMemberDto,
+  ListMembersResponse,
 } from '@todo/shared';
 
 export interface ApiUser {
@@ -116,6 +120,21 @@ export const api = {
     reset: (id: string): Promise<ListDto> =>
       post<ListResponse>(`/lists/${id}/reset`, {}).then((r) => r.list),
     remove: (id: string) => request<void>(`/lists/${id}`, { method: 'DELETE' }),
+    /** shared-lists: owner and accepted members (pending invitations too, for the owner). */
+    members: (id: string): Promise<ListMemberDto[]> =>
+      request<ListMembersResponse>(`/lists/${id}/members`).then((r) => r.members),
+    /** Invites someone by exact email or username; they must accept. */
+    invite: (id: string, identifier: string): Promise<ListMemberDto> =>
+      post<{ member: ListMemberDto }>(`/lists/${id}/members`, { identifier }).then((r) => r.member),
+    /** The owner removes someone or cancels an invitation; with my own id, I leave the list. */
+    removeMember: (id: string, userId: string) =>
+      request<void>(`/lists/${id}/members/${userId}`, { method: 'DELETE' }),
+  },
+  invitations: {
+    list: (): Promise<InvitationDto[]> =>
+      request<InvitationsResponse>('/me/invitations').then((r) => r.invitations),
+    accept: (listId: string) => post<void>(`/me/invitations/${listId}/accept`, {}),
+    decline: (listId: string) => post<void>(`/me/invitations/${listId}/decline`, {}),
   },
   tasks: {
     /** With a non-blank `q` the API returns only matches; `includeCompleted` adds the done ones. */

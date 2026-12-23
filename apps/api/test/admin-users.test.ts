@@ -40,6 +40,7 @@ describe.skipIf(!baseUrl)('GET /admin/users', () => {
     expect(body.items).toHaveLength(2);
     expect(Object.keys(body.items[0]).sort()).toEqual([
       'createdAt',
+      'email',
       'id',
       'lastAccessAt',
       'role',

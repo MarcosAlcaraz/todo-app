@@ -4,7 +4,13 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { baseUrl, buildTestApp, createTestDb, signUp, type TestDb } from './helpers.js';
 
-const SECRETS = ['Comprar leche', 'Notas privadas de la compra', 'Lista Secreta Ñandú'];
+const SECRETS = [
+  'Comprar leche',
+  'Notas privadas de la compra',
+  'Lista Secreta Ñandú',
+  // shared-lists: the account email is encrypted too; only its HMAC fingerprint is stored.
+  'ana.secreta@example.com',
+];
 
 describe.skipIf(!baseUrl)('encryption at rest', () => {
   let t: TestDb;
@@ -14,7 +20,7 @@ describe.skipIf(!baseUrl)('encryption at rest', () => {
   let listId: string;
   const logs: string[] = [];
 
-  const call = (method: 'GET' | 'POST', url: string, payload?: unknown) =>
+  const call = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown) =>
     app.inject({ method, url: `/api/v1${url}`, headers: auth, payload: payload as object });
 
   beforeAll(async () => {
@@ -35,6 +41,7 @@ describe.skipIf(!baseUrl)('encryption at rest', () => {
     });
     taskId = task.json().task.id;
     await call('POST', `/lists/${listId}/tasks`, { title: 'Otra tarea intacta' });
+    await call('PATCH', '/me/preferences', { email: SECRETS[3] });
   });
   afterAll(async () => {
     await app?.close();
@@ -49,6 +56,15 @@ describe.skipIf(!baseUrl)('encryption at rest', () => {
     for (const stored of [task.title_enc, task.notes_enc, list.name_enc] as string[]) {
       expect(stored.startsWith('v1.')).toBe(true);
       for (const secret of SECRETS) expect(stored).not.toContain(secret);
+    }
+  });
+
+  it('stores the email encrypted with a keyed fingerprint (shared-lists C1.3)', async () => {
+    const user = (await t.pool.query('SELECT email_enc, email_hash FROM users')).rows[0];
+    expect(user.email_enc.startsWith('v1.')).toBe(true);
+    expect(user.email_hash).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    for (const stored of [user.email_enc, user.email_hash] as string[]) {
+      expect(stored).not.toContain('ana.secreta');
     }
   });
 
