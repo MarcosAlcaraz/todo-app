@@ -40,17 +40,20 @@ export function Button({
   onPress,
   busy,
   variant = 'primary',
+  accessibilityHint,
 }: {
   title: string;
   onPress: () => void;
   busy?: boolean;
   variant?: 'primary' | 'plain';
+  accessibilityHint?: string;
 }) {
   const theme = useTheme();
   const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ busy: !!busy, disabled: !!busy }}
       disabled={busy}
       onPress={onPress}

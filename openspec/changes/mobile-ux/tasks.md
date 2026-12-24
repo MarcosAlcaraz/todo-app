@@ -25,3 +25,6 @@
 - [x] 7.1 Bienvenida y versión 0.16.0
   - **Acceptance:** U6 (se comprueba en teléfono, igual que U1, U3 y U4)
   - **Verification gate:** cmd:expo export --platform android
+
+- [x] 8.1 Ajustes 0.16.1: sin borde de color en filas, alta rápida más simple en una fila, enlace a GitHub
+  - **Verification gate:** cmd:pnpm --filter @todo/mobile typecheck && pnpm --filter @todo/mobile lint

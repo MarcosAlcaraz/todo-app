@@ -63,3 +63,13 @@ App `0.16.0`.
 - U4: cada lista de inicio tiene ⋮ con sus opciones; el detalle de tarea tiene ⋮ con Mover / Enfocarme / Borrar.
 - U5: los campos muestran etiqueta o ejemplo y una ayuda que explica qué escribir.
 - U6: la bienvenida aparece la primera vez y no vuelve a salir.
+
+## Ajustes tras probarla (app `0.16.1`)
+
+Comentarios de usuarios sobre la 0.16.0:
+
+- El color de «Mañana» y «Borrar» asomaba por el borde derecho de cada tarea. Ahora solo se ve al deslizar.
+- Se quita la línea de ayuda bajo «Agregar una tarea»; solo aparece cuando hay fecha o estrella.
+- El campo dice solo «Agregar una tarea».
+- Hoy / Mañana / ★ van en una sola fila con desplazamiento horizontal.
+- La cuenta tiene un botón «Ver el proyecto en GitHub».

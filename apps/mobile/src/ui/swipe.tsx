@@ -96,6 +96,12 @@ export function SwipeRow({
   }, [swipe, actionsWidth, onSwipeRight]);
   const { x, settle, responder } = swipe;
 
+  // Uncovered only while the row moves: at rest no color peeks out at the rounded corners.
+  const actionsOpacity = x.interpolate({
+    inputRange: [-1, 0],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
   const completeOpacity = x.interpolate({
     inputRange: [0, SWIPE_COMPLETE_AT],
     outputRange: [0, 1],
@@ -118,7 +124,7 @@ export function SwipeRow({
         </Animated.View>
       )}
       {actions.length > 0 && (
-        <View style={[styles.under, styles.right]}>
+        <Animated.View style={[styles.under, styles.right, { opacity: actionsOpacity }]}>
           {actions.map((action) => (
             <Pressable
               key={action.key}
@@ -138,7 +144,7 @@ export function SwipeRow({
               </Text>
             </Pressable>
           ))}
-        </View>
+        </Animated.View>
       )}
       <Animated.View style={{ transform: [{ translateX: x }] }} {...responder.panHandlers}>
         {children}

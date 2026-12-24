@@ -500,8 +500,6 @@
     "hint": "Type the name or email of someone on this list."
   },
   "quickAdd": {
-    "placeholder": "New task… e.g. «Call mom tomorrow 6pm»",
-    "hint": "Type and press Enter. Understands «today», «tomorrow», «on Friday» and times like «9am» or «18:30».",
     "preview": "Will be created for {{what}}"
   },
   "welcome": {
@@ -525,5 +523,9 @@
       "title": "Everything one tap away",
       "body": "The ⋮ button opens the options: share a list, group it, move a task… And if you make a mistake, tap «Undo»."
     }
+  },
+  "about": {
+    "github": "View the project on GitHub",
+    "githubHint": "Opens the app's code, news and releases in the browser."
   }
 }
