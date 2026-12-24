@@ -35,13 +35,68 @@ describe('web App', () => {
   it('applies and remembers the theme and accent chosen on this device', async () => {
     renderApp();
     await userEvent.selectOptions(screen.getByLabelText('Tema'), 'dark');
-    await userEvent.selectOptions(screen.getByLabelText('Color'), 'teal');
+    await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
+    await userEvent.click(screen.getByRole('button', { name: 'Verde azulado' }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('teal');
     expect(window.localStorage.getItem('todo.theme')).toBe('dark');
     expect(window.localStorage.getItem('todo.accent')).toBe('teal');
     await userEvent.selectOptions(screen.getByLabelText('Tema'), 'system');
     expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it('accepts any colour and derives readable tones from it', async () => {
+    renderApp();
+    await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
+    await userEvent.type(screen.getByLabelText('Código de color (#rrggbb)'), 'E91E63');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar' }));
+    const root = document.documentElement;
+    expect(root.dataset.accent).toBe('custom');
+    expect(root.style.getPropertyValue('--accent-light')).toMatch(/^#[0-9a-f]{6}$/);
+    expect(window.localStorage.getItem('todo.accent')).toBe('#e91e63');
+    // Back to a preset: the custom variables go away.
+    await userEvent.click(screen.getByRole('button', { name: 'Azul' }));
+    expect(root.dataset.accent).toBe('blue');
+    expect(root.style.getPropertyValue('--accent-light')).toBe('');
+  });
+
+  it("uses the account's colour when signed in and saves changes to it", async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        const body = url.endsWith('/auth/session')
+          ? {
+              user: {
+                id: 'u1',
+                username: 'ana',
+                role: 'user',
+                mustChangePassword: false,
+                welcomeDismissed: true,
+              },
+            }
+          : url.endsWith('/me/preferences')
+            ? {
+                preferences: {
+                  defaultReminderMinutes: null,
+                  timeZone: null,
+                  email: null,
+                  accent: init?.method === 'PATCH' ? 'green' : '#336699',
+                },
+              }
+            : {};
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    renderApp();
+    await vi.waitFor(() => expect(document.documentElement.dataset.accent).toBe('custom'));
+    expect(window.localStorage.getItem('todo.accent')).toBe('#336699');
+    await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
+    await userEvent.click(screen.getByRole('button', { name: 'Verde' }));
+    const patch = calls.find((c) => c.init?.method === 'PATCH');
+    expect(patch?.url).toMatch(/\/me\/preferences$/);
+    expect(JSON.parse(String(patch?.init?.body))).toEqual({ accent: 'green' });
   });
 
   it('switches to English without reload, persists the choice and updates <html lang>', async () => {

@@ -1,15 +1,23 @@
 import {
-  ACCENTS,
+  accentShades,
   DEFAULT_ACCENT,
-  isAccentId,
+  isAccentChoice,
   isThemePreference,
   RADIUS,
   SURFACES,
-  type AccentId,
+  type AccentChoice,
   type ThemePreference,
 } from '@todo/shared';
 import * as SecureStore from 'expo-secure-store';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
 
 // Same tokens as the web (packages/shared/src/brand.ts): surfaces per mode plus the chosen accent.
@@ -55,8 +63,8 @@ export const font = {
   bold: 'Inter_700Bold',
 } as const;
 
-export function buildTheme(mode: 'light' | 'dark', accent: AccentId): Theme {
-  return { ...base[mode], ...ACCENTS[accent][mode], dark: mode === 'dark' };
+export function buildTheme(mode: 'light' | 'dark', accent: AccentChoice): Theme {
+  return { ...base[mode], ...accentShades(accent)[mode], dark: mode === 'dark' };
 }
 
 const THEME_KEY = 'todo.theme';
@@ -65,9 +73,10 @@ const ACCENT_KEY = 'todo.accent';
 interface AppearanceValue {
   theme: Theme;
   preference: ThemePreference;
-  accent: AccentId;
+  accent: AccentChoice;
   setPreference(value: ThemePreference): void;
-  setAccent(value: AccentId): void;
+  /** Applies and stores the colour on this phone (the account copy is saved by the caller). */
+  setAccent(value: AccentChoice): void;
 }
 
 const AppearanceContext = createContext<AppearanceValue | null>(null);
@@ -76,7 +85,7 @@ const AppearanceContext = createContext<AppearanceValue | null>(null);
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const scheme = useColorScheme();
   const [preference, setPreference] = useState<ThemePreference>('system');
-  const [accent, setAccent] = useState<AccentId>(DEFAULT_ACCENT);
+  const [accent, setAccent] = useState<AccentChoice>(DEFAULT_ACCENT);
 
   useEffect(() => {
     let alive = true;
@@ -86,11 +95,17 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     ]).then(([storedTheme, storedAccent]) => {
       if (!alive) return;
       if (isThemePreference(storedTheme)) setPreference(storedTheme);
-      if (isAccentId(storedAccent)) setAccent(storedAccent);
+      if (isAccentChoice(storedAccent)) setAccent(storedAccent);
     });
     return () => {
       alive = false;
     };
+  }, []);
+
+  // Stable, so effects that sync the colour do not re-run on every change.
+  const chooseAccent = useCallback((next: AccentChoice) => {
+    setAccent(next);
+    void SecureStore.setItemAsync(ACCENT_KEY, next);
   }, []);
 
   const value = useMemo<AppearanceValue>(() => {
@@ -103,12 +118,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         setPreference(next);
         void SecureStore.setItemAsync(THEME_KEY, next);
       },
-      setAccent(next) {
-        setAccent(next);
-        void SecureStore.setItemAsync(ACCENT_KEY, next);
-      },
+      setAccent: chooseAccent,
     };
-  }, [preference, accent, scheme]);
+  }, [preference, accent, scheme, chooseAccent]);
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
 }

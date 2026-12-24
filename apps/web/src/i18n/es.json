@@ -192,7 +192,16 @@
       "green": "Verde",
       "amber": "Ámbar",
       "graphite": "Grafito"
-    }
+    },
+    "accentOpen": "Elegir el color de la app",
+    "presets": "Colores de la app",
+    "palette": "Más colores",
+    "anyColor": "Cualquier color",
+    "picker": "Selector de color",
+    "hex": "Código de color (#rrggbb)",
+    "apply": "Usar",
+    "syncHint": "Se guarda en tu cuenta: la app Android usará el mismo color.",
+    "localHint": "Se recuerda en este navegador. Al iniciar sesión se usa el color de tu cuenta."
   },
   "schedule": {
     "title": "Planificación",

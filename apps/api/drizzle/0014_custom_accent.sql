@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "accent" text;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_accent_format" CHECK ("users"."accent" IS NULL OR "users"."accent" ~ '^([a-z]{3,16}|#[0-9a-f]{6})$');

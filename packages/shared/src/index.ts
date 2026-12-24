@@ -2,6 +2,7 @@
  * Shared contracts between the API, the web app and the admin panel:
  * API prefix, supported locales and (later) request/response types.
  */
+import type { AccentChoice } from './brand.js';
 export const API_PREFIX = '/api/v1';
 
 export const SUPPORTED_LOCALES = ['es', 'en'] as const;
@@ -166,6 +167,8 @@ export interface Preferences {
   timeZone: string | null;
   /** shared-lists: optional email others can invite me by; null = none. */
   email: string | null;
+  /** custom-accent: app colour shared by the web and the app; null = not chosen (each keeps its own). */
+  accent: AccentChoice | null;
 }
 export interface PreferencesResponse {
   preferences: Preferences;

@@ -52,6 +52,8 @@ export const users = pgTable(
     // shared-lists: optional email, encrypted (ADR-004) plus an HMAC blind index for lookups.
     emailEnc: text('email_enc'),
     emailHash: text('email_hash'),
+    // custom-accent: app colour shared by the web and the app (preset id or #rrggbb); null = none.
+    accent: text('accent'),
   },
   (t) => [
     uniqueIndex('users_username_uq').on(t.username),
@@ -62,6 +64,10 @@ export const users = pgTable(
     check(
       'users_default_reminder_range',
       sql`${t.defaultReminderMinutes} IS NULL OR ${t.defaultReminderMinutes} BETWEEN 0 AND 10080`,
+    ),
+    check(
+      'users_accent_format',
+      sql`${t.accent} IS NULL OR ${t.accent} ~ '^([a-z]{3,16}|#[0-9a-f]{6})$'`,
     ),
   ],
 );
