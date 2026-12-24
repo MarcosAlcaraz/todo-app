@@ -356,16 +356,19 @@ function Sheet({
   title,
   onClose,
   children,
+  top = false,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Sheets with a text field sit high, where the keyboard never covers them. */
+  top?: boolean;
 }) {
   const theme = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, top && styles.backdropTop]}>
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.text }]}>
             {title}
@@ -423,7 +426,7 @@ export function PromptDialog({
     else onClose();
   }
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet visible={visible} title={title} onClose={onClose} top>
       <TextInput
         accessibilityLabel={label}
         placeholder={label}
@@ -566,6 +569,7 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
+  backdropTop: { justifyContent: 'flex-start', paddingTop: 72 },
   sheet: { borderRadius: radius.lg, padding: 20, gap: 12 },
   sheetTitle: { fontSize: 20, fontFamily: font.bold },
   headerButton: { fontSize: 16, fontFamily: font.semibold, paddingHorizontal: 4 },

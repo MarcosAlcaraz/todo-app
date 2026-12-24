@@ -172,7 +172,10 @@
     "tagColor6": "purple",
     "tagColor7": "brown",
     "groupPriority": "Priority",
-    "groupDue": "Date"
+    "groupDue": "Date",
+    "dragToList": "Drag “{{title}}” to another list",
+    "dragOverList": "“{{title}}” is over the list “{{list}}”. Drop to move it there.",
+    "movedToList": "“{{title}}” moved to “{{list}}”."
   },
   "appearance": {
     "theme": "Theme",

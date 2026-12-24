@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../api/client';
+import { ListDropTarget, TaskDndProvider } from '../tasks/TaskDnd';
 import { TasksPanel } from '../tasks/TasksPanel';
 import { ProcessInbox } from '../views/ProcessInbox';
 import { ViewPanel } from '../views/ViewPanel';
@@ -269,130 +270,146 @@ export function ListsPage({ process = false }: { process?: boolean }) {
       </>
     );
 
+  // drag-to-list: with a list open, its tasks can be dropped on any other list of the sidebar.
+  const listOpen = Boolean(current && !kind && !process);
+  const canDropOn = (id: string) => listOpen && id !== current?.id;
+
   return (
-    <section data-testid="task-list-home" aria-label={t('auth.home.label')} className="lists-page">
-      <nav aria-label={t('lists.sidebar')} className="sidebar">
-        <Invitations onAccepted={(id) => void reloadLists(id)} />
-        <ul className="view-links" aria-label={t('views.title')}>
-          {TASK_VIEW_KINDS.map((k) => (
-            <li key={k}>
-              <Link to={`/views/${k}`} aria-current={k === kind ? 'page' : undefined}>
-                {t(`views.${k}`)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <h2>{t('lists.sidebar')}</h2>
-        {loadFailed && <p role="alert">{t('lists.loadError')}</p>}
-        <ul>
-          {tree.active.map(({ list, children }) => (
-            <li key={list.id}>
-              {renderItem(list)}
-              {children.length > 0 && (
-                <ul className="sublists" aria-label={t('lists.sublistsOf', { name: list.name })}>
-                  {children.map((child) => (
-                    <li key={child.id}>{renderItem(child)}</li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-        {tree.archived.length > 0 && (
-          <details className="archived-lists">
-            <summary>{t('lists.archived', { count: tree.archived.length })}</summary>
-            <ul>
-              {tree.archived.map((list) => (
-                <li key={list.id}>
-                  <span className="list-name">{list.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`${t('lists.restore')}: ${list.name}`}
-                    onClick={() => void restore(list)}
-                  >
-                    {t('lists.restore')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <Link to="/tags" className="tags-link">
-          {t('tagsPage.title')}
-        </Link>
-        <Link to="/focus" className="tags-link">
-          {t('focus.title')}
-        </Link>
-        <Link to="/settings" className="tags-link">
-          {t('settings.title')}
-        </Link>
-        {creating ? (
-          <form onSubmit={(e) => void createList(e)}>
-            <input
-              aria-label={t('lists.newName')}
-              value={newName}
-              maxLength={LIST_NAME_MAX}
-              autoFocus
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <button type="submit">{t('lists.create')}</button>
-            <button type="button" onClick={() => setCreating(false)}>
-              {t('lists.cancel')}
+    <TaskDndProvider lists={lists ?? []} onMoved={() => void reloadLists()}>
+      <section
+        data-testid="task-list-home"
+        aria-label={t('auth.home.label')}
+        className="lists-page"
+      >
+        <nav aria-label={t('lists.sidebar')} className="sidebar">
+          <Invitations onAccepted={(id) => void reloadLists(id)} />
+          <ul className="view-links" aria-label={t('views.title')}>
+            {TASK_VIEW_KINDS.map((k) => (
+              <li key={k}>
+                <Link to={`/views/${k}`} aria-current={k === kind ? 'page' : undefined}>
+                  {t(`views.${k}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2>{t('lists.sidebar')}</h2>
+          {loadFailed && <p role="alert">{t('lists.loadError')}</p>}
+          <ul>
+            {tree.active.map(({ list, children }) => (
+              <ListDropTarget key={list.id} listId={list.id} disabled={!canDropOn(list.id)}>
+                {renderItem(list)}
+                {children.length > 0 && (
+                  <ul className="sublists" aria-label={t('lists.sublistsOf', { name: list.name })}>
+                    {children.map((child) => (
+                      <ListDropTarget
+                        key={child.id}
+                        listId={child.id}
+                        disabled={!canDropOn(child.id)}
+                      >
+                        {renderItem(child)}
+                      </ListDropTarget>
+                    ))}
+                  </ul>
+                )}
+              </ListDropTarget>
+            ))}
+          </ul>
+          {tree.archived.length > 0 && (
+            <details className="archived-lists">
+              <summary>{t('lists.archived', { count: tree.archived.length })}</summary>
+              <ul>
+                {tree.archived.map((list) => (
+                  <li key={list.id}>
+                    <span className="list-name">{list.name}</span>
+                    <button
+                      type="button"
+                      aria-label={`${t('lists.restore')}: ${list.name}`}
+                      onClick={() => void restore(list)}
+                    >
+                      {t('lists.restore')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <Link to="/tags" className="tags-link">
+            {t('tagsPage.title')}
+          </Link>
+          <Link to="/focus" className="tags-link">
+            {t('focus.title')}
+          </Link>
+          <Link to="/settings" className="tags-link">
+            {t('settings.title')}
+          </Link>
+          {creating ? (
+            <form onSubmit={(e) => void createList(e)}>
+              <input
+                aria-label={t('lists.newName')}
+                value={newName}
+                maxLength={LIST_NAME_MAX}
+                autoFocus
+                onChange={(e) => setNewName(e.target.value)}
+              />
+              <button type="submit">{t('lists.create')}</button>
+              <button type="button" onClick={() => setCreating(false)}>
+                {t('lists.cancel')}
+              </button>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setCreating(true)}>
+              {t('lists.new')}
             </button>
-          </form>
-        ) : (
-          <button type="button" onClick={() => setCreating(true)}>
-            {t('lists.new')}
-          </button>
+          )}
+          {message && <p role="alert">{message}</p>}
+        </nav>
+        <div className="list-content">
+          {kind ? (
+            <ViewPanel key={kind} kind={kind} lists={lists ?? []} />
+          ) : process ? (
+            inbox && <ProcessInbox inbox={inbox} lists={lists ?? []} />
+          ) : current ? (
+            <>
+              {current.inbox && current.taskCount > current.doneCount && (
+                <Link to="/inbox/process" className="process-link">
+                  {t('process.start')}
+                </Link>
+              )}
+              <ListSettings
+                key={`settings-${current.id}`}
+                list={current}
+                lists={lists ?? []}
+                onChange={(updated, refetch) => void onListChange(updated, refetch)}
+                onReset={() => setResetCount((n) => n + 1)}
+                onMembersChanged={() => void reloadLists()}
+                onLeft={() => leftList(current.id)}
+              />
+              <TasksPanel
+                key={`${current.id}-${resetCount}`}
+                onProgress={onProgress}
+                listId={current.id}
+                listName={current.name}
+                viewMode={current.viewMode}
+                lists={lists ?? []}
+                onViewModeChange={replaceList}
+              />
+            </>
+          ) : (
+            lists && lists.length === 0 && <p>{t('lists.empty')}</p>
+          )}
+        </div>
+        {deleting && (
+          <ConfirmDialog
+            title={t('lists.deleteTitle')}
+            body={t('lists.deleteBody', { name: deleting.name })}
+            confirmLabel={t('lists.deleteConfirm')}
+            cancelLabel={t('lists.cancel')}
+            busy={busy}
+            onConfirm={() => void confirmDelete(deleting)}
+            onCancel={() => setDeleting(null)}
+          />
         )}
-        {message && <p role="alert">{message}</p>}
-      </nav>
-      <div className="list-content">
-        {kind ? (
-          <ViewPanel key={kind} kind={kind} lists={lists ?? []} />
-        ) : process ? (
-          inbox && <ProcessInbox inbox={inbox} lists={lists ?? []} />
-        ) : current ? (
-          <>
-            {current.inbox && current.taskCount > current.doneCount && (
-              <Link to="/inbox/process" className="process-link">
-                {t('process.start')}
-              </Link>
-            )}
-            <ListSettings
-              key={`settings-${current.id}`}
-              list={current}
-              lists={lists ?? []}
-              onChange={(updated, refetch) => void onListChange(updated, refetch)}
-              onReset={() => setResetCount((n) => n + 1)}
-              onMembersChanged={() => void reloadLists()}
-              onLeft={() => leftList(current.id)}
-            />
-            <TasksPanel
-              key={`${current.id}-${resetCount}`}
-              onProgress={onProgress}
-              listId={current.id}
-              listName={current.name}
-              viewMode={current.viewMode}
-              lists={lists ?? []}
-              onViewModeChange={replaceList}
-            />
-          </>
-        ) : (
-          lists && lists.length === 0 && <p>{t('lists.empty')}</p>
-        )}
-      </div>
-      {deleting && (
-        <ConfirmDialog
-          title={t('lists.deleteTitle')}
-          body={t('lists.deleteBody', { name: deleting.name })}
-          confirmLabel={t('lists.deleteConfirm')}
-          cancelLabel={t('lists.cancel')}
-          busy={busy}
-          onConfirm={() => void confirmDelete(deleting)}
-          onCancel={() => setDeleting(null)}
-        />
-      )}
-    </section>
+      </section>
+    </TaskDndProvider>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '../../src/lib/api';
 import { dataErrorKey } from '../../src/i18n/errors';
@@ -18,6 +18,7 @@ import { byPosition, replaceById } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
 import { todo } from '../../src/session-context';
+import { KeyboardAwareScrollView } from '../../src/ui/keyboard';
 import { ReminderSection } from '../../src/ui/reminder';
 import { RepeatEditor } from '../../src/ui/repeat';
 import { ScheduleEditor } from '../../src/ui/schedule';
@@ -131,7 +132,7 @@ export default function TaskScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={[styles.fill, { backgroundColor: theme.bg }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         {error && <ErrorText>{t(error)}</ErrorText>}
         <View style={styles.titleRow}>
           <CheckBox
@@ -255,7 +256,7 @@ export default function TaskScreen() {
 
         <Button title={t('task.move')} variant="plain" onPress={() => setMoving(true)} />
         <Button title={t('task.delete')} variant="plain" onPress={remove} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <ChoiceDialog
         visible={moving}

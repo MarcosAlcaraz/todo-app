@@ -10,6 +10,7 @@ import { todo } from '../src/session-context';
 import { useAvailableUpdate } from '../src/updates';
 import { Body, Button, ErrorText } from '../src/ui/components';
 import { isShared } from '../src/lib/sharing';
+import { BrandTitle } from '../src/ui/brand';
 import { useListMenu } from '../src/ui/list-menu';
 import { Invitations } from '../src/ui/sharing';
 import { font, useTheme } from '../src/ui/theme';
@@ -104,6 +105,8 @@ export default function ListsScreen() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: theme.bg }}>
       <Stack.Screen
         options={{
+          // It's Done: the app icon and its name on the left of the lists screen.
+          headerTitle: () => <BrandTitle />,
           headerRight: () => (
             <View style={styles.headerRight}>
               {update && (

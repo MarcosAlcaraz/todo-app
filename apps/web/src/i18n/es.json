@@ -172,7 +172,10 @@
     "tagColor6": "morado",
     "tagColor7": "café",
     "groupPriority": "Prioridad",
-    "groupDue": "Fecha"
+    "groupDue": "Fecha",
+    "dragToList": "Arrastrar «{{title}}» a otra lista",
+    "dragOverList": "«{{title}}» está sobre la lista «{{list}}». Suelta para moverla allí.",
+    "movedToList": "«{{title}}» se movió a «{{list}}»."
   },
   "appearance": {
     "theme": "Tema",
