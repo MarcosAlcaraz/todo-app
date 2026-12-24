@@ -43,7 +43,9 @@ export default function ServerScreen() {
       <Body>{t('server.description')}</Body>
       <Field
         label={t('server.url')}
+        icon="globe-outline"
         placeholder={t('server.placeholder')}
+        hint={t('server.hint')}
         value={input}
         onChangeText={setInput}
         autoCapitalize="none"

@@ -1,5 +1,5 @@
 /** How long an action can be undone. */
-export const UNDO_MS = 5000;
+export const UNDO_MS = 8000;
 
 export interface UndoOffer {
   id: number;

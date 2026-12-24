@@ -1,13 +1,17 @@
 import { initialsOf, type TagDto, type TaskDto } from '@todo/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { uses24h } from '../clock';
 import { formatReminder } from '../lib/reminders';
-import { Button, ErrorText } from './components';
+import { Button } from './components';
+import { TextField } from './field';
+import { Icon, type IconName } from './icon';
 import { ScheduleMeta } from './schedule';
+import { SwipeRow, type SwipeAction } from './swipe';
 import { font, radius, useTheme } from './theme';
 
-/** Round check box; `label` is what a screen reader announces. */
+/** Round check box; `label` is what a screen reader announces. Checking it pops and vibrates. */
 export function CheckBox({
   checked,
   label,
@@ -18,20 +22,33 @@ export function CheckBox({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const [scale] = useState(() => new Animated.Value(1));
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
-      hitSlop={10}
-      onPress={onPress}
-      style={[
-        styles.check,
-        { borderColor: checked ? theme.accent : theme.text2 },
-        checked && { backgroundColor: theme.accent },
-      ]}
+      hitSlop={12}
+      onPress={() => {
+        if (!checked) {
+          Vibration.vibrate(12);
+          Animated.sequence([
+            Animated.timing(scale, { toValue: 1.25, duration: 90, useNativeDriver: true }),
+            Animated.spring(scale, { toValue: 1, bounciness: 14, useNativeDriver: true }),
+          ]).start();
+        }
+        onPress();
+      }}
     >
-      {checked && <Text style={[styles.checkMark, { color: theme.onAccent }]}>✓</Text>}
+      <Animated.View
+        style={[
+          styles.check,
+          { borderColor: checked ? theme.accent : theme.text2, transform: [{ scale }] },
+          checked && { backgroundColor: theme.accent },
+        ]}
+      >
+        {checked && <Icon name="checkmark" size={16} color={theme.onAccent} />}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -116,18 +133,25 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
   );
 }
 
-/** One task in a list: check box, title with stars/tags/subtask progress, and the star. */
+/**
+ * One task in a list: check box, title with its details, and the gestures: swipe right to complete,
+ * left for «Mañana» and «Borrar». The star is only shown when set (it is changed in the task).
+ */
 export function TaskRow({
   task,
   onToggle,
-  onStar,
   onOpen,
+  onTomorrow,
+  onDelete,
   listName,
 }: {
   task: TaskDto;
   onToggle: () => void;
-  onStar: () => void;
   onOpen: () => void;
+  /** Swipe left: move the due date to tomorrow. */
+  onTomorrow?: () => void;
+  /** Swipe left: delete (the screen offers «Deshacer»). */
+  onDelete?: () => void;
   /** Shown in cross-list views (Today, Upcoming, Completed). */
   listName?: string;
 }) {
@@ -145,14 +169,54 @@ export function TaskRow({
     task.someday ||
     task.startDate !== null ||
     task.assignee !== null;
-  return (
+
+  const actions: SwipeAction[] = [
+    ...(onTomorrow && !task.completed
+      ? [
+          {
+            key: 'tomorrow',
+            label: t('tasks.swipeTomorrow'),
+            icon: 'sunny-outline' as const,
+            color: theme.star,
+            onPress: onTomorrow,
+          },
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            key: 'delete',
+            label: t('common.delete'),
+            icon: 'trash-outline' as const,
+            color: theme.danger,
+            onPress: onDelete,
+          },
+        ]
+      : []),
+  ];
+  const a11yActions = [
+    { name: 'toggle', label: t(task.completed ? 'tasks.uncompleteShort' : 'tasks.completeShort') },
+    ...actions.map((action) => ({ name: action.key, label: action.label })),
+  ];
+
+  const row = (
     <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <CheckBox
         checked={task.completed}
         label={t(task.completed ? 'tasks.uncomplete' : 'tasks.complete', { title: task.title })}
         onPress={onToggle}
       />
-      <Pressable accessibilityRole="button" style={styles.rowMain} onPress={onOpen}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('tasks.rowHint')}
+        accessibilityActions={a11yActions}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'toggle') onToggle();
+          else actions.find((action) => action.key === e.nativeEvent.actionName)?.onPress();
+        }}
+        style={styles.rowMain}
+        onPress={onOpen}
+      >
         <Text
           style={[
             styles.rowTitle,
@@ -160,6 +224,11 @@ export function TaskRow({
             task.completed && styles.done,
           ]}
         >
+          {task.starred && (
+            <Text style={{ color: theme.star }} accessibilityLabel={t('task.starred')}>
+              {'★ '}
+            </Text>
+          )}
           {task.title}
         </Text>
         {hasMeta && (
@@ -170,7 +239,9 @@ export function TaskRow({
             <ScheduleMeta task={task} />
             {reminder && (
               <Text style={[styles.metaText, { color: theme.accent }]}>
-                {t('reminders.badge', { when: formatReminder(reminder, i18n.language) })}
+                {t('reminders.badge', {
+                  when: formatReminder(reminder, i18n.language, uses24h()),
+                })}
               </Text>
             )}
             {task.subtaskTotal > 0 && (
@@ -192,12 +263,17 @@ export function TaskRow({
           </View>
         )}
       </Pressable>
-      <StarButton
-        starred={task.starred}
-        label={t(task.starred ? 'tasks.unstar' : 'tasks.star', { title: task.title })}
-        onPress={onStar}
-      />
+      <Icon name="chevron-forward" size={18} color={theme.border} />
     </View>
+  );
+  return (
+    <SwipeRow
+      onSwipeRight={onToggle}
+      rightLabel={t(task.completed ? 'tasks.uncompleteShort' : 'tasks.completeShort')}
+      actions={actions}
+    >
+      {row}
+    </SwipeRow>
   );
 }
 
@@ -211,12 +287,17 @@ export function ListRow({
   indent = false,
   accessibilityHint,
   accessibilityLabel,
+  onMore,
+  moreLabel,
 }: {
   title: string;
   onPress: () => void;
   onLongPress?: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** Visible «⋮» button with the item's options (same as the long press). */
+  onMore?: () => void;
+  moreLabel?: string;
   /** Sub-list: shown indented under its parent. */
   indent?: boolean;
   accessibilityHint?: string;
@@ -239,6 +320,17 @@ export function ListRow({
       {leading}
       <Text style={[styles.rowTitle, styles.rowMain, { color: theme.text }]}>{title}</Text>
       {trailing}
+      {onMore && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={moreLabel}
+          hitSlop={10}
+          onPress={onMore}
+          style={styles.more}
+        >
+          <Icon name="ellipsis-vertical" size={18} color={theme.text2} />
+        </Pressable>
+      )}
     </Pressable>
   );
 }
@@ -272,12 +364,15 @@ export function SectionTitle({ children, onPress }: { children: ReactNode; onPre
 /** Single-line input that submits with the keyboard's send key and clears itself on success. */
 export function AddField({
   label,
+  hint,
+  placeholder,
   onSubmit,
 }: {
   label: string;
+  hint?: string;
+  placeholder?: string;
   onSubmit: (text: string) => Promise<boolean>;
 }) {
-  const theme = useTheme();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit() {
@@ -288,20 +383,17 @@ export function AddField({
     setBusy(false);
   }
   return (
-    <TextInput
-      accessibilityLabel={label}
-      placeholder={`+ ${label}`}
-      placeholderTextColor={theme.text2}
+    <TextField
+      accessibleName={label}
+      icon="add-circle-outline"
+      placeholder={placeholder ?? label}
+      hint={hint}
       value={text}
       onChangeText={setText}
       onSubmitEditing={submit}
       submitBehavior="submit"
       returnKeyType="done"
       editable={!busy}
-      style={[
-        styles.input,
-        { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
     />
   );
 }
@@ -314,6 +406,9 @@ export function InlineEdit({
   multiline,
   placeholder,
   large,
+  hint,
+  showLabel = false,
+  icon,
 }: {
   label: string;
   value: string;
@@ -321,8 +416,10 @@ export function InlineEdit({
   multiline?: boolean;
   placeholder?: string;
   large?: boolean;
+  hint?: string;
+  showLabel?: boolean;
+  icon?: IconName;
 }) {
-  const theme = useTheme();
   const [draft, setDraft] = useState(value);
   const [seen, setSeen] = useState(value);
   // A new value from the server replaces the draft (the user is not typing at that moment).
@@ -331,22 +428,19 @@ export function InlineEdit({
     setDraft(value);
   }
   return (
-    <TextInput
-      accessibilityLabel={label}
+    <TextField
+      label={showLabel ? label : undefined}
+      accessibleName={label}
+      hint={hint}
+      icon={icon}
       placeholder={placeholder}
-      placeholderTextColor={theme.text2}
       value={draft}
       onChangeText={setDraft}
       onEndEditing={() => {
         if (draft !== value) onSave(draft);
       }}
       multiline={multiline}
-      style={[
-        styles.input,
-        large && styles.large,
-        multiline && styles.multiline,
-        { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
+      large={large}
     />
   );
 }
@@ -393,10 +487,16 @@ export function PromptDialog({
   onSubmit,
   onClose,
   children,
+  placeholder,
+  hint,
 }: {
   visible: boolean;
   title: string;
   label: string;
+  /** An example of what to write. */
+  placeholder?: string;
+  /** What the text is for or what happens next. */
+  hint?: string;
   initial?: string;
   confirm: string;
   onSubmit: (text: string) => Promise<string | null>;
@@ -404,7 +504,6 @@ export function PromptDialog({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const [text, setText] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -427,25 +526,33 @@ export function PromptDialog({
   }
   return (
     <Sheet visible={visible} title={title} onClose={onClose} top>
-      <TextInput
-        accessibilityLabel={label}
-        placeholder={label}
-        placeholderTextColor={theme.text2}
+      <TextField
+        label={label}
+        placeholder={placeholder ?? label}
+        hint={hint}
+        error={error}
         value={text}
         onChangeText={setText}
         onSubmitEditing={submit}
         autoFocus
-        style={[
-          styles.input,
-          { color: theme.text, backgroundColor: theme.bg, borderColor: theme.border },
-        ]}
       />
       {children}
-      {error && <ErrorText>{error}</ErrorText>}
       <Button title={confirm} onPress={submit} busy={busy} />
       <Button title={t('common.cancel')} onPress={onClose} variant="plain" />
     </Sheet>
   );
+}
+
+export interface Choice {
+  key: string;
+  label: string;
+  /** One line under the label: what the option does. */
+  hint?: string;
+  icon?: IconName;
+  /** Shown in red (delete, leave…). */
+  destructive?: boolean;
+  /** The current value (✓). */
+  selected?: boolean;
 }
 
 /** Pick one option from a short list. */
@@ -458,42 +565,112 @@ export function ChoiceDialog({
 }: {
   visible: boolean;
   title: string;
-  options: { key: string; label: string }[];
+  options: Choice[];
   onPick: (key: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   return (
     <Sheet visible={visible} title={title} onClose={onClose}>
-      {options.map((option) => (
-        <ListRow
-          key={option.key}
-          title={option.label}
-          onPress={() => {
-            onClose();
-            onPick(option.key);
-          }}
-        />
-      ))}
+      {options.map((option) => {
+        const color = option.destructive ? theme.danger : theme.text;
+        return (
+          <Pressable
+            key={option.key}
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            accessibilityHint={option.hint}
+            accessibilityState={{ selected: option.selected }}
+            onPress={() => {
+              onClose();
+              onPick(option.key);
+            }}
+            style={({ pressed }) => [
+              styles.choice,
+              { borderColor: theme.border, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            {option.icon && (
+              <Icon
+                name={option.icon}
+                size={20}
+                color={option.destructive ? theme.danger : theme.text2}
+              />
+            )}
+            <View style={styles.rowMain}>
+              <Text style={[styles.rowTitle, { color }]}>{option.label}</Text>
+              {option.hint && (
+                <Text style={[styles.metaText, styles.choiceHint, { color: theme.text2 }]}>
+                  {option.hint}
+                </Text>
+              )}
+            </View>
+            {option.selected && <Icon name="checkmark" size={20} color={theme.accent} />}
+          </Pressable>
+        );
+      })}
       <Button title={t('common.cancel')} onPress={onClose} variant="plain" />
     </Sheet>
+  );
+}
+
+/** Friendly empty screen: what goes here and how to start. */
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.empty}>
+      <View
+        style={[styles.emptyIcon, { backgroundColor: theme.surface, borderColor: theme.border }]}
+      >
+        <Icon name={icon} size={30} color={theme.accent} />
+      </View>
+      <Text accessibilityRole="header" style={[styles.emptyTitle, { color: theme.text }]}>
+        {title}
+      </Text>
+      <Text style={[styles.emptyBody, { color: theme.text2 }]}>{body}</Text>
+      {action && <Button title={action.label} variant="plain" onPress={action.onPress} />}
+    </View>
   );
 }
 
 /** Small text button for headers (⋯, Cuenta). */
 export function HeaderButton({
   title,
+  icon,
   label,
   onPress,
 }: {
-  title: string;
+  title?: string;
+  /** An icon instead of the text (search, options…). */
+  icon?: IconName;
   label: string;
   onPress: () => void;
 }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={12} onPress={onPress}>
-      <Text style={[styles.headerButton, { color: theme.accent }]}>{title}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={12}
+      onPress={onPress}
+      style={styles.headerIcon}
+    >
+      {icon ? (
+        <Icon name={icon} size={24} color={theme.accent} />
+      ) : (
+        <Text style={[styles.headerButton, { color: theme.accent }]}>{title}</Text>
+      )}
     </Pressable>
   );
 }
@@ -525,10 +702,33 @@ const styles = StyleSheet.create({
   avatarText: { fontFamily: font.semibold },
   indent: { marginLeft: 24 },
   dot: { width: 12, height: 12, borderRadius: 6 },
+  more: { paddingHorizontal: 4, paddingVertical: 4 },
+
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  choiceHint: { fontSize: 13, lineHeight: 18 },
+  headerIcon: { padding: 2 },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: { fontFamily: font.semibold, fontSize: 18, textAlign: 'center' },
+  emptyBody: { fontFamily: font.regular, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   check: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',

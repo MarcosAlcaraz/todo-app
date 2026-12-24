@@ -8,11 +8,12 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dataErrorKey } from '../i18n/errors';
 import { assignable, INVITATIONS_REFRESH_MS } from '../lib/sharing';
 import { todo, useSession } from '../session-context';
 import { Body, Button, ErrorText, Field } from './components';
+import { TextField } from './field';
 import { font, radius, useTheme } from './theme';
 import { Avatar, ChoiceDialog, PromptDialog, SectionTitle } from './todo';
 
@@ -76,19 +77,16 @@ export function AssignSection({
       ) : (
         <Body muted>{t('assign.nobody')}</Body>
       )}
-      <TextInput
-        accessibilityLabel={t('assign.search')}
+      <TextField
+        accessibleName={t('assign.search')}
+        icon="person-add-outline"
         placeholder={t('assign.placeholder')}
-        placeholderTextColor={theme.text2}
+        hint={t('assign.hint')}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
         value={query}
         onChangeText={setQuery}
-        style={[
-          styles.input,
-          { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
       />
       {query.trim() !== '' && matches.length === 0 && members && (
         <Body muted>{t('assign.noMatch')}</Body>
@@ -298,6 +296,8 @@ export function usePeopleSheet({
         visible={step === 'invite'}
         title={t('sharing.invite')}
         label={t('sharing.inviteLabel')}
+        placeholder={t('sharing.invitePlaceholder')}
+        hint={t('sharing.inviteHint')}
         confirm={t('sharing.inviteConfirm')}
         onClose={() => setStep((s) => (s === 'invite' ? null : s))}
         onSubmit={async (identifier) => {
@@ -310,9 +310,7 @@ export function usePeopleSheet({
             return t(dataErrorKey(e));
           }
         }}
-      >
-        <Body muted>{t('sharing.inviteHint')}</Body>
-      </PromptDialog>
+      ></PromptDialog>
     </>
   );
   return { open, sheets };
@@ -355,6 +353,9 @@ export function EmailSetting() {
     <View style={styles.setting}>
       <Field
         label={t('settings.email')}
+        icon="mail-outline"
+        placeholder={t('settings.emailPlaceholder')}
+        hint={t('settings.emailHint')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -363,7 +364,6 @@ export function EmailSetting() {
         keyboardType="email-address"
         maxLength={EMAIL_MAX}
       />
-      <Body muted>{t('settings.emailHint')}</Body>
       {message &&
         (message.error ? (
           <ErrorText>{t(message.key)}</ErrorText>

@@ -1,4 +1,4 @@
-import type { ListDto, TaskDto, UpdateTaskRequest } from '@todo/shared';
+import type { ListDto, TaskDto, TaskScheduleInput, UpdateTaskRequest } from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,25 +9,26 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dataErrorKey } from '../../src/i18n/errors';
-import { groupTasks, localIsoDate } from '@todo/shared';
+import { addDays, groupTasks, localIsoDate } from '@todo/shared';
 import { isShared, SHARED_REFRESH_MS } from '../../src/lib/sharing';
 import { replaceById, splitTasks } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
 import { todo } from '../../src/session-context';
 import { KeyboardSpacer } from '../../src/ui/keyboard';
+import { TextField } from '../../src/ui/field';
 import { useListMenu } from '../../src/ui/list-menu';
+import { QuickAdd } from '../../src/ui/quick-add';
 import { useGroupLabels } from '../../src/ui/schedule';
 import { UndoBar, useUndoOffer } from '../../src/ui/undo';
-import { Body, Button, ErrorText } from '../../src/ui/components';
+import { Button, ErrorText } from '../../src/ui/components';
 import { font, radius, useTheme } from '../../src/ui/theme';
 import {
-  AddField,
+  EmptyState,
   HeaderButton,
   listStyles,
   PromptDialog,
@@ -51,6 +52,8 @@ export default function ListScreen() {
   const [query, setQuery] = useState('');
   const [includeCompleted, setIncludeCompleted] = useState(false);
   const [results, setResults] = useState<TaskDto[] | null>(null);
+  // The search bar folds away behind the magnifier in the header.
+  const [showSearch, setShowSearch] = useState(false);
 
   const load = useCallback(() => {
     Promise.all([todo.lists.get(id), todo.tasks.of(id)])
@@ -100,7 +103,10 @@ export default function ListScreen() {
   };
 
   /** Shows the change at once and reverts it if the server refuses. */
-  async function change(task: TaskDto, changes: Pick<UpdateTaskRequest, 'completed' | 'starred'>) {
+  async function change(
+    task: TaskDto,
+    changes: Pick<UpdateTaskRequest, 'completed' | 'starred' | 'dueDate'>,
+  ) {
     apply(task.id, { ...task, ...changes });
     try {
       apply(task.id, await todo.tasks.update(task.id, changes));
@@ -119,16 +125,31 @@ export default function ListScreen() {
     }
   }
 
-  async function add(title: string) {
+  async function add(title: string, schedule: TaskScheduleInput, starred: boolean) {
     try {
-      const created = await todo.tasks.create(id, title);
+      let created = await todo.tasks.create(id, title, schedule);
+      if (starred) created = await todo.tasks.update(created.id, { starred: true });
       setTasks((prev) => [...(prev ?? []), created]);
       setError(null);
+      if (schedule.dueDate) requestSync(todo);
       return true;
     } catch (e) {
       setError(dataErrorKey(e));
       return false;
     }
+  }
+
+  /** Swipe «Borrar»: hidden at once, deleted when «Deshacer» expires. */
+  function remove(task: TaskDto) {
+    undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
+      hiddenTaskId: task.id,
+      commit: () => {
+        todo.tasks
+          .remove(task.id)
+          .then(() => requestSync(todo))
+          .catch(() => undefined);
+      },
+    });
   }
 
   const menu = useListMenu({
@@ -187,11 +208,24 @@ export default function ListScreen() {
           title: list?.name ?? '',
           headerRight: () =>
             list ? (
-              <HeaderButton
-                title="⋯"
-                label={t('tasks.listOptions')}
-                onPress={() => menu.open(list)}
-              />
+              <View style={styles.headerRight}>
+                <HeaderButton
+                  icon={showSearch ? 'close' : 'search'}
+                  label={t(showSearch ? 'tasks.searchClose' : 'tasks.search')}
+                  onPress={() => {
+                    if (showSearch) {
+                      setQuery('');
+                      setResults(null);
+                    }
+                    setShowSearch((v) => !v);
+                  }}
+                />
+                <HeaderButton
+                  icon="ellipsis-vertical"
+                  label={t('tasks.listOptions')}
+                  onPress={() => menu.open(list)}
+                />
+              </View>
             ) : null,
         }}
       />
@@ -204,33 +238,33 @@ export default function ListScreen() {
           />
         </View>
       )}
-      <View style={styles.search}>
-        <TextInput
-          accessibilityLabel={t('tasks.search')}
-          placeholder={`⌕ ${t('tasks.search')}`}
-          placeholderTextColor={theme.text2}
-          value={query}
-          onChangeText={(text) => {
-            setQuery(text);
-            if (!text.trim()) setResults(null);
-          }}
-          returnKeyType="search"
-          style={[
-            styles.searchInput,
-            { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        />
-        {searching && (
-          <View style={styles.switchRow}>
-            <Text style={{ color: theme.text2 }}>{t('tasks.includeCompleted')}</Text>
-            <Switch
-              accessibilityLabel={t('tasks.includeCompleted')}
-              value={includeCompleted}
-              onValueChange={setIncludeCompleted}
-            />
-          </View>
-        )}
-      </View>
+      {(showSearch || searching) && (
+        <View style={styles.search}>
+          <TextField
+            accessibleName={t('tasks.search')}
+            icon="search"
+            placeholder={t('tasks.searchIn', { name: list?.name ?? '' })}
+            hint={t('tasks.searchHint')}
+            autoFocus
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              if (!text.trim()) setResults(null);
+            }}
+            returnKeyType="search"
+          />
+          {searching && (
+            <View style={styles.switchRow}>
+              <Text style={{ color: theme.text2 }}>{t('tasks.includeCompleted')}</Text>
+              <Switch
+                accessibilityLabel={t('tasks.includeCompleted')}
+                value={includeCompleted}
+                onValueChange={setIncludeCompleted}
+              />
+            </View>
+          )}
+        </View>
+      )}
       <SectionList
         sections={sections}
         keyExtractor={(task) => task.id}
@@ -248,9 +282,21 @@ export default function ListScreen() {
         }
         ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
         ListEmptyComponent={
-          tasks ? (
-            <Body muted>{t(searching ? 'tasks.searchEmpty' : 'tasks.empty')}</Body>
-          ) : undefined
+          !tasks ? undefined : searching ? (
+            <EmptyState
+              icon="search"
+              title={t('tasks.searchEmptyTitle', { query: query.trim() })}
+              body={t(
+                includeCompleted ? 'tasks.searchEmptyBody' : 'tasks.searchEmptyBodyCompleted',
+              )}
+            />
+          ) : (
+            <EmptyState
+              icon="checkbox-outline"
+              title={t(completed.length > 0 ? 'tasks.allDoneTitle' : 'tasks.emptyTitle')}
+              body={t(completed.length > 0 ? 'tasks.allDoneBody' : 'tasks.emptyBody')}
+            />
+          )
         }
         renderSectionHeader={({ section }) =>
           section.title ? (
@@ -265,14 +311,15 @@ export default function ListScreen() {
           <TaskRow
             task={item}
             onToggle={() => void change(item, { completed: !item.completed })}
-            onStar={() => void change(item, { starred: !item.starred })}
+            onTomorrow={() => void change(item, { dueDate: addDays(localIsoDate(), 1) })}
+            onDelete={() => remove(item)}
             onOpen={() => router.push({ pathname: '/task/[id]', params: { id: item.id } })}
           />
         )}
       />
       {!searching && list && (
         <View style={listStyles.footer}>
-          <AddField label={t('tasks.add')} onSubmit={add} />
+          <QuickAdd onAdd={add} />
         </View>
       )}
       {/* The add field (and the search) stay above the keyboard while writing. */}
@@ -302,6 +349,7 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   process: { paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-start' },
   searchInput: {
     borderWidth: StyleSheet.hairlineWidth,

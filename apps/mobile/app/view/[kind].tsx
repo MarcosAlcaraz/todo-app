@@ -1,4 +1,5 @@
 import {
+  addDays,
   localIsoDate,
   TASK_VIEW_KINDS,
   UPCOMING_DAYS,
@@ -7,7 +8,7 @@ import {
   type TaskViewKind,
 } from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,10 +18,11 @@ import { undoQueue } from '../../src/lib/undo';
 import { viewSections } from '../../src/lib/views';
 import { requestSync } from '../../src/notifications';
 import { todo } from '../../src/session-context';
-import { Body, Button, ErrorText } from '../../src/ui/components';
+import { Button, ErrorText } from '../../src/ui/components';
+import { VIEW_ICONS } from '../../src/ui/view-icons';
 import { useTheme } from '../../src/ui/theme';
-import { listStyles, SectionTitle, TaskRow } from '../../src/ui/todo';
-import { UndoBar } from '../../src/ui/undo';
+import { EmptyState, listStyles, SectionTitle, TaskRow } from '../../src/ui/todo';
+import { UndoBar, useUndoOffer } from '../../src/ui/undo';
 
 const PAGE = 50;
 
@@ -61,13 +63,44 @@ export default function ViewScreen() {
   }, [page, kind]);
   useFocusEffect(load);
 
-  async function change(task: TaskDto, changes: { completed?: boolean; starred?: boolean }) {
+  // A delete waiting in the undo bar hides its task; once committed it leaves the view.
+  const offer = useUndoOffer();
+  const hidden = offer?.hiddenTaskId;
+  useEffect(
+    () =>
+      undoQueue.subscribe((_, closed) => {
+        if (closed?.how === 'commit' && closed.hiddenTaskId) {
+          const gone = closed.hiddenTaskId;
+          setTasks((prev) => (prev ? replaceById(prev, gone, null) : prev));
+        }
+      }),
+    [],
+  );
+
+  function remove(task: TaskDto) {
+    undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
+      hiddenTaskId: task.id,
+      commit: () => {
+        todo.tasks
+          .remove(task.id)
+          .then(() => requestSync(todo))
+          .catch(() => undefined);
+      },
+    });
+  }
+
+  async function change(
+    task: TaskDto,
+    changes: { completed?: boolean; starred?: boolean; dueDate?: string },
+  ) {
     setTasks((prev) => (prev ? replaceById(prev, task.id, { ...task, ...changes }) : prev));
     try {
       const saved = await todo.tasks.update(task.id, changes);
       setTasks((prev) => (prev ? replaceById(prev, task.id, saved) : prev));
       if ('completed' in changes) requestSync(todo);
       if ('completed' in changes && task.recurrence) load();
+      // «Mañana» from Today: the task leaves the view.
+      if (changes.dueDate && kind === 'today') load();
       if (changes.completed === true) {
         undoQueue.offer(
           t('undo.completed', { title: task.title }),
@@ -82,7 +115,7 @@ export default function ViewScreen() {
 
   const sections = viewSections(
     kind,
-    tasks ?? [],
+    (tasks ?? []).filter((x) => x.id !== hidden),
     today,
     {
       overdue: t('schedule.groups.overdue'),
@@ -112,7 +145,16 @@ export default function ViewScreen() {
           />
         }
         ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
-        ListEmptyComponent={tasks ? <Body muted>{t(`views.empty.${kind}`)}</Body> : undefined}
+        ListEmptyComponent={
+          tasks ? (
+            <EmptyState
+              icon={VIEW_ICONS[kind]}
+              title={t(`views.empty.${kind}`)}
+              body={t(`views.emptyBody.${kind}`)}
+              action={{ label: t('views.goToLists'), onPress: () => router.back() }}
+            />
+          ) : undefined
+        }
         renderSectionHeader={({ section }) =>
           section.title ? <SectionTitle>{section.title}</SectionTitle> : null
         }
@@ -121,7 +163,12 @@ export default function ViewScreen() {
             task={item}
             listName={listName(item.listId)}
             onToggle={() => void change(item, { completed: !item.completed })}
-            onStar={() => void change(item, { starred: !item.starred })}
+            onTomorrow={
+              kind === 'completed'
+                ? undefined
+                : () => void change(item, { dueDate: addDays(today, 1) })
+            }
+            onDelete={() => remove(item)}
             onOpen={() => router.push({ pathname: '/task/[id]', params: { id: item.id } })}
           />
         )}

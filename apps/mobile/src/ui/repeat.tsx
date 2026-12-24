@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFormatRecurrence } from './schedule';
+import { ActionRow } from './action-row';
 import { font, radius, useTheme } from './theme';
 import { ChoiceDialog } from './todo';
 
@@ -34,25 +35,17 @@ export function RepeatEditor({
 
   return (
     <View style={styles.group}>
-      <View style={styles.row}>
-        <Text style={[styles.label, { color: theme.text2 }]}>{label}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${task.dueDate ? value : t('repeat.needsDate')}`}
-          accessibilityState={{ disabled: !task.dueDate }}
-          disabled={!task.dueDate}
-          onPress={() => setPicking(true)}
-          style={[
-            styles.value,
-            { borderColor: theme.border, backgroundColor: theme.surface },
-            !task.dueDate && { opacity: 0.5 },
-          ]}
-        >
-          <Text style={[styles.valueText, { color: rule ? theme.text : theme.text2 }]}>
-            {task.dueDate ? value : t('repeat.needsDate')}
-          </Text>
-        </Pressable>
-      </View>
+      <ActionRow
+        icon="repeat-outline"
+        label={label}
+        value={rule ? value : null}
+        addLabel={t('repeat.add')}
+        hint={task.dueDate ? t('repeat.hint') : t('repeat.needsDate')}
+        disabled={!task.dueDate}
+        onPress={() => setPicking(true)}
+        onClear={() => onSave(null)}
+        clearLabel={t('repeat.remove')}
+      />
       {rule && (
         <View style={styles.row}>
           <Text style={[styles.label, { color: theme.text2 }]}>{t('repeat.interval')}</Text>

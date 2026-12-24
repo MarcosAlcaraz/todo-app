@@ -55,6 +55,10 @@ describe('formatDue', () => {
   const words = { today: 'Hoy', tomorrow: 'Mañana' };
   it('uses words, weekdays and dates', () => {
     expect(formatDue('2026-12-12', '09:30', '2026-12-12', 'es', words)).toBe('Hoy 09:30');
+    // The caller may show the time in the device's clock (12 h).
+    expect(
+      formatDue('2026-12-12', '21:30', '2026-12-12', 'es', { ...words, time: () => '9:30 p. m.' }),
+    ).toBe('Hoy 9:30 p. m.');
     expect(formatDue('2026-12-13', null, '2026-12-12', 'es', words)).toBe('Mañana');
     expect(formatDue('2026-12-15', null, '2026-12-12', 'es', words)).toBe('martes');
     expect(formatDue('2026-12-25', null, '2026-12-12', 'es', words)).toMatch(/25/);

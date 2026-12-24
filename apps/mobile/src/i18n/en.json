@@ -16,7 +16,8 @@
       "invalidUrl": "That address is not valid. Example: https://tasks.example.com",
       "unreachable": "Couldn't connect to that server. Check the address and your connection.",
       "notTodo": "That server answers, but it is not a It's Done server."
-    }
+    },
+    "hint": "The address you were given, with or without https://."
   },
   "auth": {
     "username": "Username",
@@ -33,7 +34,8 @@
       "current": "Current password",
       "new": "New password",
       "hint": "Between 10 and 128 characters, not a common password.",
-      "submit": "Change password"
+      "submit": "Change password",
+      "currentHint": "The one you use to sign in now (or the temporary one you were given)."
     },
     "errors": {
       "invalidCredentials": "Wrong username or password.",
@@ -46,7 +48,9 @@
       "generic": "Something went wrong. Try again."
     },
     "server": "Server: {{host}}",
-    "changeServer": "Change server"
+    "changeServer": "Change server",
+    "usernamePlaceholder": "e.g. maria",
+    "usernameHint": "The username your server admin gave you (not your email)."
   },
   "common": {
     "cancel": "Cancel",
@@ -57,7 +61,8 @@
   },
   "account": {
     "title": "Account",
-    "signedInAs": "Signed in as {{username}}"
+    "signedInAs": "Signed in as {{username}}",
+    "open": "Your account ({{username}})"
   },
   "lists": {
     "title": "Lists",
@@ -78,7 +83,29 @@
     "archive": "Archive",
     "restore": "Restore",
     "archived": "Archived ({{count}})",
-    "progress": "{{done}} of {{total}} done"
+    "progress": "{{done}} of {{total}} done",
+    "mine": "My lists",
+    "sharedWithMe": "Shared with me",
+    "groupBy": "Group by…",
+    "namePlaceholder": "e.g. Groceries, Work, Trip",
+    "nameHint": "Later you can color it, share it or put it inside another list.",
+    "openHint": "Opens the list. Long press or tap ⋮ for its options.",
+    "emptyTitle": "Create your first list",
+    "emptyBody": "Group your tasks by topic: home, work, shopping…",
+    "viewModes": {
+      "free": "No grouping",
+      "tag": "Tag",
+      "star": "Important first",
+      "priority": "Priority",
+      "due": "Date"
+    },
+    "viewModeHints": {
+      "free": "In the order you added them.",
+      "tag": "One section per tag.",
+      "star": "Starred ★ tasks on top.",
+      "priority": "From P1 (urgent) to no priority.",
+      "due": "Overdue, today, tomorrow, this week…"
+    }
   },
   "tasks": {
     "add": "Add a task",
@@ -95,7 +122,21 @@
     "star": "Mark “{{title}}” as important",
     "unstar": "Remove importance from “{{title}}”",
     "subtaskCount": "{{done}}/{{total}} subtasks",
-    "listOptions": "List options"
+    "listOptions": "List options",
+    "rowHint": "Opens the task. Swipe right to complete it or left for more actions.",
+    "completeShort": "Complete",
+    "uncompleteShort": "Pending",
+    "swipeTomorrow": "Tomorrow",
+    "searchIn": "Search «{{name}}»",
+    "searchHint": "Searches titles, notes, subtasks and tags.",
+    "searchClose": "Close search",
+    "searchEmptyTitle": "Nothing matches «{{query}}»",
+    "searchEmptyBody": "Try another word.",
+    "searchEmptyBodyCompleted": "Try another word or turn on «Include completed».",
+    "emptyTitle": "This list is empty",
+    "emptyBody": "Type your first task below. You can put the date in the text: «Pay bill tomorrow 9am».",
+    "allDoneTitle": "All done!",
+    "allDoneBody": "No pending tasks left in this list."
   },
   "task": {
     "title": "Title",
@@ -117,7 +158,16 @@
     "delete": "Delete task",
     "deleteTitle": "Delete the task?",
     "deleteBody": "“{{title}}” and its subtasks will be deleted. This cannot be undone.",
-    "gone": "This task no longer exists."
+    "gone": "This task no longer exists.",
+    "options": "Task options",
+    "moveHint": "Take it to another of your lists.",
+    "deleteHint": "You can undo it for a few seconds.",
+    "notesHint": "Details, links or anything you need to remember.",
+    "subtaskPlaceholder": "e.g. Buy batteries",
+    "subtaskHint": "Split the task into small steps and check them off as you go.",
+    "subtasksCount": "Subtasks ({{done}}/{{total}})",
+    "tagPlaceholder": "e.g. home, urgent, shopping",
+    "tagHint": "Tags let you filter and group tasks across lists."
   },
   "colors": ["red", "orange", "yellow", "green", "teal", "blue", "purple", "brown"],
   "errors": {
@@ -166,7 +216,10 @@
     "daysBefore_other": "{{count}} days before",
     "followsDate": "Moves with the date ({{offset}}).",
     "snooze_one": "Snooze {{count}} min",
-    "snooze_other": "Snooze {{count}} min"
+    "snooze_other": "Snooze {{count}} min",
+    "add": "＋ Add reminder",
+    "hint": "A notification on this phone at the day and time you choose.",
+    "hintWithDate": "A notification on this phone; or pick below how long before the date."
   },
   "updates": {
     "available": "Update available: v{{version}}. Tap to download it from GitHub.",
@@ -227,6 +280,22 @@
       "week": "Next 7 days",
       "later": "Later",
       "none": "No date"
+    },
+    "addDate": "＋ Add date",
+    "addTime": "＋ Add time",
+    "addStart": "＋ Add start date",
+    "dateHint": "The day the task is due; it shows in «Today» that day.",
+    "timeHint": "Optional: the deadline time that day.",
+    "startHint": "The task is hidden from «Today» and «Upcoming» until that date.",
+    "somedayHint": "No date: for ideas you'll do later.",
+    "more": "More options (start, someday)",
+    "moreHint": "Shows the start date and «Someday».",
+    "priorityHint": {
+      "0": "No priority: sorted after the rest.",
+      "1": "P1 · urgent: the first thing to do.",
+      "2": "P2 · high: important, soon.",
+      "3": "P3 · medium: when you can.",
+      "4": "P4 · low: if there's time left."
     }
   },
   "tagsPage": {
@@ -262,6 +331,14 @@
       "upcoming": "Nothing in the next 7 days.",
       "completed": "You have not completed tasks yet.",
       "assigned": "No tasks assigned to you."
+    },
+    "cardLabel": "{{title}}: {{count}} tasks",
+    "goToLists": "Go to my lists",
+    "emptyBody": {
+      "today": "Tasks due today or overdue show up here.",
+      "upcoming": "Give a task a date and you'll see it here days ahead.",
+      "completed": "What you complete shows up here, in case you want it back.",
+      "assigned": "When someone assigns you a task in a shared list, you'll see it here."
     }
   },
   "process": {
@@ -299,7 +376,10 @@
       "year_one": "Every year",
       "year_other": "Every {{count}} years"
     },
-    "weekdaysPreset": "Weekdays (Mon to Fri)"
+    "weekdaysPreset": "Weekdays (Mon to Fri)",
+    "add": "＋ Repeat",
+    "hint": "When completed, the next one is created with the new date.",
+    "remove": "Stop repeating"
   },
   "settings": {
     "defaultReminder": "Default reminder",
@@ -308,7 +388,8 @@
     "badge": "Today's task count on the icon",
     "email": "Email",
     "emailHint": "Optional. Other people on this server can invite you to their lists with it. It is not verified and no emails are sent.",
-    "emailSaved": "Email saved."
+    "emailSaved": "Email saved.",
+    "emailPlaceholder": "you@example.com"
   },
   "focus": {
     "title": "Focus",
@@ -340,7 +421,8 @@
     "today_one": "Today: {{minutes}} min in {{count}} session",
     "today_other": "Today: {{minutes}} min in {{count}} sessions",
     "week": "Last 7 days",
-    "topTasks": "Tasks with the most focus"
+    "topTasks": "Tasks with the most focus",
+    "onThisTaskHint": "A timer to work only on this task, without distractions."
   },
   "backup": {
     "title": "Backup",
@@ -402,7 +484,8 @@
     "invitationText": "{{name}} invites you to “{{list}}”.",
     "someone": "Someone",
     "accept": "Accept",
-    "decline": "Decline"
+    "decline": "Decline",
+    "invitePlaceholder": "email@example.com or username"
   },
   "assign": {
     "title": "Assign",
@@ -413,6 +496,34 @@
     "unassign": "Remove",
     "noMatch": "Nobody in the list matches.",
     "pick": "Assign to {{name}}",
-    "rowLabel": "Assigned to {{name}}"
+    "rowLabel": "Assigned to {{name}}",
+    "hint": "Type the name or email of someone on this list."
+  },
+  "quickAdd": {
+    "placeholder": "New task… e.g. «Call mom tomorrow 6pm»",
+    "hint": "Type and press Enter. Understands «today», «tomorrow», «on Friday» and times like «9am» or «18:30».",
+    "preview": "Will be created for {{what}}"
+  },
+  "welcome": {
+    "next": "Next",
+    "skip": "Skip",
+    "start": "Get started",
+    "progress": "Page {{n}} of {{total}}",
+    "lists": {
+      "title": "Welcome to It's Done",
+      "body": "Organize your tasks in lists. Tap a task to see and edit all its details."
+    },
+    "views": {
+      "title": "Today and Upcoming",
+      "body": "The cards on top gather dated tasks from all your lists, so you know what's next."
+    },
+    "quick": {
+      "title": "Add fast",
+      "body": "Type «Pay bill tomorrow 9am» and the date is set for you. Swipe a task right to complete it, or left to move it to tomorrow or delete it."
+    },
+    "options": {
+      "title": "Everything one tap away",
+      "body": "The ⋮ button opens the options: share a list, group it, move a task… And if you make a mistake, tap «Undo»."
+    }
   }
 }

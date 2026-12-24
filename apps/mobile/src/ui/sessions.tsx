@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dataErrorKey } from '../i18n/errors';
+import { uses24h } from '../clock';
+import { formatTimeOf } from '../lib/time';
 import { todo } from '../session-context';
 import { Body, Button, ErrorText } from './components';
 import { font, radius, useTheme } from './theme';
@@ -20,8 +22,11 @@ export function SessionsSettings() {
   }, []);
   useEffect(load, [load]);
 
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => {
+    const date = new Date(iso);
+    const day = date.toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+    return `${day}, ${formatTimeOf(date, i18n.language, uses24h())}`;
+  };
   const name = (s: SessionDto) => s.device ?? t(`sessions.kind.${s.kind}`);
 
   async function end(session: SessionDto) {

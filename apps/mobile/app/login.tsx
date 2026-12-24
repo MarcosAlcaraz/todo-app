@@ -32,6 +32,9 @@ export default function LoginScreen() {
       {server && isInsecure(server) && <ErrorText>{t('server.insecure')}</ErrorText>}
       <Field
         label={t('auth.username')}
+        icon="person-outline"
+        placeholder={t('auth.usernamePlaceholder')}
+        hint={t('auth.usernameHint')}
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
@@ -42,6 +45,8 @@ export default function LoginScreen() {
       />
       <Field
         label={t('auth.password')}
+        icon="lock-closed-outline"
+        placeholder="••••••••••"
         value={password}
         onChangeText={setPassword}
         secureTextEntry

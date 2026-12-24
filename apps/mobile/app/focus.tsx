@@ -23,6 +23,8 @@ import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { uses24h } from '../src/clock';
+import { formatTimeOf } from '../src/lib/time';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dataErrorKey } from '../src/i18n/errors';
 import { askNotificationPermission, cancelFocusEnd, scheduleFocusEnd } from '../src/notifications';
@@ -36,7 +38,7 @@ const LENGTH_KEY = 'todo.focus.minutes';
 
 /** Focus timer: rounds of focus and breaks, optionally on a task; finished rounds are logged. */
 export default function FocusScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const params = useLocalSearchParams<{ task?: string }>();
   const [timer, setTimer] = useState<FocusTimer | null>(null);
@@ -184,7 +186,7 @@ export default function FocusScreen() {
           {ends !== null && (
             <Body muted>
               {t('focus.endsAt', {
-                time: new Date(ends).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                time: formatTimeOf(new Date(ends), i18n.language, uses24h()),
               })}
             </Body>
           )}

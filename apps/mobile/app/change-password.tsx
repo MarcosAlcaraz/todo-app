@@ -30,6 +30,8 @@ export default function ChangePasswordScreen() {
       <Body>{t('auth.changePassword.required')}</Body>
       <Field
         label={t('auth.changePassword.current')}
+        icon="lock-closed-outline"
+        hint={t('auth.changePassword.currentHint')}
         value={current}
         onChangeText={setCurrent}
         secureTextEntry
@@ -37,13 +39,14 @@ export default function ChangePasswordScreen() {
       />
       <Field
         label={t('auth.changePassword.new')}
+        icon="key-outline"
+        hint={t('auth.changePassword.hint')}
         value={next}
         onChangeText={setNext}
         secureTextEntry
         autoComplete="new-password"
         onSubmitEditing={submit}
       />
-      <Body muted>{t('auth.changePassword.hint')}</Body>
       {error && <ErrorText>{t(error)}</ErrorText>}
       <Button title={t('auth.changePassword.submit')} onPress={submit} busy={busy} />
       <Button title={t('auth.logout')} onPress={logout} variant="plain" />
