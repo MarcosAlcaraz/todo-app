@@ -243,7 +243,14 @@
       "green": "Verde",
       "amber": "Ámbar",
       "graphite": "Grafito"
-    }
+    },
+    "palette": "Más colores",
+    "moreColors": "Más colores…",
+    "hex": "Código de color",
+    "hexHint": "Cualquier color en formato #rrggbb, por ejemplo #e91e63.",
+    "hexInvalid": "Escribe 6 dígitos hexadecimales, como #e91e63.",
+    "apply": "Usar este color",
+    "syncHint": "Se guarda en tu cuenta: la web usará el mismo color. Si hace falta, se ajusta un poco para que el texto se lea bien."
   },
   "schedule": {
     "title": "Planificación",

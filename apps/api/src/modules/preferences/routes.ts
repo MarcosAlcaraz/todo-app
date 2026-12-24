@@ -1,4 +1,4 @@
-import { MAX_BEFORE_DUE_MINUTES, type Preferences } from '@todo/shared';
+import { isAccentChoice, MAX_BEFORE_DUE_MINUTES, type Preferences } from '@todo/shared';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginCallback, FastifyRequest } from 'fastify';
 import type { Database } from '../../db/client.js';
@@ -32,8 +32,8 @@ export interface PreferencesPluginOptions {
 }
 
 /**
- * `/me/preferences`: the default reminder and the zone it uses (reminders-plus) and the optional
- * email others can invite me by (shared-lists).
+ * `/me/preferences`: the default reminder and the zone it uses (reminders-plus), the optional
+ * email others can invite me by (shared-lists) and the app colour (custom-accent).
  */
 export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> = (
   api,
@@ -50,6 +50,7 @@ export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> 
         defaultReminderMinutes: users.defaultReminderMinutes,
         timeZone: users.timeZone,
         emailEnc: users.emailEnc,
+        accent: users.accent,
       })
       .from(users)
       .where(eq(users.id, id))
@@ -58,6 +59,7 @@ export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> 
       defaultReminderMinutes: row?.defaultReminderMinutes ?? null,
       timeZone: row?.timeZone ?? null,
       email: row ? readEmail(cipher, row) : null,
+      accent: isAccentChoice(row?.accent) ? row.accent : null,
     };
   };
 
@@ -72,6 +74,7 @@ export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> 
       timeZone?: string;
       emailEnc?: string | null;
       emailHash?: string | null;
+      accent?: string | null;
     } = {};
     if ('email' in body) {
       const parsed = parseEmail(body.email);
@@ -93,6 +96,17 @@ export const preferencesPlugin: FastifyPluginCallback<PreferencesPluginOptions> 
         );
       }
       set.defaultReminderMinutes = value as number | null;
+    }
+    if ('accent' in body) {
+      if (body.accent !== null && !isAccentChoice(body.accent)) {
+        return sendError(
+          reply,
+          422,
+          'invalid_input',
+          'accent must be null, a preset accent or a lowercase #rrggbb colour',
+        );
+      }
+      set.accent = body.accent as string | null;
     }
     if ('timeZone' in body) {
       if (!isTimeZone(body.timeZone)) {

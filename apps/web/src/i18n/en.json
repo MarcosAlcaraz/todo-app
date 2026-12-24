@@ -192,7 +192,16 @@
       "green": "Green",
       "amber": "Amber",
       "graphite": "Graphite"
-    }
+    },
+    "accentOpen": "Choose the app colour",
+    "presets": "App colours",
+    "palette": "More colours",
+    "anyColor": "Any colour",
+    "picker": "Colour picker",
+    "hex": "Colour code (#rrggbb)",
+    "apply": "Use",
+    "syncHint": "Saved in your account: the Android app uses the same colour.",
+    "localHint": "Remembered in this browser. When you sign in, your account's colour is used."
   },
   "schedule": {
     "title": "Planning",

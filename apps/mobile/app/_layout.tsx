@@ -13,6 +13,7 @@ import {
   taskIdOf,
   useLastNotificationResponse,
 } from '../src/notifications';
+import { useAccentSync } from '../src/accent-sync';
 import { SessionProvider, startReminderSync, todo, useSession } from '../src/session-context';
 import { Body, Button, Loading, Screen } from '../src/ui/components';
 import { AppearanceProvider, font, useTheme } from '../src/ui/theme';
@@ -24,6 +25,7 @@ function Routes() {
   const ready = state.status === 'signedIn' && !state.user.mustChangePassword;
   const response = useLastNotificationResponse();
   const opened = useRef(new Set<string>());
+  useAccentSync(ready);
 
   // Reminders: sync when the session is ready and each time the app comes back to the front.
   useEffect(() => {

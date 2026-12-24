@@ -122,6 +122,7 @@ describe.skipIf(!baseUrl)('reminders-plus', () => {
       defaultReminderMinutes: null,
       timeZone: null,
       email: null,
+      accent: null,
     });
     expect(
       (await call('PATCH', '/me/preferences', a, { defaultReminderMinutes: 15 })).statusCode,
@@ -134,6 +135,7 @@ describe.skipIf(!baseUrl)('reminders-plus', () => {
       defaultReminderMinutes: 15,
       timeZone: ZONE,
       email: null,
+      accent: null,
     });
 
     const created = await newTask(a, { dueDate: '2030-05-10', dueTime: '10:00' });
@@ -153,6 +155,22 @@ describe.skipIf(!baseUrl)('reminders-plus', () => {
     expect((await call('PATCH', '/me/preferences', a, { timeZone: 'Marte/Base' })).statusCode).toBe(
       422,
     );
+  });
+
+  it('preferences: the app colour is kept for the web and the app', async () => {
+    const a = await signUp(app, 'ana');
+    const color = async (accent: unknown) => call('PATCH', '/me/preferences', a, { accent });
+    expect((await color('#e91e63')).json().preferences.accent).toBe('#e91e63');
+    expect((await call('GET', '/me/preferences', a)).json().preferences.accent).toBe('#e91e63');
+    expect((await color('teal')).json().preferences.accent).toBe('teal');
+    for (const bad of ['#E91E63', '#e91e6', 'pink', 'red; drop', 42, '']) {
+      expect((await color(bad)).statusCode, String(bad)).toBe(422);
+    }
+    expect((await color(null)).json().preferences.accent).toBeNull();
+    // Other preferences leave the colour alone.
+    await color('#336699');
+    await call('PATCH', '/me/preferences', a, { email: 'ana@example.com' });
+    expect((await call('GET', '/me/preferences', a)).json().preferences.accent).toBe('#336699');
   });
 
   it('a recurring task carries a relative reminder to the next date', async () => {

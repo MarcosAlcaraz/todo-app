@@ -1128,3 +1128,110 @@
 .settings-email p {
   flex-basis: 100%;
 }
+
+/* custom-accent: colour picker in the header */
+.accent-picker {
+  position: relative;
+}
+
+.accent-picker > summary {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+}
+
+.accent-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accent-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.accent-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+.accent-heading {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.accent-heading:first-child {
+  margin-top: 0;
+}
+
+.accent-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 8px;
+}
+
+.accent-grid-dense {
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+
+.accent-swatch {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+
+.accent-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.accent-custom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.accent-custom input[type='color'] {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+.accent-custom form {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.accent-custom form input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}
+
+.accent-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
