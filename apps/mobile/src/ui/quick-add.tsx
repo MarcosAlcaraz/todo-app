@@ -1,7 +1,7 @@
 import { localIsoDate, type TaskScheduleInput } from '@todo/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { parseQuickAdd } from '../lib/quick-add';
 import { TextField } from './field';
 import { Icon, type IconName } from './icon';
@@ -75,7 +75,12 @@ export function QuickAdd({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.chips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.chips}
+      >
         {chip('today', 'sunny-outline', t('schedule.today'), day === 'today', () =>
           setDay((d) => (d === 'today' ? null : 'today')),
         )}
@@ -85,16 +90,13 @@ export function QuickAdd({
         {chip('star', starred ? 'star' : 'star-outline', t('task.starred'), starred, () =>
           setStarred((s) => !s),
         )}
-      </View>
+      </ScrollView>
       <TextField
         accessibleName={t('tasks.add')}
         icon="add-circle-outline"
-        placeholder={t('quickAdd.placeholder')}
-        hint={
-          preview.length > 0
-            ? t('quickAdd.preview', { what: preview.join(' · ') })
-            : t('quickAdd.hint')
-        }
+        placeholder={t('tasks.add')}
+        // Says how the task will be created only once a date or the star is set.
+        hint={preview.length > 0 ? t('quickAdd.preview', { what: preview.join(' · ') }) : undefined}
         value={text}
         onChangeText={setText}
         onSubmitEditing={submit}
@@ -108,7 +110,7 @@ export function QuickAdd({
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', gap: 8 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

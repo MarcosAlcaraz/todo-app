@@ -500,8 +500,6 @@
     "hint": "Escribe el nombre o correo de alguien de esta lista."
   },
   "quickAdd": {
-    "placeholder": "Nueva tarea… p. ej. «Llamar a mamá mañana 6pm»",
-    "hint": "Escribe y pulsa Enter. Entiende «hoy», «mañana», «el viernes» y horas como «9am» o «18:30».",
     "preview": "Se creará para {{what}}"
   },
   "welcome": {
@@ -525,5 +523,9 @@
       "title": "Todo a un toque",
       "body": "El botón ⋮ abre las opciones: compartir una lista, agruparla, moverla de lugar… Y si te equivocas, toca «Deshacer»."
     }
+  },
+  "about": {
+    "github": "Ver el proyecto en GitHub",
+    "githubHint": "Abre el código, las novedades y las versiones de la app en el navegador."
   }
 }

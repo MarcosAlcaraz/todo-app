@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { displayServer, isInsecure } from '../src/lib/server';
 import { useSession } from '../src/session-context';
 import { AppearanceSettings } from '../src/ui/appearance';
@@ -71,6 +71,14 @@ export default function AccountScreen() {
       )}
       <Button title={t('tagsPage.title')} variant="plain" onPress={() => router.push('/tags')} />
       <Body muted>{t('updates.version', { version: installedVersion })}</Body>
+      {updatesRepo && (
+        <Button
+          title={t('about.github')}
+          variant="plain"
+          accessibilityHint={t('about.githubHint')}
+          onPress={() => void Linking.openURL(`https://github.com/${updatesRepo}`)}
+        />
+      )}
       <Button
         title={t('auth.logout')}
         busy={busy}
