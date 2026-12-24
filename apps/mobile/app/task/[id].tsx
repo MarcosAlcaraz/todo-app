@@ -7,7 +7,7 @@ import {
   type TaskDto,
   type UpdateTaskRequest,
 } from '@todo/shared';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -25,10 +25,12 @@ import { ScheduleEditor } from '../../src/ui/schedule';
 import { AssignSection } from '../../src/ui/sharing';
 import { Body, Button, ErrorText, Loading } from '../../src/ui/components';
 import { font, radius, useTheme } from '../../src/ui/theme';
+import { Icon } from '../../src/ui/icon';
 import {
   AddField,
   CheckBox,
   ChoiceDialog,
+  HeaderButton,
   InlineEdit,
   PromptDialog,
   SectionTitle,
@@ -47,6 +49,7 @@ export default function TaskScreen() {
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [options, setOptions] = useState(false);
   const [creatingTag, setCreatingTag] = useState(false);
   const [color, setColor] = useState<string>(TAG_COLORS[5]);
 
@@ -130,8 +133,22 @@ export default function TaskScreen() {
     router.back();
   }
 
+  const sortedSubtasks = [...subtasks].sort(byPosition);
+  const subtasksDone = subtasks.filter((x) => x.completed).length;
+
   return (
     <SafeAreaView edges={['bottom']} style={[styles.fill, { backgroundColor: theme.bg }]}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderButton
+              icon="ellipsis-vertical"
+              label={t('task.options')}
+              onPress={() => setOptions(true)}
+            />
+          ),
+        }}
+      />
       <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         {error && <ErrorText>{t(error)}</ErrorText>}
         <View style={styles.titleRow}>
@@ -145,7 +162,9 @@ export default function TaskScreen() {
               label={t('task.title')}
               value={task.title}
               large
-              onSave={(title) => void update({ title: title.trim() })}
+              onSave={(title) => {
+                if (title.trim()) void update({ title: title.trim() });
+              }}
             />
           </View>
           <StarButton
@@ -154,26 +173,31 @@ export default function TaskScreen() {
             onPress={() => void update({ starred: !task.starred })}
           />
         </View>
-        {listName !== '' && <Body muted>{t('task.list', { name: listName })}</Body>}
-
-        <AssignSection task={task} list={taskList} onChange={setTask} />
+        {listName !== '' && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('task.list', { name: listName })}
+            accessibilityHint={t('task.moveHint')}
+            onPress={() => setMoving(true)}
+            style={styles.listLine}
+          >
+            <Icon name="list-outline" size={16} color={theme.text2} />
+            <Text style={[styles.listText, { color: theme.text2 }]}>
+              {t('task.list', { name: listName })}
+            </Text>
+          </Pressable>
+        )}
 
         <SectionTitle>{t('schedule.title')}</SectionTitle>
         <ScheduleEditor task={task} onSave={(changes) => void update(changes)} />
         <RepeatEditor task={task} onSave={(recurrence) => void update({ recurrence })} />
 
-        <SectionTitle>{t('reminders.title')}</SectionTitle>
-        <ReminderSection task={task} onChange={setTask} />
-        {!task.completed && (
-          <Button
-            title={t('focus.onThisTask')}
-            variant="plain"
-            onPress={() => router.push({ pathname: '/focus', params: { task: task.id } })}
-          />
-        )}
-
-        <SectionTitle>{t('task.subtasks')}</SectionTitle>
-        {[...subtasks].sort(byPosition).map((subtask) => (
+        <SectionTitle>
+          {subtasks.length > 0
+            ? t('task.subtasksCount', { done: subtasksDone, total: subtasks.length })
+            : t('task.subtasks')}
+        </SectionTitle>
+        {sortedSubtasks.map((subtask) => (
           <View
             key={subtask.id}
             style={[styles.subtask, { backgroundColor: theme.surface, borderColor: theme.border }]}
@@ -213,12 +237,14 @@ export default function TaskScreen() {
                 })
               }
             >
-              <Text style={[styles.remove, { color: theme.text2 }]}>×</Text>
+              <Icon name="close" size={20} color={theme.text2} />
             </Pressable>
           </View>
         ))}
         <AddField
           label={t('task.subtaskAdd')}
+          placeholder={t('task.subtaskPlaceholder')}
+          hint={subtasks.length === 0 ? t('task.subtaskHint') : undefined}
           onSubmit={(title) =>
             attempt(async () => {
               const created = await todo.subtasks.create(id, title);
@@ -226,6 +252,20 @@ export default function TaskScreen() {
             })
           }
         />
+
+        <SectionTitle>{t('task.notes')}</SectionTitle>
+        <InlineEdit
+          label={t('task.notes')}
+          icon="document-text-outline"
+          placeholder={t('task.notesPlaceholder')}
+          hint={t('task.notesHint')}
+          value={task.notes ?? ''}
+          multiline
+          onSave={(notes) => void update({ notes: notes.trim() ? notes : null })}
+        />
+
+        <SectionTitle>{t('reminders.title')}</SectionTitle>
+        <ReminderSection task={task} onChange={setTask} />
 
         <SectionTitle>{t('task.tags')}</SectionTitle>
         {tags.length === 0 && <Body muted>{t('task.noTags')}</Body>}
@@ -245,25 +285,50 @@ export default function TaskScreen() {
           onPress={() => setCreatingTag(true)}
         />
 
-        <SectionTitle>{t('task.notes')}</SectionTitle>
-        <InlineEdit
-          label={t('task.notes')}
-          placeholder={t('task.notesPlaceholder')}
-          value={task.notes ?? ''}
-          multiline
-          onSave={(notes) => void update({ notes: notes.trim() ? notes : null })}
-        />
-
-        <Button title={t('task.move')} variant="plain" onPress={() => setMoving(true)} />
-        <Button title={t('task.delete')} variant="plain" onPress={remove} />
+        <AssignSection task={task} list={taskList} onChange={setTask} />
       </KeyboardAwareScrollView>
 
+      <ChoiceDialog
+        visible={options}
+        title={t('task.options')}
+        options={[
+          {
+            key: 'move',
+            label: t('task.move'),
+            hint: t('task.moveHint'),
+            icon: 'arrow-forward-circle-outline',
+          },
+          ...(task.completed
+            ? []
+            : [
+                {
+                  key: 'focus',
+                  label: t('focus.onThisTask'),
+                  hint: t('focus.onThisTaskHint'),
+                  icon: 'timer-outline' as const,
+                },
+              ]),
+          {
+            key: 'delete',
+            label: t('task.delete'),
+            hint: t('task.deleteHint'),
+            icon: 'trash-outline',
+            destructive: true,
+          },
+        ]}
+        onPick={(key) => {
+          if (key === 'move') setMoving(true);
+          else if (key === 'focus') router.push({ pathname: '/focus', params: { task: task.id } });
+          else if (key === 'delete') remove();
+        }}
+        onClose={() => setOptions(false)}
+      />
       <ChoiceDialog
         visible={moving}
         title={t('task.moveTitle')}
         options={lists
           .filter((list) => list.id !== task.listId)
-          .map((list) => ({ key: list.id, label: list.name }))}
+          .map((list) => ({ key: list.id, label: list.name, icon: 'list-outline' as const }))}
         onPick={(listId) => void update({ listId })}
         onClose={() => setMoving(false)}
       />
@@ -271,6 +336,8 @@ export default function TaskScreen() {
         visible={creatingTag}
         title={t('task.tagNew')}
         label={t('task.tagName')}
+        placeholder={t('task.tagPlaceholder')}
+        hint={t('task.tagHint')}
         confirm={t('common.create')}
         onClose={() => setCreatingTag(false)}
         onSubmit={async (name) => {
@@ -325,7 +392,8 @@ const styles = StyleSheet.create({
   },
   subtaskText: { fontFamily: font.regular, fontSize: 16 },
   done: { textDecorationLine: 'line-through' },
-  remove: { fontFamily: font.regular, fontSize: 22, paddingHorizontal: 4 },
+  listLine: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  listText: { fontFamily: font.regular, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   palette: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { width: 32, height: 32, borderRadius: 16 },

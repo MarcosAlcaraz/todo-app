@@ -1,4 +1,10 @@
-import { parentCandidates, TAG_COLORS, type ListDto, type UpdateListRequest } from '@todo/shared';
+import {
+  LIST_VIEW_MODES,
+  parentCandidates,
+  TAG_COLORS,
+  type ListDto,
+  type UpdateListRequest,
+} from '@todo/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
@@ -7,7 +13,7 @@ import { todo } from '../session-context';
 import { usePeopleSheet } from './sharing';
 import { ChoiceDialog } from './todo';
 
-type Step = 'menu' | 'color' | 'parent' | null;
+type Step = 'menu' | 'color' | 'parent' | 'group' | null;
 
 /**
  * Options of a list, shared by the lists screen (long press) and the list screen (⋯): rename,
@@ -95,8 +101,14 @@ export function useListMenu({
             : { key: 'archive', label: t('lists.archive') },
         ]
       : [
-          { key: 'rename', label: t('common.rename') },
-          { key: 'color', label: t('lists.color') },
+          { key: 'rename', label: t('common.rename'), icon: 'pencil-outline' as const },
+          {
+            key: 'group',
+            label: t('lists.groupBy'),
+            hint: t(`lists.viewModes.${target.viewMode}`),
+            icon: 'layers-outline' as const,
+          },
+          { key: 'color', label: t('lists.color'), icon: 'color-palette-outline' as const },
           ...(!target.inbox && (candidates.length > 0 || target.parentId)
             ? [{ key: 'parent', label: t('lists.parent') }]
             : []),
@@ -112,7 +124,12 @@ export function useListMenu({
                   ? { key: 'restore', label: t('lists.restore') }
                   : { key: 'archive', label: t('lists.archive') },
                 peopleItem!,
-                { key: 'delete', label: t('common.delete') },
+                {
+                  key: 'delete',
+                  label: t('common.delete'),
+                  icon: 'trash-outline' as const,
+                  destructive: true,
+                },
               ]),
         ];
 
@@ -124,6 +141,7 @@ export function useListMenu({
         return onRename(list);
       case 'color':
       case 'parent':
+      case 'group':
         // The sheet closes first; open the next one after it.
         return setTimeout(() => setStep(key), 0);
       case 'reusable':
@@ -184,6 +202,21 @@ export function useListMenu({
           target && void save(target, { parentId: key === 'none' ? null : key }, true)
         }
         onClose={() => setStep((s) => (s === 'parent' ? null : s))}
+      />
+      <ChoiceDialog
+        visible={step === 'group'}
+        title={t('lists.groupBy')}
+        options={LIST_VIEW_MODES.map((mode) => ({
+          key: mode,
+          label: t(`lists.viewModes.${mode}`),
+          hint: t(`lists.viewModeHints.${mode}`),
+          selected: target?.viewMode === mode,
+        }))}
+        onPick={(key) => {
+          const mode = LIST_VIEW_MODES.find((m) => m === key);
+          if (target && mode) void save(target, { viewMode: mode });
+        }}
+        onClose={() => setStep((s) => (s === 'group' ? null : s))}
       />
       {people.sheets}
     </>

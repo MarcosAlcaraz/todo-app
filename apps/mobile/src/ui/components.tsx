@@ -1,14 +1,7 @@
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { TextField, type TextFieldProps } from './field';
 import { KeyboardAwareScrollView } from './keyboard';
 import { font, radius, useTheme } from './theme';
 
@@ -37,22 +30,9 @@ export function Body({ children, muted }: { children: ReactNode; muted?: boolean
   return <Text style={[styles.body, { color: muted ? theme.text2 : theme.text }]}>{children}</Text>;
 }
 
-export function Field({ label, ...input }: TextInputProps & { label: string }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: theme.text2 }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={theme.text2}
-        style={[
-          styles.input,
-          { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-        {...input}
-      />
-    </View>
-  );
+/** Labelled text field with icon, hint and error (see `TextField`). */
+export function Field(props: TextFieldProps & { label: string }) {
+  return <TextField {...props} />;
 }
 
 export function Button({

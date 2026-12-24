@@ -10,8 +10,10 @@ import {
   formatReminder,
   reminderRequest,
 } from '../lib/reminders';
+import { uses24h } from '../clock';
 import { askNotificationPermission, requestSync } from '../notifications';
 import { todo } from '../session-context';
+import { ActionRow } from './action-row';
 import { Body, Button, ErrorText } from './components';
 import { font, radius, useTheme } from './theme';
 
@@ -27,7 +29,7 @@ function pickDateTime(initial: Date): Promise<Date | null> {
         DateTimePickerAndroid.open({
           value: initial,
           mode: 'time',
-          is24Hour: true,
+          is24Hour: uses24h(),
           onChange: (timeEvent, time) =>
             resolve(timeEvent.type === 'set' && time ? combineDayAndTime(day, time) : null),
         });
@@ -59,7 +61,7 @@ export function ReminderSection({
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const reminder = task.reminder;
-  const when = reminder ? formatReminder(reminder.remindAt, i18n.language) : '';
+  const when = reminder ? formatReminder(reminder.remindAt, i18n.language, uses24h()) : '';
   const pending = reminder?.status === 'pending';
 
   async function pick() {
@@ -102,8 +104,17 @@ export function ReminderSection({
 
   return (
     <View style={{ gap: 8 }}>
-      {!reminder && <Body muted>{t('reminders.none')}</Body>}
-      {reminder?.status === 'pending' && <Body>{t('reminders.at', { when })}</Body>}
+      <ActionRow
+        icon={pending ? 'notifications' : 'notifications-outline'}
+        label={t('reminders.title')}
+        value={pending ? when : null}
+        addLabel={t('reminders.add')}
+        hint={t(task.dueDate ? 'reminders.hintWithDate' : 'reminders.hint')}
+        disabled={busy}
+        onPress={() => void pick()}
+        onClear={() => void remove()}
+        clearLabel={t('reminders.remove')}
+      />
       {reminder?.status === 'sent' && <Body muted>{t('reminders.sent', { when })}</Body>}
       {reminder?.status === 'missed' && <Body muted>{t('reminders.missed', { when })}</Body>}
       {error && <ErrorText>{t(error)}</ErrorText>}
@@ -117,12 +128,6 @@ export function ReminderSection({
           />
         </>
       )}
-      <Button
-        title={pending ? t('reminders.change') : t('reminders.set')}
-        variant="plain"
-        busy={busy}
-        onPress={() => void pick()}
-      />
       {task.dueDate && (
         <View style={styles.chips} accessibilityLabel={t('reminders.relative')}>
           {REMINDER_OFFSETS.map((minutes) => {
@@ -150,9 +155,6 @@ export function ReminderSection({
       )}
       {reminder?.beforeDue != null && (
         <Body muted>{t('reminders.followsDate', { offset: offset(reminder.beforeDue) })}</Body>
-      )}
-      {pending && (
-        <Button title={t('reminders.remove')} variant="plain" onPress={() => void remove()} />
       )}
     </View>
   );

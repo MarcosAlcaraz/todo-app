@@ -11,8 +11,12 @@ import {
   type TaskDto,
   type UpdateTaskRequest,
 } from '@todo/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { uses24h } from '../clock';
+import { formatClock, toHhmm } from '../lib/time';
+import { ActionRow } from './action-row';
 import { font, radius, useTheme } from './theme';
 
 /** Labels for the shared grouping (tag, star, priority, due). */
@@ -57,7 +61,14 @@ export function useFormatDue() {
     formatDue(date, time, today, i18n.language, {
       today: t('schedule.today'),
       tomorrow: t('schedule.tomorrow'),
+      time: (hhmm) => formatClock(hhmm, i18n.language, uses24h()),
     });
+}
+
+/** «HH:MM» shown in the phone's clock (12 h or 24 h, from the system settings). */
+export function useFormatClock() {
+  const { i18n } = useTranslation();
+  return (hhmm: string) => formatClock(hhmm, i18n.language, uses24h());
 }
 
 /** Short texts of a row: priority, date (red when overdue), start and someday. */
@@ -128,18 +139,17 @@ function pickTime(initial: string | null): Promise<string | null> {
     DateTimePickerAndroid.open({
       value,
       mode: 'time',
-      is24Hour: true,
-      onChange: (event, date) =>
-        resolve(
-          event.type === 'set' && date
-            ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-            : null,
-        ),
+      is24Hour: uses24h(),
+      onChange: (event, date) => resolve(event.type === 'set' && date ? toHhmm(date) : null),
     }),
   );
 }
 
-/** Date, time, start, priority and someday of a task in its detail screen. */
+/**
+ * When of a task in its detail screen: date and time as compact rows («＋ Añadir fecha» while
+ * empty), priority with what each level means, and the rarer start date / «Algún día» folded
+ * under «Más opciones».
+ */
 export function ScheduleEditor({
   task,
   onSave,
@@ -150,53 +160,32 @@ export function ScheduleEditor({
   const { t } = useTranslation();
   const theme = useTheme();
   const format = useFormatDue();
-
-  const row = (label: string, value: string | null, onPick: () => void, onClear: () => void) => (
-    <View style={styles.row}>
-      <Text style={[styles.label, { color: theme.text2 }]}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ?? t('schedule.none')}`}
-        onPress={onPick}
-        style={[styles.value, { borderColor: theme.border, backgroundColor: theme.surface }]}
-      >
-        <Text style={[styles.valueText, { color: value ? theme.text : theme.text2 }]}>
-          {value ?? t('schedule.none')}
-        </Text>
-      </Pressable>
-      {value !== null && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('schedule.clear', { what: label })}
-          hitSlop={10}
-          onPress={onClear}
-        >
-          <Text style={[styles.clear, { color: theme.text2 }]}>×</Text>
-        </Pressable>
-      )}
-    </View>
-  );
+  const clock = useFormatClock();
+  const [more, setMore] = useState(Boolean(task.startDate || task.someday));
 
   return (
     <View style={styles.group}>
-      {row(
-        t('schedule.date'),
-        task.dueDate ? format(task.dueDate, null) : null,
-        () => void pickDate(task.dueDate).then((d) => d && onSave({ dueDate: d })),
-        () => onSave({ dueDate: null }),
-      )}
-      {task.dueDate &&
-        row(
-          t('schedule.time'),
-          task.dueTime,
-          () => void pickTime(task.dueTime).then((v) => v && onSave({ dueTime: v })),
-          () => onSave({ dueTime: null }),
-        )}
-      {row(
-        t('schedule.start'),
-        task.startDate ? format(task.startDate, null) : null,
-        () => void pickDate(task.startDate).then((d) => d && onSave({ startDate: d })),
-        () => onSave({ startDate: null }),
+      <ActionRow
+        icon="calendar-outline"
+        label={t('schedule.date')}
+        value={task.dueDate ? format(task.dueDate, null) : null}
+        addLabel={t('schedule.addDate')}
+        hint={t('schedule.dateHint')}
+        onPress={() => void pickDate(task.dueDate).then((d) => d && onSave({ dueDate: d }))}
+        onClear={() => onSave({ dueDate: null })}
+        clearLabel={t('schedule.clear', { what: t('schedule.date') })}
+      />
+      {task.dueDate && (
+        <ActionRow
+          icon="time-outline"
+          label={t('schedule.time')}
+          value={task.dueTime ? clock(task.dueTime) : null}
+          addLabel={t('schedule.addTime')}
+          hint={t('schedule.timeHint')}
+          onPress={() => void pickTime(task.dueTime).then((v) => v && onSave({ dueTime: v }))}
+          onClear={() => onSave({ dueTime: null })}
+          clearLabel={t('schedule.clear', { what: t('schedule.time') })}
+        />
       )}
       <Text style={[styles.label, { color: theme.text2 }]}>{t('schedule.priority')}</Text>
       <View style={styles.chips} accessibilityRole="radiogroup">
@@ -222,16 +211,44 @@ export function ScheduleEditor({
           );
         })}
       </View>
-      <View style={styles.row}>
-        <Text style={[styles.label, styles.grow, { color: theme.text }]}>
-          {t('schedule.someday')}
-        </Text>
-        <Switch
-          accessibilityLabel={t('schedule.someday')}
-          value={task.someday}
-          onValueChange={(someday) => onSave({ someday })}
-        />
-      </View>
+      <Text style={[styles.hint, { color: theme.text2 }]}>
+        {t(`schedule.priorityHint.${task.priority}`)}
+      </Text>
+      {more ? (
+        <>
+          <ActionRow
+            icon="hourglass-outline"
+            label={t('schedule.start')}
+            value={task.startDate ? format(task.startDate, null) : null}
+            addLabel={t('schedule.addStart')}
+            hint={t('schedule.startHint')}
+            onPress={() => void pickDate(task.startDate).then((d) => d && onSave({ startDate: d }))}
+            onClear={() => onSave({ startDate: null })}
+            clearLabel={t('schedule.clear', { what: t('schedule.start') })}
+          />
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Text style={[styles.valueText, { color: theme.text }]}>{t('schedule.someday')}</Text>
+              <Text style={[styles.hint, { color: theme.text2 }]}>{t('schedule.somedayHint')}</Text>
+            </View>
+            <Switch
+              accessibilityLabel={t('schedule.someday')}
+              accessibilityHint={t('schedule.somedayHint')}
+              value={task.someday}
+              onValueChange={(someday) => onSave({ someday })}
+            />
+          </View>
+        </>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={t('schedule.moreHint')}
+          onPress={() => setMore(true)}
+          style={styles.moreButton}
+        >
+          <Text style={[styles.moreText, { color: theme.accent }]}>{t('schedule.more')}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -255,4 +272,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
   chipText: { fontFamily: font.medium, fontSize: 14 },
+  hint: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  moreButton: { paddingVertical: 6 },
+  moreText: { fontFamily: font.semibold, fontSize: 15 },
 });

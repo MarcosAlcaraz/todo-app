@@ -1,4 +1,5 @@
 import type { ListDto, SetReminderRequest, TaskDto } from '@todo/shared';
+import { formatDateTime } from './time';
 import type { TodoApi } from './todo-api';
 
 /** Identifier prefix of the notifications this app schedules (one per task). */
@@ -102,16 +103,11 @@ export function deviceTimeZone(): string {
   }
 }
 
-/** Short local date and time, e.g. «12 dic, 09:00». */
-export function formatReminder(iso: string, locale: string): string {
+/** Short local date and time in the phone's clock, e.g. «12 dic, 9:00 a. m.» or «12 dic, 21:00». */
+export function formatReminder(iso: string, locale: string, h24 = true): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+  return formatDateTime(date, locale, h24);
 }
 
 /**

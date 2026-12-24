@@ -78,14 +78,15 @@ export const isPriority = (value: unknown): value is Priority =>
 
 /**
  * Short label of a floating date: «Today», «Tomorrow», the weekday within the next week, otherwise the
- * date (with the year only when it is not this year); `HH:MM` appended when there is a time.
+ * date (with the year only when it is not this year); the time appended when there is one, as
+ * `HH:MM` or as `words.time` formats it (e.g. the phone's 12/24 h clock).
  */
 export function formatDue(
   dueDate: string,
   dueTime: string | null,
   today: string,
   language: string,
-  words: { today: string; tomorrow: string },
+  words: { today: string; tomorrow: string; time?: (hhmm: string) => string },
 ): string {
   const bucket = dueBucket(dueDate, today);
   const [y, m, d] = dueDate.split('-').map(Number) as [number, number, number];
@@ -102,5 +103,5 @@ export function formatDue(
               month: 'short',
               ...(y === Number(today.slice(0, 4)) ? {} : { year: 'numeric' as const }),
             }).format(date);
-  return dueTime ? `${day} ${dueTime}` : day;
+  return dueTime ? `${day} ${words.time ? words.time(dueTime) : dueTime}` : day;
 }

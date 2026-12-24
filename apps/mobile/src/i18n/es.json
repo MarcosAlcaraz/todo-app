@@ -16,7 +16,8 @@
       "invalidUrl": "Esa dirección no es válida. Ejemplo: https://tareas.ejemplo.com",
       "unreachable": "No se pudo conectar con ese servidor. Revisa la dirección y tu conexión.",
       "notTodo": "Ese servidor responde, pero no es un servidor de It's Done."
-    }
+    },
+    "hint": "La dirección que te compartieron, con o sin https://."
   },
   "auth": {
     "username": "Usuario",
@@ -33,7 +34,8 @@
       "current": "Contraseña actual",
       "new": "Contraseña nueva",
       "hint": "Entre 10 y 128 caracteres, que no sea una contraseña común.",
-      "submit": "Cambiar contraseña"
+      "submit": "Cambiar contraseña",
+      "currentHint": "La que usas ahora para entrar (o la temporal que te dieron)."
     },
     "errors": {
       "invalidCredentials": "Usuario o contraseña incorrectos.",
@@ -46,7 +48,9 @@
       "generic": "Algo salió mal. Inténtalo de nuevo."
     },
     "server": "Servidor: {{host}}",
-    "changeServer": "Cambiar servidor"
+    "changeServer": "Cambiar servidor",
+    "usernamePlaceholder": "p. ej. maria",
+    "usernameHint": "El usuario que te dio quien administra el servidor (no tu correo)."
   },
   "common": {
     "cancel": "Cancelar",
@@ -57,7 +61,8 @@
   },
   "account": {
     "title": "Cuenta",
-    "signedInAs": "Sesión iniciada como {{username}}"
+    "signedInAs": "Sesión iniciada como {{username}}",
+    "open": "Tu cuenta ({{username}})"
   },
   "lists": {
     "title": "Listas",
@@ -78,7 +83,29 @@
     "archive": "Archivar",
     "restore": "Restaurar",
     "archived": "Archivadas ({{count}})",
-    "progress": "{{done}} de {{total}} completadas"
+    "progress": "{{done}} de {{total}} completadas",
+    "mine": "Mis listas",
+    "sharedWithMe": "Compartidas conmigo",
+    "groupBy": "Agrupar por…",
+    "namePlaceholder": "p. ej. Súper, Trabajo, Viaje",
+    "nameHint": "Después puedes darle color, compartirla o meterla dentro de otra lista.",
+    "openHint": "Abre la lista. Mantén presionado o toca ⋮ para ver sus opciones.",
+    "emptyTitle": "Crea tu primera lista",
+    "emptyBody": "Agrupa tus tareas por tema: casa, trabajo, compras…",
+    "viewModes": {
+      "free": "Sin agrupar",
+      "tag": "Etiqueta",
+      "star": "Importantes primero",
+      "priority": "Prioridad",
+      "due": "Fecha"
+    },
+    "viewModeHints": {
+      "free": "En el orden en que las agregaste.",
+      "tag": "Una sección por etiqueta.",
+      "star": "Las marcadas con ★ arriba.",
+      "priority": "De P1 (urgente) a sin prioridad.",
+      "due": "Vencidas, hoy, mañana, esta semana…"
+    }
   },
   "tasks": {
     "add": "Agregar una tarea",
@@ -95,7 +122,21 @@
     "star": "Marcar como importante «{{title}}»",
     "unstar": "Quitar importancia de «{{title}}»",
     "subtaskCount": "{{done}}/{{total}} subtareas",
-    "listOptions": "Opciones de la lista"
+    "listOptions": "Opciones de la lista",
+    "rowHint": "Abre la tarea. Desliza a la derecha para completarla o a la izquierda para más acciones.",
+    "completeShort": "Completar",
+    "uncompleteShort": "Pendiente",
+    "swipeTomorrow": "Mañana",
+    "searchIn": "Buscar en «{{name}}»",
+    "searchHint": "Busca en títulos, notas, subtareas y etiquetas.",
+    "searchClose": "Cerrar búsqueda",
+    "searchEmptyTitle": "Nada coincide con «{{query}}»",
+    "searchEmptyBody": "Prueba con otra palabra.",
+    "searchEmptyBodyCompleted": "Prueba con otra palabra o activa «Incluir completadas».",
+    "emptyTitle": "Esta lista está vacía",
+    "emptyBody": "Escribe abajo tu primera tarea. Puedes poner la fecha en el texto: «Pagar luz mañana 9am».",
+    "allDoneTitle": "¡Todo listo!",
+    "allDoneBody": "No quedan tareas pendientes en esta lista."
   },
   "task": {
     "title": "Título",
@@ -117,7 +158,16 @@
     "delete": "Borrar tarea",
     "deleteTitle": "¿Borrar la tarea?",
     "deleteBody": "Se borrará «{{title}}» con sus subtareas. No se puede deshacer.",
-    "gone": "Esta tarea ya no existe."
+    "gone": "Esta tarea ya no existe.",
+    "options": "Opciones de la tarea",
+    "moveHint": "Llévala a otra de tus listas.",
+    "deleteHint": "Podrás deshacerlo durante unos segundos.",
+    "notesHint": "Detalles, enlaces o lo que necesites recordar.",
+    "subtaskPlaceholder": "p. ej. Comprar pilas",
+    "subtaskHint": "Divide la tarea en pasos pequeños y márcalos al avanzar.",
+    "subtasksCount": "Subtareas ({{done}}/{{total}})",
+    "tagPlaceholder": "p. ej. casa, urgente, compras",
+    "tagHint": "Las etiquetas sirven para filtrar y agrupar tareas de distintas listas."
   },
   "colors": ["rojo", "naranja", "amarillo", "verde", "turquesa", "azul", "morado", "café"],
   "errors": {
@@ -166,7 +216,10 @@
     "daysBefore_other": "{{count}} días antes",
     "followsDate": "Se mueve con la fecha ({{offset}}).",
     "snooze_one": "Posponer {{count}} min",
-    "snooze_other": "Posponer {{count}} min"
+    "snooze_other": "Posponer {{count}} min",
+    "add": "＋ Añadir recordatorio",
+    "hint": "Una notificación en este teléfono el día y hora que elijas.",
+    "hintWithDate": "Una notificación en este teléfono; o elige abajo cuánto antes de la fecha."
   },
   "updates": {
     "available": "Actualización disponible: v{{version}}. Toca para descargarla en GitHub.",
@@ -227,6 +280,22 @@
       "week": "Próximos 7 días",
       "later": "Más adelante",
       "none": "Sin fecha"
+    },
+    "addDate": "＋ Añadir fecha",
+    "addTime": "＋ Añadir hora",
+    "addStart": "＋ Añadir fecha de inicio",
+    "dateHint": "El día en que la tarea vence; aparecerá en «Hoy» ese día.",
+    "timeHint": "Opcional: la hora límite de ese día.",
+    "startHint": "La tarea se oculta de «Hoy» y «Próximas» hasta esa fecha.",
+    "somedayHint": "Sin fecha: para ideas que harás más adelante.",
+    "more": "Más opciones (inicio, algún día)",
+    "moreHint": "Muestra la fecha de inicio y «Algún día».",
+    "priorityHint": {
+      "0": "Sin prioridad: se ordena después de las demás.",
+      "1": "P1 · urgente: lo primero que debes hacer.",
+      "2": "P2 · alta: importante, pronto.",
+      "3": "P3 · media: cuando puedas.",
+      "4": "P4 · baja: si sobra tiempo."
     }
   },
   "tagsPage": {
@@ -262,6 +331,14 @@
       "upcoming": "Nada en los próximos 7 días.",
       "completed": "Aún no has completado tareas.",
       "assigned": "No tienes tareas asignadas."
+    },
+    "cardLabel": "{{title}}: {{count}} tareas",
+    "goToLists": "Ir a mis listas",
+    "emptyBody": {
+      "today": "Las tareas con fecha de hoy o vencidas aparecen aquí.",
+      "upcoming": "Pon fecha a una tarea y la verás aquí con días de anticipación.",
+      "completed": "Lo que completes aparecerá aquí, por si quieres recuperarlo.",
+      "assigned": "Cuando alguien te asigne una tarea en una lista compartida, la verás aquí."
     }
   },
   "process": {
@@ -299,7 +376,10 @@
       "year_one": "Cada año",
       "year_other": "Cada {{count}} años"
     },
-    "weekdaysPreset": "Días laborables (lun a vie)"
+    "weekdaysPreset": "Días laborables (lun a vie)",
+    "add": "＋ Repetir",
+    "hint": "Al completarla se crea la siguiente con la nueva fecha.",
+    "remove": "Dejar de repetir"
   },
   "settings": {
     "defaultReminder": "Recordatorio por defecto",
@@ -308,7 +388,8 @@
     "badge": "Contador de tareas de hoy en el icono",
     "email": "Correo",
     "emailHint": "Opcional. Otras personas de este servidor pueden invitarte a sus listas con él. No se verifica ni se envían correos.",
-    "emailSaved": "Correo guardado."
+    "emailSaved": "Correo guardado.",
+    "emailPlaceholder": "tu@correo.com"
   },
   "focus": {
     "title": "Enfoque",
@@ -340,7 +421,8 @@
     "today_one": "Hoy: {{minutes}} min en {{count}} sesión",
     "today_other": "Hoy: {{minutes}} min en {{count}} sesiones",
     "week": "Últimos 7 días",
-    "topTasks": "Tareas con más enfoque"
+    "topTasks": "Tareas con más enfoque",
+    "onThisTaskHint": "Un temporizador para trabajar solo en esta tarea, sin distracciones."
   },
   "backup": {
     "title": "Copia de seguridad",
@@ -402,7 +484,8 @@
     "invitationText": "{{name}} te invita a «{{list}}».",
     "someone": "Alguien",
     "accept": "Aceptar",
-    "decline": "Rechazar"
+    "decline": "Rechazar",
+    "invitePlaceholder": "correo@ejemplo.com o usuario"
   },
   "assign": {
     "title": "Asignar",
@@ -413,6 +496,34 @@
     "unassign": "Quitar",
     "noMatch": "Nadie de la lista coincide.",
     "pick": "Asignar a {{name}}",
-    "rowLabel": "Asignada a {{name}}"
+    "rowLabel": "Asignada a {{name}}",
+    "hint": "Escribe el nombre o correo de alguien de esta lista."
+  },
+  "quickAdd": {
+    "placeholder": "Nueva tarea… p. ej. «Llamar a mamá mañana 6pm»",
+    "hint": "Escribe y pulsa Enter. Entiende «hoy», «mañana», «el viernes» y horas como «9am» o «18:30».",
+    "preview": "Se creará para {{what}}"
+  },
+  "welcome": {
+    "next": "Siguiente",
+    "skip": "Saltar",
+    "start": "Empezar",
+    "progress": "Página {{n}} de {{total}}",
+    "lists": {
+      "title": "Bienvenido a It's Done",
+      "body": "Organiza tus tareas en listas. Toca una tarea para ver y editar todos sus detalles."
+    },
+    "views": {
+      "title": "Hoy y Próximas",
+      "body": "Las tarjetas de arriba juntan las tareas con fecha de todas tus listas, para que sepas qué toca."
+    },
+    "quick": {
+      "title": "Agrega rápido",
+      "body": "Escribe «Pagar luz mañana 9am» y la fecha se pone sola. Desliza una tarea a la derecha para completarla o a la izquierda para pasarla a mañana o borrarla."
+    },
+    "options": {
+      "title": "Todo a un toque",
+      "body": "El botón ⋮ abre las opciones: compartir una lista, agruparla, moverla de lugar… Y si te equivocas, toca «Deshacer»."
+    }
   }
 }

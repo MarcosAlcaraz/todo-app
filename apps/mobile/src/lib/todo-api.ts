@@ -13,6 +13,7 @@ import type {
   TaskDto,
   TaskResponse,
   TaskViewKind,
+  TaskScheduleInput,
   Preferences,
   SessionDto,
   SessionsResponse,
@@ -87,8 +88,11 @@ export function createTodoApi({ request }: Pick<ApiClient, 'request'>) {
       },
       get: (taskId: string): Promise<TaskDto> =>
         request<TaskResponse>('GET', `/tasks/${id(taskId)}`).then((r) => r.task),
-      create: (listId: string, title: string): Promise<TaskDto> =>
-        request<TaskResponse>('POST', `/lists/${id(listId)}/tasks`, { title }).then((r) => r.task),
+      /** `schedule`: date, time… set at creation (quick add). */
+      create: (listId: string, title: string, schedule: TaskScheduleInput = {}): Promise<TaskDto> =>
+        request<TaskResponse>('POST', `/lists/${id(listId)}/tasks`, { title, ...schedule }).then(
+          (r) => r.task,
+        ),
       update: (taskId: string, changes: UpdateTaskRequest): Promise<TaskDto> =>
         request<TaskResponse>('PATCH', `/tasks/${id(taskId)}`, changes).then((r) => r.task),
       setTags: (taskId: string, tagIds: string[]): Promise<TaskDto> =>
