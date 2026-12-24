@@ -112,6 +112,17 @@
   background: var(--accent-soft);
 }
 
+/* drag-to-list: while a task is dragged, the other lists are targets. */
+.sidebar li.drop-target {
+  outline: 1px dashed var(--separator);
+  outline-offset: -1px;
+}
+
+.sidebar li.drop-over {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+}
+
 /* Renombrar / Eliminar aparecen al pasar el cursor o con el teclado. */
 .sidebar li > button,
 .sidebar .list-actions button {

@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,17 +9,16 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from './keyboard';
 import { font, radius, useTheme } from './theme';
 
 export function Screen({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.bg }]}>
-      <KeyboardAvoidingView style={styles.fill} behavior="height">
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
+        {children}
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

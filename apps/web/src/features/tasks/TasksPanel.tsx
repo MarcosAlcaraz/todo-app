@@ -1,18 +1,7 @@
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type Announcements,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { useDraggable, type DragEndEvent } from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -40,6 +29,7 @@ import { api } from '../../api/client';
 import { byPosition, mergeById } from './order';
 import { ScheduleChips } from './ScheduleSection';
 import { TagChip } from './TaskDetail';
+import { useTaskDragHandlers } from './TaskDnd';
 import { TaskModal } from './TaskModal';
 import { useUndo } from './UndoToast';
 
@@ -69,6 +59,31 @@ interface DragBindings {
   style: CSSProperties;
   rowProps: Record<string, unknown>;
   handleProps: Record<string, unknown>;
+  /** Grouped views do not reorder: their handle only drags the task to another list. */
+  toListOnly?: boolean;
+}
+
+/** A row of a grouped view: it can only be dragged to a list of the sidebar (drag-to-list). */
+function DraggableRow({
+  id,
+  children,
+}: {
+  id: string;
+  children: (drag: DragBindings) => ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
+    useDraggable({ id });
+  return children({
+    setNodeRef,
+    setActivatorNodeRef,
+    style: {
+      transform: CSS.Translate.toString(transform),
+      ...(isDragging && { opacity: 0.6, position: 'relative', zIndex: 1 }),
+    },
+    rowProps: listeners ?? {},
+    handleProps: attributes as unknown as Record<string, unknown>,
+    toListOnly: true,
+  });
 }
 
 function SortableRow({
@@ -126,13 +141,6 @@ export function TasksPanel({
   onProgress,
 }: TasksPanelProps) {
   const { t, i18n } = useTranslation();
-  // Mouse (not Pointer, which also fires for touch and would steal the gesture from the long
-  // press): 8 px so a click on the title does not drag. Touch: long press so scrolling still works.
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
   const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState<TaskDto[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -304,14 +312,16 @@ export function TasksPanel({
     );
   }
 
-  async function moveToList(task: TaskDto, destId: string) {
+  async function moveToList(task: TaskDto, destId: string): Promise<boolean> {
     setMessage(null);
     try {
       await api.tasks.update(task.id, { listId: destId });
       mapBoth((x) => (x.id === task.id ? null : x));
       setEditingId(null);
+      return true;
     } catch {
       setMessage(t('tasks.actionError'));
+      return false;
     }
   }
 
@@ -335,8 +345,8 @@ export function TasksPanel({
   }
 
   /** Optimistic move; the API only rewrites the moved task's position and answers with it. */
-  async function onDragEnd({ active, over }: DragEndEvent) {
-    if (!over || active.id === over.id) return;
+  async function onReorder({ active, over }: DragEndEvent) {
+    if (viewMode !== 'free' || !over || active.id === over.id) return;
     const from = pending.findIndex((x) => x.id === active.id);
     const to = pending.findIndex((x) => x.id === over.id);
     if (from < 0 || to < 0) return;
@@ -362,13 +372,17 @@ export function TasksPanel({
   }
 
   const titleOf = (id: unknown) => tasks?.find((x) => x.id === id)?.title ?? '';
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => t('tasks.dragStart', { title: titleOf(active.id) }),
-    onDragOver: ({ active, over }) =>
-      over ? t('tasks.dragOver', { title: titleOf(active.id), over: titleOf(over.id) }) : undefined,
-    onDragEnd: ({ active }) => t('tasks.dragEnd', { title: titleOf(active.id) }),
-    onDragCancel: ({ active }) => t('tasks.dragCancel', { title: titleOf(active.id) }),
-  };
+  // The drag context lives around the sidebar too (TaskDndProvider): dropping a task on another
+  // list of the sidebar moves it there (change drag-to-list).
+  useTaskDragHandlers({
+    onReorder,
+    titleOf,
+    onMoveToList: async (taskId, destId) => {
+      const task = tasks?.find((x) => x.id === taskId);
+      if (!task || destId === listId) return false;
+      return moveToList(task, destId);
+    },
+  });
 
   const formatReminder = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -389,7 +403,9 @@ export function TasksPanel({
           ref={drag.setActivatorNodeRef}
           className="task-handle"
           {...drag.handleProps}
-          aria-label={t('tasks.reorder', { title: task.title })}
+          aria-label={t(drag.toListOnly ? 'tasks.dragToList' : 'tasks.reorder', {
+            title: task.title,
+          })}
         >
           ⠿
         </button>
@@ -488,7 +504,11 @@ export function TasksPanel({
           <section key={group.key} aria-labelledby={`${groupId}-${group.key}`}>
             <h3 id={`${groupId}-${group.key}`}>{group.label}</h3>
             <ul aria-labelledby={`${groupId}-${group.key}`} className="task-list">
-              {group.tasks.map((task) => renderTask(task))}
+              {group.tasks.map((task) => (
+                <DraggableRow key={task.id} id={task.id}>
+                  {(drag) => renderTask(task, drag)}
+                </DraggableRow>
+              ))}
             </ul>
           </section>
         ));
@@ -554,25 +574,15 @@ export function TasksPanel({
           </section>
         )
       ) : viewMode === 'free' ? (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          accessibility={{
-            announcements,
-            screenReaderInstructions: { draggable: t('tasks.dragInstructions') },
-          }}
-          onDragEnd={(e) => void onDragEnd(e)}
-        >
-          <SortableContext items={pending.map((x) => x.id)} strategy={verticalListSortingStrategy}>
-            <ul aria-label={t('tasks.pending')} className="task-list">
-              {pending.map((task) => (
-                <SortableRow key={task.id} id={task.id}>
-                  {(drag) => renderTask(task, drag)}
-                </SortableRow>
-              ))}
-            </ul>
-          </SortableContext>
-        </DndContext>
+        <SortableContext items={pending.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+          <ul aria-label={t('tasks.pending')} className="task-list">
+            {pending.map((task) => (
+              <SortableRow key={task.id} id={task.id}>
+                {(drag) => renderTask(task, drag)}
+              </SortableRow>
+            ))}
+          </ul>
+        </SortableContext>
       ) : (
         groupedView
       )}

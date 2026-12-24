@@ -20,6 +20,7 @@ import { replaceById, splitTasks } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
 import { todo } from '../../src/session-context';
+import { KeyboardSpacer } from '../../src/ui/keyboard';
 import { useListMenu } from '../../src/ui/list-menu';
 import { useGroupLabels } from '../../src/ui/schedule';
 import { UndoBar, useUndoOffer } from '../../src/ui/undo';
@@ -274,6 +275,8 @@ export default function ListScreen() {
           <AddField label={t('tasks.add')} onSubmit={add} />
         </View>
       )}
+      {/* The add field (and the search) stay above the keyboard while writing. */}
+      <KeyboardSpacer />
       <PromptDialog
         visible={renaming}
         title={t('lists.renameTitle')}
