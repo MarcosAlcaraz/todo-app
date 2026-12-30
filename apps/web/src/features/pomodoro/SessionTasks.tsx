@@ -1,5 +1,5 @@
 import { Button, cx, ProgressBar, SegmentedControl, Select } from '@ds/ui';
-import type { ListDto, TaskDto } from '@todo/shared';
+import { shortTitle, type ListDto, type TaskDto } from '@todo/shared';
 import { Target } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -94,7 +94,10 @@ export function SessionTasks({ id, goals, initialView, onToggleGoal }: SessionTa
   async function toggle(task: TaskDto) {
     const completed = !task.completed;
     if ((await setCompleted(task, completed)) && completed) {
-      offer(t('undo.completed', { title: task.title }), () => void setCompleted(task, false));
+      offer(
+        t('undo.completed', { title: shortTitle(task.title) }),
+        () => void setCompleted(task, false),
+      );
     }
   }
 

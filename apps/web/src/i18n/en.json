@@ -496,6 +496,11 @@
     "unassign": "Unassign",
     "noMatch": "Nobody in the list matches.",
     "error": "We could not save the assignment.",
-    "rowLabel": "Assigned to {{name}}"
+    "rowLabel": "Assigned to {{name}}",
+    "filter": "Assignment",
+    "filterAll": "All",
+    "filterMine": "Assigned to me",
+    "filterNone": "Unassigned",
+    "filterEmpty": "No tasks with this assignment."
   }
 }

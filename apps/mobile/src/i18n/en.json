@@ -523,7 +523,13 @@
     "noMatch": "Nobody in the list matches.",
     "pick": "Assign to {{name}}",
     "rowLabel": "Assigned to {{name}}",
-    "hint": "Type the name or email of someone on this list."
+    "hint": "Type the name or email of someone on this list.",
+    "filter": "Assignment",
+    "filterAll": "All",
+    "filterMine": "Assigned to me",
+    "filterNone": "Unassigned",
+    "filterEmpty": "No tasks with this assignment.",
+    "filterEmptyBody": "Choose “All” to see the rest of the list."
   },
   "quickAdd": {
     "preview": "Will be created for {{what}}"

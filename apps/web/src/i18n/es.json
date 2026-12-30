@@ -496,6 +496,11 @@
     "unassign": "Quitar asignación",
     "noMatch": "Nadie de la lista coincide.",
     "error": "No pudimos guardar la asignación.",
-    "rowLabel": "Asignada a {{name}}"
+    "rowLabel": "Asignada a {{name}}",
+    "filter": "Asignación",
+    "filterAll": "Todas",
+    "filterMine": "Asignadas a mí",
+    "filterNone": "Sin asignar",
+    "filterEmpty": "No hay tareas con esta asignación."
   }
 }

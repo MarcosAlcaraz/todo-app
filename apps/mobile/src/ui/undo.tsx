@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingHorizontal: 18,
     paddingVertical: 12,
-    borderRadius: radius.pill,
+    borderRadius: radius.lg,
     elevation: 6,
   },
   message: { flex: 1, fontFamily: font.regular, fontSize: 15 },
