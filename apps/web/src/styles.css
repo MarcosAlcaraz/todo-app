@@ -861,13 +861,21 @@
 .list-settings-panel {
   display: grid;
   gap: 10px;
-  margin: 10px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--separator);
-  border-radius: var(--radius);
+}
+
+.list-settings-panel > label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.list-settings-panel legend {
+  margin-bottom: 6px;
+  padding: 0;
 }
 
 .list-settings-panel .color-picker {
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

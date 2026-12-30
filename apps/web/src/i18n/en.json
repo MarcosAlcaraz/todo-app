@@ -58,6 +58,7 @@
     }
   },
   "lists": {
+    "close": "Close",
     "sidebar": "Lists",
     "new": "New list",
     "newName": "Name of the new list",

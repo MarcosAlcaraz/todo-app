@@ -45,6 +45,7 @@ describe('lists-plus', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Opciones de la lista' }));
     await userEvent.click(screen.getByRole('button', { name: 'Archivar lista' }));
     await vi.waitFor(() => expect(lists[0]!.archived).toBe(true));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const nav = screen.getByRole('navigation', { name: 'Listas' });
     await userEvent.click(await within(nav).findByText('Archivadas (1)'));
     await userEvent.click(within(nav).getByRole('button', { name: 'Restaurar: Casa' }));
@@ -66,6 +67,8 @@ describe('lists-plus', () => {
     await vi.waitFor(() => expect(lists[0]!.parentId).toBe('l2'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Lista reutilizable' }));
     await vi.waitFor(() => expect(lists[0]!.reusable).toBe(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole('button', { name: 'Reiniciar' }));
     await vi.waitFor(() => expect(tasks[0]!.completed).toBe(false));
     expect(await screen.findByRole('checkbox', { name: /Cepillo/ })).not.toBeChecked();

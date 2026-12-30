@@ -137,6 +137,11 @@ describe('shared lists (change shared-lists)', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: '2 personas' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Salir de la lista' }));
+    // Escape closes the question and leaves the modal under it open.
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    const people = screen.getByRole('dialog', { name: 'Personas de la lista: Casa' });
+    await userEvent.click(within(people).getByRole('button', { name: 'Salir de la lista' }));
     const confirm = screen.getByRole('alertdialog', { name: '¿Salir de la lista?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Salir de la lista' }));
     await vi.waitFor(() =>
