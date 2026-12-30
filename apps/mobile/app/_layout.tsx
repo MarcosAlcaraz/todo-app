@@ -84,6 +84,10 @@ function Routes() {
         <Stack.Screen name="list/[id]" options={withHeader} />
         <Stack.Screen name="task/[id]" options={{ ...withHeader, title: '' }} />
         <Stack.Screen name="account" options={{ ...withHeader, title: t('account.title') }} />
+        <Stack.Screen
+          name="password"
+          options={{ ...withHeader, title: t('auth.changePassword.title') }}
+        />
         <Stack.Screen name="tags" options={{ ...withHeader, title: t('tagsPage.title') }} />
         <Stack.Screen name="view/[kind]" options={withHeader} />
         <Stack.Screen name="process" options={{ ...withHeader, title: t('process.title') }} />

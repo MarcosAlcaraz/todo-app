@@ -4,6 +4,10 @@ import type {
   ListDto,
   ListResponse,
   ListsResponse,
+  MoveSubtaskRequest,
+  MoveTaskRequest,
+  NestTaskRequest,
+  PromoteSubtaskRequest,
   SubtaskDto,
   SubtaskResponse,
   SubtasksResponse,
@@ -98,6 +102,14 @@ export function createTodoApi({ request }: Pick<ApiClient, 'request'>) {
       setTags: (taskId: string, tagIds: string[]): Promise<TaskDto> =>
         request<TaskResponse>('PUT', `/tasks/${id(taskId)}/tags`, { tagIds }).then((r) => r.task),
       remove: (taskId: string) => request<void>('DELETE', `/tasks/${id(taskId)}`),
+      /** Before `beforeId` in its list, or last when null. */
+      move: (taskId: string, beforeId: string | null): Promise<TaskDto> =>
+        request<TaskResponse>('POST', `/tasks/${id(taskId)}/move`, {
+          beforeId,
+        } satisfies MoveTaskRequest).then((r) => r.task),
+      /** Turns the task into a subtask; it only keeps its title and state. */
+      nest: (taskId: string, input: NestTaskRequest): Promise<SubtaskDto> =>
+        request<SubtaskResponse>('POST', `/tasks/${id(taskId)}/nest`, input).then((r) => r.subtask),
     },
     views: {
       /** `today`/`upcoming` need the device's day; `completed` pages with `before`. */
@@ -160,6 +172,9 @@ export function createTodoApi({ request }: Pick<ApiClient, 'request'>) {
     subtasks: {
       of: (taskId: string): Promise<SubtaskDto[]> =>
         request<SubtasksResponse>('GET', `/tasks/${id(taskId)}/subtasks`).then((r) => r.subtasks),
+      /** The subtasks of every task of a list. */
+      ofList: (listId: string): Promise<SubtaskDto[]> =>
+        request<SubtasksResponse>('GET', `/lists/${id(listId)}/subtasks`).then((r) => r.subtasks),
       create: (taskId: string, title: string): Promise<SubtaskDto> =>
         request<SubtaskResponse>('POST', `/tasks/${id(taskId)}/subtasks`, { title }).then(
           (r) => r.subtask,
@@ -169,6 +184,16 @@ export function createTodoApi({ request }: Pick<ApiClient, 'request'>) {
           (r) => r.subtask,
         ),
       remove: (subtaskId: string) => request<void>('DELETE', `/subtasks/${id(subtaskId)}`),
+      /** To a place among the subtasks of its own task or of another one of the list. */
+      move: (subtaskId: string, input: MoveSubtaskRequest): Promise<SubtaskDto> =>
+        request<SubtaskResponse>('POST', `/subtasks/${id(subtaskId)}/move`, input).then(
+          (r) => r.subtask,
+        ),
+      /** Turns the subtask into a task. */
+      promote: (subtaskId: string, input: PromoteSubtaskRequest): Promise<TaskDto> =>
+        request<TaskResponse>('POST', `/subtasks/${id(subtaskId)}/promote`, input).then(
+          (r) => r.task,
+        ),
     },
     tags: {
       all: (): Promise<TagFullDto[]> => request<TagsResponse>('GET', '/tags').then((r) => r.tags),

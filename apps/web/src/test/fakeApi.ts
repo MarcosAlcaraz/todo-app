@@ -298,6 +298,69 @@ export function installFakeApi(
         return json(204, null);
       }
     }
+    // header-subtareas-cuenta: two levels.
+    const listSubsMatch = /^\/lists\/([^/]+)\/subtasks$/.exec(path);
+    if (listSubsMatch) {
+      const ids = tasks.filter((x) => x.listId === listSubsMatch[1]).map((x) => x.id);
+      return json(200, { subtasks: subtasks.filter((s) => ids.includes(s.taskId)) });
+    }
+    const recount = () =>
+      tasks.forEach((x, i) => {
+        const own = subtasks.filter((s) => s.taskId === x.id);
+        const subtaskDone = own.filter((s) => s.completed).length;
+        tasks[i] = { ...x, subtaskTotal: own.length, subtaskDone };
+      });
+    /** Seed keys look like `a001`: a suffix on the predecessor sorts between neighbours. */
+    const place = (rows: { id: string; position: string }[], beforeId: unknown) => {
+      const sorted = [...rows].sort((a, b) => (a.position < b.position ? -1 : 1));
+      const at = beforeId ? sorted.findIndex((r) => r.id === beforeId) : sorted.length;
+      return at > 0 ? `${sorted[at - 1]!.position}V` : `0${sorted[0]?.position ?? 'V'}`;
+    };
+    const nestMatch = /^\/tasks\/([^/]+)\/nest$/.exec(path);
+    if (nestMatch) {
+      const idx = tasks.findIndex((x) => x.id === nestMatch[1]);
+      const [task] = tasks.splice(idx, 1);
+      const taskId = body.parentId as string;
+      const siblings = subtasks.filter((s) => s.taskId === taskId);
+      const subtask: SubtaskDto = {
+        id: `s${++counter}`,
+        taskId,
+        title: task!.title,
+        completed: task!.completed,
+        position: place(siblings, body.beforeId),
+        createdAt: '2026-01-01T00:00:00Z',
+      };
+      subtasks.push(subtask);
+      recount();
+      return json(200, { subtask });
+    }
+    const subActionMatch = /^\/subtasks\/([^/]+)\/(move|promote)$/.exec(path);
+    if (subActionMatch) {
+      const idx = subtasks.findIndex((s) => s.id === subActionMatch[1]);
+      const [subtask] = subtasks.splice(idx, 1);
+      if (subActionMatch[2] === 'move') {
+        const taskId = body.taskId as string;
+        const siblings = subtasks.filter((s) => s.taskId === taskId);
+        const moved = { ...subtask!, taskId, position: place(siblings, body.beforeId) };
+        subtasks.push(moved);
+        recount();
+        return json(200, { subtask: moved });
+      }
+      const parent = tasks.find((x) => x.id === subtask!.taskId)!;
+      const listId = (body.listId as string | undefined) ?? parent.listId;
+      const peers = tasks.filter((x) => x.listId === listId);
+      const position = place(peers, body.beforeId);
+      const task = { ...makeTask(`t${++counter}`, subtask!.title, position), listId };
+      tasks.push(task);
+      recount();
+      return json(201, { task });
+    }
+    if (path === '/auth/change-username') {
+      if (body.currentPassword !== 'correct-horse') {
+        return json(401, { error: 'invalid_credentials' });
+      }
+      return json(200, { user: { ...testUser, username: body.username as string } });
+    }
     const reminderMatch = /^\/tasks\/([^/]+)\/reminder$/.exec(path);
     if (reminderMatch) {
       const idx = tasks.findIndex((x) => x.id === reminderMatch[1]);

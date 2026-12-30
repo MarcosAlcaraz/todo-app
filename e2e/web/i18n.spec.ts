@@ -9,6 +9,9 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
+const openMenu = (page: Page) =>
+  page.getByRole('button', { name: /^(Tema, color e idioma|Theme, color and language)$/ }).click();
+
 test.describe('browser in English', () => {
   test.use({ locale: 'en-US' });
 
@@ -16,7 +19,8 @@ test.describe('browser in English', () => {
     const errors = collectErrors(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: "It's Done - ToDo" })).toBeVisible();
-    await expect(page.getByLabel('Language')).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByLabel('Language', { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect(errors).toEqual([]);
   });
@@ -27,7 +31,8 @@ test.describe('browser in another language', () => {
 
   test('AC-10.2.2 falls back to Spanish', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByLabel('Idioma')).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByLabel('Idioma', { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   });
 
@@ -38,12 +43,14 @@ test.describe('browser in another language', () => {
     await page.evaluate(() => {
       (window as unknown as { __marker: boolean }).__marker = true;
     });
-    await page.getByLabel('Idioma').selectOption('en');
-    await expect(page.getByLabel('Language')).toBeVisible();
+    await openMenu(page);
+    await page.getByLabel('Idioma', { exact: true }).selectOption('en');
+    await expect(page.getByLabel('Language', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __marker?: boolean }).__marker)).toBe(
       true,
     );
     await page.reload();
-    await expect(page.getByLabel('Language')).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByLabel('Language', { exact: true })).toBeVisible();
   });
 });

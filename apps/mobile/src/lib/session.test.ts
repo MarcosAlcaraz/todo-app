@@ -79,6 +79,17 @@ describe('mobile session', () => {
     expect(updated.mustChangePassword).toBe(false);
     expect(server.password()).toBe('a-brand-new-passphrase');
   });
+
+  it('changes the username with the password and keeps the session', async () => {
+    const { server, session } = setup();
+    await session.login('ana', server.password());
+    await expect(session.changeUsername('ana.nueva', 'nope')).rejects.toMatchObject({
+      code: 'invalid_credentials',
+    });
+    const updated = await session.changeUsername('ana.nueva', server.password());
+    expect(updated.username).toBe('ana.nueva');
+    expect((await session.restore())?.username).toBe('ana.nueva');
+  });
 });
 
 describe('parseTokens', () => {

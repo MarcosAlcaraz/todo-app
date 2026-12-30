@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "It's Done - ToDo",
-    "welcome": "Welcome. Organize your day with lists and tasks."
+    "welcome": "Welcome. Organize your day with lists and tasks.",
+    "menu": "Theme, color and language"
   },
   "language": {
     "label": "Language",
@@ -86,7 +87,8 @@
     "restore": "Restore",
     "progress": "{{done}} of {{total}} done",
     "sublistsOf": "Sub-lists of {{name}}",
-    "inbox": "inbox"
+    "inbox": "inbox",
+    "menu": "Options for “{{name}}”"
   },
   "offline": {
     "banner": "You are offline. You need internet to view and change your tasks."
@@ -127,14 +129,11 @@
     "title": "Title",
     "notes": "Notes",
     "save": "Save",
-    "close": "Close",
-    "done": "Done",
     "completed": "Completed ({{count}})",
     "pending": "Pending tasks",
     "reorder": "Reorder “{{title}}”",
-    "dragInstructions": "To reorder, press Space, use the up and down arrows and press Space again to drop. Escape cancels.",
+    "dragInstructions": "To move, press Space, use the up and down arrows, and press Space again to drop. Before dropping, the right arrow makes it a subtask of the task above and the left arrow takes it out. Escape cancels.",
     "dragStart": "Picked up “{{title}}”.",
-    "dragOver": "“{{title}}” is over “{{over}}”.",
     "dragEnd": "Dropped “{{title}}”.",
     "dragCancel": "Reordering “{{title}}” was cancelled.",
     "groupBy": "Group by",
@@ -175,7 +174,17 @@
     "groupDue": "Date",
     "dragToList": "Drag “{{title}}” to another list",
     "dragOverList": "“{{title}}” is over the list “{{list}}”. Drop to move it there.",
-    "movedToList": "“{{title}}” moved to “{{list}}”."
+    "movedToList": "“{{title}}” moved to “{{list}}”.",
+    "cancel": "Cancel",
+    "showSubtasks": "Show subtasks",
+    "subtaskOpen": "Subtask “{{title}}”: open “{{task}}”",
+    "dropAsSubtask": "“{{title}}” will become a subtask of “{{parent}}”.",
+    "dropBefore": "“{{title}}” will go before “{{next}}”.",
+    "dropLast": "“{{title}}” will go last.",
+    "dropSame": "“{{title}}” stays where it is.",
+    "nestTitle": "Turn into a subtask?",
+    "nestBody": "“{{title}}” will become a subtask of “{{parent}}”. A subtask only keeps its title: its notes, dates, priority, star, tags, reminder and assignee will be lost.",
+    "nestConfirm": "Convert"
   },
   "appearance": {
     "theme": "Theme",
@@ -322,7 +331,13 @@
     "emailHint": "Optional. Other people on this server can invite you to their lists with it. It is not verified and no emails are sent.",
     "emailSaved": "Email saved.",
     "emailTaken": "Another account already uses that email.",
-    "emailInvalid": "Enter a valid email or leave it empty."
+    "emailInvalid": "Enter a valid email or leave it empty.",
+    "account": "Your account",
+    "preferences": "Preferences",
+    "usernameHint": "You sign in with it, and people find you by it to share lists. Changing it asks for your password.",
+    "usernameSaved": "Username changed. Use it the next time you sign in.",
+    "usernameInvalid": "The username must have 3 to 32 characters: lowercase letters, numbers, dot or underscore.",
+    "usernameSave": "Change username"
   },
   "focus": {
     "title": "Pomodoro",

@@ -76,7 +76,10 @@ describe('views and inbox', () => {
     renderAt('/lists/l1');
     const nav = await screen.findByRole('navigation', { name: 'Listas' });
     expect(await within(nav).findByRole('link', { name: 'Entrada' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Borrar: Entrada' })).not.toBeInTheDocument();
+    await userEvent.click(within(nav).getByRole('button', { name: 'Opciones de «Entrada»' }));
+    expect(screen.getByRole('menuitem', { name: 'Renombrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Borrar' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('link', { name: 'Procesar entrada' }));
     expect(await screen.findByText('Tarea 1 de 2')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Hoy' }));

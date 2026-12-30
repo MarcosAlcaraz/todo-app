@@ -1,4 +1,5 @@
 import { SUPPORTED_LOCALES, type Locale } from '@todo/shared';
+import { Languages } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setLocale } from './i18n';
@@ -7,8 +8,9 @@ export function LanguageSelector() {
   const { t, i18n } = useTranslation();
   const id = useId();
   return (
-    <div className="language">
-      <label htmlFor={id}>{t('language.label')}</label>{' '}
+    <div className="header-menu-row">
+      <Languages size={18} aria-hidden="true" />
+      <label htmlFor={id}>{t('language.label')}</label>
       <select
         id={id}
         value={i18n.resolvedLanguage}

@@ -1,4 +1,10 @@
-import type { AuthUser, MeResponse, TokenPairResponse, TokenRequest } from '@todo/shared';
+import type {
+  AuthUser,
+  ChangeUsernameRequest,
+  MeResponse,
+  TokenPairResponse,
+  TokenRequest,
+} from '@todo/shared';
 import { ApiError, SESSION_EXPIRED, type ApiClient } from './api';
 import type { TokenStore } from './token-store';
 
@@ -59,5 +65,11 @@ export function createSession({
     return me();
   }
 
-  return { login, restore, logout, changePassword };
+  /** Sessions stay open; answers with the renamed user. */
+  async function changeUsername(username: string, currentPassword: string) {
+    const body: ChangeUsernameRequest = { username, currentPassword };
+    return (await api.request<MeResponse>('POST', '/auth/change-username', body)).user;
+  }
+
+  return { login, restore, logout, changePassword, changeUsername };
 }

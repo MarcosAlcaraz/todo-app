@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router';
-import { AppearanceSelector } from './AppearanceSelector';
 import { BrandMark } from './BrandMark';
-import { LanguageSelector } from './LanguageSelector';
+import { HeaderMenu } from './HeaderMenu';
 import { OfflineBanner } from './OfflineBanner';
 import { AuthForm } from './features/auth/AuthForm';
 import { ChangePassword } from './features/auth/ChangePassword';
@@ -27,8 +26,7 @@ export function App() {
             {t('app.title')}
           </h1>
           <div className="header-tools">
-            <AppearanceSelector />
-            <LanguageSelector />
+            <HeaderMenu />
           </div>
         </header>
         <div className="app-body">

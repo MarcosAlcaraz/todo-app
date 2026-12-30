@@ -35,7 +35,8 @@
       "new": "Contraseña nueva",
       "hint": "Entre 10 y 128 caracteres, que no sea una contraseña común.",
       "submit": "Cambiar contraseña",
-      "currentHint": "La que usas ahora para entrar (o la temporal que te dieron)."
+      "currentHint": "La que usas ahora para entrar (o la temporal que te dieron).",
+      "others": "Tus otras sesiones se cerrarán; esta sigue abierta."
     },
     "errors": {
       "invalidCredentials": "Usuario o contraseña incorrectos.",
@@ -45,7 +46,9 @@
       "tooManyAttempts": "Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.",
       "invalidInput": "Revisa el usuario y la contraseña.",
       "network": "No se pudo conectar con el servidor. Revisa tu conexión.",
-      "generic": "Algo salió mal. Inténtalo de nuevo."
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "usernameTaken": "Ese nombre de usuario ya está en uso.",
+      "invalidUsername": "El usuario debe tener de 3 a 32 caracteres: letras minúsculas, números, punto o guion bajo."
     },
     "server": "Servidor: {{host}}",
     "changeServer": "Cambiar servidor",
@@ -100,7 +103,7 @@
       "due": "Fecha"
     },
     "viewModeHints": {
-      "free": "En el orden en que las agregaste.",
+      "free": "En tu orden: mantén presionada una tarea para moverla.",
       "tag": "Una sección por etiqueta.",
       "star": "Las marcadas con ★ arriba.",
       "priority": "De P1 (urgente) a sin prioridad.",
@@ -136,7 +139,20 @@
     "emptyTitle": "Esta lista está vacía",
     "emptyBody": "Escribe abajo tu primera tarea. Puedes poner la fecha en el texto: «Pagar luz mañana 9am».",
     "allDoneTitle": "¡Todo listo!",
-    "allDoneBody": "No quedan tareas pendientes en esta lista."
+    "allDoneBody": "No quedan tareas pendientes en esta lista.",
+    "showSubtasks": "Mostrar subtareas",
+    "hideSubtasks": "Ocultar subtareas",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "nest": "Convertir en subtarea",
+    "promote": "Sacar como tarea",
+    "subtaskOpen": "Subtarea «{{title}}»: abrir «{{task}}»",
+    "dropAsSubtask": "«{{title}}» quedará como subtarea de «{{parent}}».",
+    "dropBefore": "«{{title}}» quedará antes de «{{next}}».",
+    "dropLast": "«{{title}}» quedará al final.",
+    "nestTitle": "¿Convertir en subtarea?",
+    "nestBody": "«{{title}}» pasará a ser subtarea de «{{parent}}». Una subtarea solo guarda el título: se perderán sus notas, fechas, prioridad, estrella, etiquetas, recordatorio y asignación.",
+    "nestConfirm": "Convertir"
   },
   "task": {
     "title": "Título",
@@ -396,7 +412,10 @@
     "email": "Correo",
     "emailHint": "Opcional. Otras personas de este servidor pueden invitarte a sus listas con él. No se verifica ni se envían correos.",
     "emailSaved": "Correo guardado.",
-    "emailPlaceholder": "tu@correo.com"
+    "emailPlaceholder": "tu@correo.com",
+    "usernameHint": "Con él inicias sesión y te encuentran para compartir listas. Para cambiarlo te pedimos la contraseña.",
+    "usernameSaved": "Usuario cambiado. Úsalo la próxima vez que inicies sesión.",
+    "usernameSave": "Cambiar usuario"
   },
   "focus": {
     "title": "Enfoque",

@@ -1,13 +1,22 @@
 import { ApiError } from '../lib/api';
 
 /** i18n key for an auth failure; `context` tells a wrong login from a wrong current password. */
-export function authErrorKey(error: unknown, context: 'login' | 'changePassword'): string {
+export function authErrorKey(
+  error: unknown,
+  context: 'login' | 'changePassword' | 'changeUsername',
+): string {
   if (!(error instanceof ApiError)) return 'auth.errors.network';
   switch (error.code) {
     case 'invalid_credentials':
       return context === 'login' ? 'auth.errors.invalidCredentials' : 'auth.errors.wrongCurrent';
     case 'invalid_input':
-      return context === 'login' ? 'auth.errors.invalidInput' : 'auth.errors.invalidNew';
+      return context === 'login'
+        ? 'auth.errors.invalidInput'
+        : context === 'changeUsername'
+          ? 'auth.errors.invalidUsername'
+          : 'auth.errors.invalidNew';
+    case 'username_taken':
+      return 'auth.errors.usernameTaken';
     case 'account_disabled':
       return 'auth.errors.disabled';
     case 'too_many_attempts':

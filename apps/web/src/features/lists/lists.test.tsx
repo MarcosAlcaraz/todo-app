@@ -46,7 +46,8 @@ describe('lists', () => {
       name: 'Compras',
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Renombrar: Compras' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Opciones de «Compras»' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Renombrar' }));
     const input = screen.getByLabelText('Nuevo nombre de la lista');
     await userEvent.clear(input);
     await userEvent.type(input, 'Super{Enter}');
@@ -60,14 +61,16 @@ describe('lists', () => {
     renderHome();
     await screen.findByRole('link', { name: 'Tareas' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Borrar: Tareas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Opciones de «Tareas»' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Borrar' }));
     const dialog = screen.getByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(calls(fetchMock, 'DELETE')).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Tareas' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Borrar: Tareas' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Opciones de «Tareas»' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Borrar' }));
     await userEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar lista' }),
     );

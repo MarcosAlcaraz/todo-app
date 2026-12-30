@@ -21,7 +21,9 @@ async function openDetail() {
 
 async function addSubtask(title: string) {
   await userEvent.type(screen.getByLabelText('Agregar una subtarea'), `${title}{Enter}`);
-  await screen.findByRole('checkbox', { name: `Completar subtarea «${title}»` });
+  await within(screen.getByRole('dialog')).findByRole('checkbox', {
+    name: `Completar subtarea «${title}»`,
+  });
 }
 
 describe('subtasks', () => {
@@ -53,10 +55,11 @@ describe('subtasks', () => {
     await addSubtask('Primera');
     await addSubtask('Segunda');
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Completar subtarea «Primera»' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Completar subtarea «Primera»' }));
     expect(await screen.findByLabelText('Subtareas completadas: 1 de 2')).toHaveTextContent('1/2');
-    expect(screen.getByText('Primera')).toHaveStyle({ textDecoration: 'line-through' });
-    expect(screen.getByText('Segunda')).not.toHaveStyle({ textDecoration: 'line-through' });
+    expect(dialog.getByText('Primera')).toHaveStyle({ textDecoration: 'line-through' });
+    expect(dialog.getByText('Segunda')).not.toHaveStyle({ textDecoration: 'line-through' });
   });
 
   it('deleting a subtask updates the counter and the last one hides it', async () => {

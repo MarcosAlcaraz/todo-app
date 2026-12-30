@@ -1,6 +1,5 @@
-import { Button, cx } from '@ds/ui';
+import { cx } from '@ds/ui';
 import { TASK_TITLE_MAX } from '@todo/shared';
-import { X } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -27,7 +26,7 @@ const animationsOn = () =>
 
 /**
  * Task detail in a modal over a blurred, dimmed page (change task-detail-modal): centred on wide
- * screens, a sheet from the bottom at ≤ 600 px. Escape, the ✕ button, «Done» or a click on the backdrop
+ * screens, a sheet from the bottom at ≤ 600 px. Escape, «Cancel» or a click on the backdrop
  * close it; Tab stays inside, the rest of the page is inert, and focus goes back to the opener.
  * The title in the header is the field that edits it.
  *
@@ -127,14 +126,6 @@ export function TaskModal(props: TaskDetailProps) {
             value={title}
             maxLength={TASK_TITLE_MAX}
             onChange={setTitle}
-          />
-          <Button
-            variant="gray"
-            size="lg"
-            iconOnly
-            aria-label={t('tasks.close')}
-            icon={<X strokeWidth={2.25} />}
-            onClick={requestClose}
           />
         </header>
         <div className="task-modal__body">

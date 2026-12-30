@@ -37,7 +37,9 @@ test.describe('move task to another list', () => {
     const subtask = page.getByLabel('Agregar una subtarea');
     await subtask.fill('Cajas');
     await subtask.press('Enter');
-    await expect(page.getByRole('checkbox', { name: 'Completar subtarea «Cajas»' })).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('checkbox', { name: 'Completar subtarea «Cajas»' }),
+    ).toBeVisible();
 
     const tags = page.getByRole('region', { name: 'Etiquetas' });
     await tags.getByLabel('Nombre de la etiqueta').fill('Casa');

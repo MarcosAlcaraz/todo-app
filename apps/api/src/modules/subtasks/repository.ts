@@ -1,7 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
-import { subtasks } from '../../db/schema.js';
-import { subtaskVisibleTo } from '../../lib/access.js';
+import { subtasks, tasks } from '../../db/schema.js';
+import { subtaskVisibleTo, taskVisibleTo } from '../../lib/access.js';
 
 export type Executor = Database | Parameters<Parameters<Database['transaction']>[0]>[0];
 export type SubtaskRow = typeof subtasks.$inferSelect;
@@ -12,6 +12,16 @@ export async function subtasksOfTask(db: Executor, userId: string, taskId: strin
     .from(subtasks)
     .where(and(eq(subtasks.taskId, taskId), subtaskVisibleTo(userId)))
     .orderBy(sql`${subtasks.position} COLLATE "C"`);
+}
+
+/** Subtasks of every task of a list, in order (one query for the whole list). */
+export async function subtasksOfList(db: Executor, userId: string, listId: string) {
+  return db
+    .select(getTableColumns(subtasks))
+    .from(subtasks)
+    .innerJoin(tasks, eq(tasks.id, subtasks.taskId))
+    .where(and(eq(tasks.listId, listId), taskVisibleTo(userId)))
+    .orderBy(subtasks.taskId, sql`${subtasks.position} COLLATE "C"`);
 }
 
 export async function findSubtask(db: Executor, userId: string, id: string) {
@@ -43,7 +53,14 @@ export async function lastSubtaskPosition(db: Executor, taskId: string) {
 
 export async function insertSubtask(
   db: Executor,
-  values: { id: string; taskId: string; userId: string; titleEnc: string; position: string },
+  values: {
+    id: string;
+    taskId: string;
+    userId: string;
+    titleEnc: string;
+    position: string;
+    completed?: boolean;
+  },
 ) {
   const [row] = await db.insert(subtasks).values(values).returning();
   return row!;
@@ -53,7 +70,7 @@ export async function updateSubtask(
   db: Executor,
   userId: string,
   id: string,
-  set: Partial<Pick<SubtaskRow, 'titleEnc' | 'completed'>>,
+  set: Partial<Pick<SubtaskRow, 'titleEnc' | 'completed' | 'taskId' | 'position'>>,
 ) {
   const [row] = await db
     .update(subtasks)
