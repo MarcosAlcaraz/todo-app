@@ -1,5 +1,9 @@
 # Development stack: PostgreSQL + API. Values below are development defaults, not secrets;
 # override them with a local .env (never committed).
+# Own project name: in a server's checkout, `docker compose down -v` of this file must never touch
+# the containers and the database volume of docker-compose.prod.yml (project `todo-app`).
+name: todo-app-dev
+
 services:
   db:
     image: postgres:16
