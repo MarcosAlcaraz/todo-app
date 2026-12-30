@@ -30,7 +30,10 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         aria-describedby={bodyId}
         className="dialog"
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel();
+          if (e.key !== 'Escape') return;
+          // Over a modal, Escape only closes this question.
+          e.stopPropagation();
+          onCancel();
         }}
       >
         <h2 id={titleId}>{title}</h2>

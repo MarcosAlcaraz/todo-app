@@ -12,7 +12,7 @@ import { ViewPanel } from '../views/ViewPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { refreshBadge } from '../settings/badge';
 import { ListMenu, type ListMenuAt } from './ListMenu';
-import { ListSettings } from './ListSettings';
+import { ListBar, ListSettingsModal, type ListPanel } from './ListSettings';
 import { Invitations } from '../sharing/Invitations';
 
 /** Protected home: sidebar with views and lists, plus the open list, view or inbox processing. */
@@ -34,8 +34,8 @@ export function ListsPage({ process = false }: { process?: boolean }) {
   const [resetCount, setResetCount] = useState(0);
   const [menu, setMenu] = useState<ListMenuAt | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
-  /** Panel of the open list asked for from its context menu; `n` reopens it when asked again. */
-  const [panel, setPanel] = useState<{ id: string; kind: 'share' | 'options'; n: number }>();
+  /** Modal with the people or the options of a list, open or not. */
+  const [panel, setPanel] = useState<{ id: string; kind: ListPanel } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -76,6 +76,7 @@ export function ListsPage({ process = false }: { process?: boolean }) {
   /** Saves list settings; archiving also moves children, so it reloads every list. */
   async function onListChange(updated: ListDto, refetch = false) {
     replaceList(updated);
+    if (updated.archived) setPanel(null);
     if (!refetch) return;
     try {
       const fresh = await api.lists.list();
@@ -99,10 +100,12 @@ export function ListsPage({ process = false }: { process?: boolean }) {
     }
   }
 
-  /** shared-lists: I left the open list. */
+  /** shared-lists: I left a list. */
   function leftList(id: string) {
     const remaining = (lists ?? []).filter((l) => l.id !== id);
     setLists(remaining);
+    setPanel(null);
+    if (id !== listId) return;
     const next = listTree(remaining).active[0]?.list;
     void navigate(next ? `/lists/${next.id}` : '/');
   }
@@ -206,6 +209,7 @@ export function ListsPage({ process = false }: { process?: boolean }) {
   }
 
   const current = lists?.find((l) => l.id === listId) ?? null;
+  const panelList = lists?.find((l) => l.id === panel?.id);
   const tree = listTree(lists ?? []);
   const first = tree.active[0]?.list;
   const inbox = lists?.find((l) => l.inbox) ?? null;
@@ -237,7 +241,6 @@ export function ListsPage({ process = false }: { process?: boolean }) {
           to={`/lists/${list.id}`}
           title={list.name}
           aria-current={list.id === listId ? 'page' : undefined}
-          onClick={() => setPanel(undefined)}
         >
           <span
             className="list-dot"
@@ -408,15 +411,12 @@ export function ListsPage({ process = false }: { process?: boolean }) {
                   {t('process.start')}
                 </Link>
               )}
-              <ListSettings
-                key={`settings-${current.id}-${panel?.id === current.id ? panel.n : 0}`}
-                initialPanel={panel?.id === current.id ? panel.kind : undefined}
+              <ListBar
+                key={`settings-${current.id}`}
                 list={current}
-                lists={lists ?? []}
-                onChange={(updated, refetch) => void onListChange(updated, refetch)}
+                onChange={replaceList}
                 onReset={() => setResetCount((n) => n + 1)}
-                onMembersChanged={() => void reloadLists()}
-                onLeft={() => leftList(current.id)}
+                onOpen={(kind) => setPanel({ id: current.id, kind })}
               />
               <TasksPanel
                 key={`${current.id}-${resetCount}`}
@@ -443,11 +443,20 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             onDelete={() => setDeleting(menu.list)}
             onReset={() => void resetFromMenu(menu.list)}
             onSave={(changes) => void saveFromMenu(menu.list, changes)}
-            onPanel={(kind) => {
-              setPanel((prev) => ({ id: menu.list.id, kind, n: (prev?.n ?? 0) + 1 }));
-              void navigate(`/lists/${menu.list.id}`);
-            }}
+            onPanel={(kind) => setPanel({ id: menu.list.id, kind })}
             onClose={closeMenu}
+          />
+        )}
+        {panel && panelList && (
+          <ListSettingsModal
+            key={`${panel.id}-${panel.kind}`}
+            panel={panel.kind}
+            list={panelList}
+            lists={lists ?? []}
+            onChange={(updated, refetch) => void onListChange(updated, refetch)}
+            onMembersChanged={() => void reloadLists()}
+            onLeft={() => leftList(panelList.id)}
+            onClose={() => setPanel(null)}
           />
         )}
         {deleting && (

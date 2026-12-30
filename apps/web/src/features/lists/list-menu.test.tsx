@@ -53,15 +53,17 @@ describe('context menu of a list (header-subtareas-cuenta)', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('«Opciones de la lista» opens that list with its panel', async () => {
+  it('«Opciones de la lista» opens in a modal, without leaving the open list', async () => {
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Opciones de «Casa»' }));
+    const opened = screen.getByRole('heading', { level: 2, name: 'Tareas' });
+    const more = screen.getByRole('button', { name: 'Opciones de «Casa»' });
+    await userEvent.click(more);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Opciones de la lista' }));
-    expect(await screen.findByRole('heading', { level: 2, name: 'Casa' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Opciones de la lista' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    const dialog = await screen.findByRole('dialog', { name: 'Opciones de «Casa»' });
+    expect(within(dialog).getByRole('group', { name: 'Color' })).toBeInTheDocument();
+    expect(opened).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('on a list shared with me only my own actions show', async () => {

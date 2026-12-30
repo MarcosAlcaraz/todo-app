@@ -2,52 +2,24 @@ import { parentCandidates, TAG_COLORS, type ListDto, type UpdateListRequest } fr
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
+import { Modal } from '../modal/Modal';
 import { SharePanel } from '../sharing/SharePanel';
 
-interface ListSettingsProps {
+export type ListPanel = 'share' | 'options';
+
+interface ListBarProps {
   list: ListDto;
-  lists: ListDto[];
-  /** The list as the API returned it; `refetch` when other lists changed too (archiving children). */
-  onChange: (list: ListDto, refetch?: boolean) => void;
+  onChange: (list: ListDto) => void;
   /** After a reset, so the open tasks reload. */
   onReset: () => void;
-  /** shared-lists: someone joined or left; the caller reloads the lists. */
-  onMembersChanged: () => void;
-  /** shared-lists: I left this list. */
-  onLeft: () => void;
-  /** Panel already unfolded (opened from the list's context menu). */
-  initialPanel?: 'share' | 'options';
+  onOpen: (panel: ListPanel) => void;
 }
 
-/**
- * Color, parent, reusable, reset and archive of one list, and who it is shared with. On a list
- * shared with me only the archive (in my own sidebar) and the people are mine to see.
- */
-export function ListSettings({
-  list,
-  lists,
-  onChange,
-  onReset,
-  onMembersChanged,
-  onLeft,
-  initialPanel,
-}: ListSettingsProps) {
+/** Buttons over the open list: who it is shared with, reset and options (each in its modal). */
+export function ListBar({ list, onChange, onReset, onOpen }: ListBarProps) {
   const { t } = useTranslation();
-  const id = useId();
   const owner = list.role === 'owner';
-  const [open, setOpen] = useState(initialPanel === 'options');
-  const [sharing, setSharing] = useState(initialPanel === 'share');
   const [error, setError] = useState(false);
-  const candidates = parentCandidates(list, lists);
-
-  async function save(changes: UpdateListRequest, refetch = false) {
-    try {
-      onChange(await api.lists.update(list.id, changes), refetch);
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
 
   async function reset() {
     try {
@@ -63,12 +35,7 @@ export function ListSettings({
     <div className="list-settings">
       <div className="list-settings-bar">
         {!list.inbox && (
-          <button
-            type="button"
-            aria-expanded={sharing}
-            aria-controls={`${id}-share`}
-            onClick={() => setSharing((v) => !v)}
-          >
+          <button type="button" aria-haspopup="dialog" onClick={() => onOpen('share')}>
             {list.memberCount > 0 || !owner
               ? t('sharing.people', { count: list.memberCount + 1 })
               : t('sharing.share')}
@@ -79,30 +46,85 @@ export function ListSettings({
             {t('lists.reset')}
           </button>
         )}
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`${id}-panel`}
-          onClick={() => setOpen((v) => !v)}
-        >
+        <button type="button" aria-haspopup="dialog" onClick={() => onOpen('options')}>
           {t('lists.options')}
         </button>
       </div>
-      {sharing && (
-        <div id={`${id}-share`} className="list-settings-panel">
-          <SharePanel list={list} onChanged={onMembersChanged} onLeft={onLeft} />
-        </div>
+      {error && <p role="alert">{t('lists.actionError')}</p>}
+    </div>
+  );
+}
+
+interface ListSettingsModalProps {
+  panel: ListPanel;
+  list: ListDto;
+  lists: ListDto[];
+  /** The list as the API returned it; `refetch` when other lists changed too (archiving children). */
+  onChange: (list: ListDto, refetch?: boolean) => void;
+  /** shared-lists: someone joined or left; the caller reloads the lists. */
+  onMembersChanged: () => void;
+  /** shared-lists: I left this list. */
+  onLeft: () => void;
+  onClose: () => void;
+}
+
+/** People of a list, or its options, in a modal. Every change is saved as it is made. */
+export function ListSettingsModal({ panel, onClose, ...props }: ListSettingsModalProps) {
+  const { t } = useTranslation();
+  const { list, onMembersChanged, onLeft } = props;
+  const heading = panel === 'share' ? list.name : t('lists.menu', { name: list.name });
+  return (
+    <Modal
+      label={panel === 'share' ? `${t('sharing.title')}: ${list.name}` : heading}
+      header={<h2 className="task-modal__heading">{heading}</h2>}
+      onClose={onClose}
+    >
+      {(close) => (
+        <>
+          {panel === 'share' ? (
+            <SharePanel list={list} onChanged={onMembersChanged} onLeft={onLeft} />
+          ) : (
+            <ListOptions {...props} />
+          )}
+          <div className="task-modal__footer">
+            <button type="button" onClick={close}>
+              {t('lists.close')}
+            </button>
+          </div>
+        </>
       )}
-      {open && !owner && (
-        <div id={`${id}-panel`} className="list-settings-panel">
-          <p className="hint">{t('sharing.sharedBy', { owner: list.ownerName ?? '' })}</p>
-          <button type="button" onClick={() => void save({ archived: true }, true)}>
-            {t('lists.archive')}
-          </button>
-        </div>
-      )}
-      {open && owner && (
-        <div id={`${id}-panel`} className="list-settings-panel">
+    </Modal>
+  );
+}
+
+/**
+ * Color, parent, reusable and archive of one list. On a list shared with me only the archive (in
+ * my own sidebar) is mine.
+ */
+function ListOptions({
+  list,
+  lists,
+  onChange,
+}: Pick<ListSettingsModalProps, 'list' | 'lists' | 'onChange'>) {
+  const { t } = useTranslation();
+  const id = useId();
+  const owner = list.role === 'owner';
+  const [error, setError] = useState(false);
+  const candidates = parentCandidates(list, lists);
+
+  async function save(changes: UpdateListRequest, refetch = false) {
+    try {
+      onChange(await api.lists.update(list.id, changes), refetch);
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }
+
+  return (
+    <div className="list-settings-panel">
+      {owner ? (
+        <>
           <fieldset className="color-picker">
             <legend>{t('lists.color')}</legend>
             <label>
@@ -157,7 +179,14 @@ export function ListSettings({
               {t('lists.archive')}
             </button>
           )}
-        </div>
+        </>
+      ) : (
+        <>
+          <p className="hint">{t('sharing.sharedBy', { owner: list.ownerName ?? '' })}</p>
+          <button type="button" onClick={() => void save({ archived: true }, true)}>
+            {t('lists.archive')}
+          </button>
+        </>
       )}
       {error && <p role="alert">{t('lists.actionError')}</p>}
     </div>

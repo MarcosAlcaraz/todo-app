@@ -67,6 +67,24 @@
   border-color: var(--ds-color-accent);
 }
 
+/* Título de una modal que no se edita ahí (opciones de la lista). */
+.task-modal__heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ds-space-1) var(--ds-space-2);
+  overflow-wrap: anywhere;
+  font: var(--ds-text-title-3);
+  font-weight: var(--ds-font-weight-semibold);
+  letter-spacing: var(--ds-tracking-title);
+}
+
+.task-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--ds-space-5);
+}
+
 .task-modal__body {
   overflow: auto;
   overscroll-behavior: contain;
