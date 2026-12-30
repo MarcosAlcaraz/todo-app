@@ -1,4 +1,5 @@
 import { Button, cx } from '@ds/ui';
+import { TASK_TITLE_MAX } from '@todo/shared';
 import { X } from 'lucide-react';
 import {
   useCallback,
@@ -12,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { GrowingField } from './GrowingField';
 import { TaskDetail, type TaskDetailProps } from './TaskDetail';
 import './TaskModal.css';
 
@@ -27,6 +29,7 @@ const animationsOn = () =>
  * Task detail in a modal over a blurred, dimmed page (change task-detail-modal): centred on wide
  * screens, a sheet from the bottom at ≤ 600 px. Escape, the ✕ button, «Done» or a click on the backdrop
  * close it; Tab stays inside, the rest of the page is inert, and focus goes back to the opener.
+ * The title in the header is the field that edits it.
  *
  * Built on tokens instead of @ds/ui `Sheet` (no blurred backdrop, no `aria-modal`, 700 px breakpoint and
  * native `<dialog>`, which jsdom lacks): candidate «Modal» component for the design system.
@@ -34,7 +37,8 @@ const animationsOn = () =>
 export function TaskModal(props: TaskDetailProps) {
   const { task, onClose } = props;
   const { t } = useTranslation();
-  const titleId = useId();
+  const formId = useId();
+  const [title, setTitle] = useState(task.title);
   const panelRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
@@ -49,9 +53,7 @@ export function TaskModal(props: TaskDetailProps) {
     for (const el of others) el.inert = true;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const first = panelRef.current
-      ?.querySelector('.task-detail')
-      ?.querySelector<HTMLElement>(FOCUSABLE);
+    const first = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
     (first ?? panelRef.current)?.focus();
     return () => {
       for (const el of others) el.inert = false;
@@ -110,16 +112,22 @@ export function TaskModal(props: TaskDetailProps) {
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-label={task.title}
         tabIndex={-1}
         className="task-modal__panel"
         onKeyDown={onKeyDown}
       >
         <div className="task-modal__grabber" aria-hidden="true" />
         <header className="task-modal__header">
-          <h2 id={titleId} className="task-modal__title">
-            {task.title}
-          </h2>
+          <GrowingField
+            form={formId}
+            className="task-modal__title"
+            aria-label={t('tasks.title')}
+            required
+            value={title}
+            maxLength={TASK_TITLE_MAX}
+            onChange={setTitle}
+          />
           <Button
             variant="gray"
             size="lg"
@@ -130,7 +138,7 @@ export function TaskModal(props: TaskDetailProps) {
           />
         </header>
         <div className="task-modal__body">
-          <TaskDetail {...props} onClose={requestClose} />
+          <TaskDetail {...props} title={title} formId={formId} onClose={requestClose} />
         </div>
       </div>
     </div>,

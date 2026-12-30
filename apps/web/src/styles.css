@@ -206,6 +206,16 @@
   color: var(--text-2);
 }
 
+/* ---------- Campo de una línea que crece hacia abajo ---------- */
+
+.growing-field {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
 /* ---------- Panel de tareas ---------- */
 
 .tasks-panel {
@@ -253,11 +263,11 @@
   padding-block: 6px;
 }
 
-.add-task input {
+.add-task .growing-field {
   width: 100%;
   padding: 14px 16px 14px 44px;
   font-size: 15px;
-  background: var(--surface) var(--plus-image) no-repeat 16px center;
+  background: var(--surface) var(--plus-image) no-repeat 16px 17px;
   border-color: transparent;
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
@@ -509,6 +519,8 @@
 
 .task-detail section li > span:not(.tag-chip) {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .task-detail section li > button {

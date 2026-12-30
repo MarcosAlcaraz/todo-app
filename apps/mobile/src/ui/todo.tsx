@@ -384,6 +384,7 @@ export function AddField({
   }
   return (
     <TextField
+      grow
       accessibleName={label}
       icon="add-circle-outline"
       placeholder={placeholder ?? label}
@@ -440,6 +441,8 @@ export function InlineEdit({
         if (draft !== value) onSave(draft);
       }}
       multiline={multiline}
+      grow={!multiline}
+      returnKeyType={multiline ? undefined : 'done'}
       large={large}
     />
   );

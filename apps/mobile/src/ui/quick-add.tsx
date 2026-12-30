@@ -92,6 +92,7 @@ export function QuickAdd({
         )}
       </ScrollView>
       <TextField
+        grow
         accessibleName={t('tasks.add')}
         icon="add-circle-outline"
         placeholder={t('tasks.add')}

@@ -98,6 +98,28 @@ describe('task detail modal (change task-detail-modal)', () => {
     expect(screen.getByRole('button', { name: 'Editar «Llamar a mamá»' })).toBeInTheDocument();
   });
 
+  it('edits the title in the header only: one field, Enter saves, no line breaks', async () => {
+    const { tasks } = installFakeApi({ tasks: [makeTask('t1', 'Llamar', 'a000')] });
+    renderList();
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar «Llamar»' }));
+    const dialog = screen.getByRole('dialog', { name: 'Llamar' });
+    const title = within(dialog).getByRole('textbox', { name: 'Título' });
+    expect(within(dialog).getAllByDisplayValue('Llamar')).toEqual([title]);
+    expect(within(dialog).queryByText('Título')).not.toBeInTheDocument();
+    expect(title).toHaveFocus();
+
+    await userEvent.clear(title);
+    await userEvent.type(title, '{Enter}');
+    expect(dialog).toBeInTheDocument();
+    expect(tasks[0]!.title).toBe('Llamar');
+
+    await userEvent.paste('Llamar\na mamá');
+    expect(title).toHaveValue('Llamar a mamá');
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(tasks[0]!.title).toBe('Llamar a mamá'));
+    await noDialog();
+  });
+
   it('?task=<id> opens that task in the modal once', async () => {
     installFakeApi({ tasks: [makeTask('t1', 'Llamar', 'a000'), makeTask('t2', 'Pagar', 'a001')] });
     renderList('/lists/l1?task=t2');

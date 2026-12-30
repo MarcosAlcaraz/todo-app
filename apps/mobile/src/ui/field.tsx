@@ -22,6 +22,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'ref'> {
   /** Something at the right end of the box (a clear button, a counter…). */
   trailing?: ReactNode;
   large?: boolean;
+  /** One-line text that wraps and grows downwards; Enter still submits and never adds a line. */
+  grow?: boolean;
   /** Screen-reader name when there is no visible label. */
   accessibleName?: string;
 }
@@ -38,8 +40,10 @@ export function TextField({
   icon,
   trailing,
   large,
+  grow,
   accessibleName,
   multiline,
+  onChangeText,
   style,
   onFocus,
   onBlur,
@@ -68,7 +72,11 @@ export function TextField({
           accessibilityLabel={accessibleName ?? label}
           accessibilityHint={error ?? hint}
           placeholderTextColor={theme.text2}
-          multiline={multiline}
+          multiline={multiline || grow}
+          submitBehavior={grow ? 'blurAndSubmit' : undefined}
+          onChangeText={
+            grow ? (text) => onChangeText?.(text.replace(/[\r\n]+/g, ' ')) : onChangeText
+          }
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

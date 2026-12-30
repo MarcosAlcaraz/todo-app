@@ -36,19 +36,35 @@
 
 .task-modal__header {
   display: flex;
-  align-items: center;
+  flex: none;
+  align-items: flex-start;
   gap: var(--ds-space-3);
-  padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2) var(--ds-space-6);
+  padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2) var(--ds-space-4);
 }
 
-.task-modal__title {
+/* El título es el propio campo de edición: parece texto hasta que se pasa el cursor o se enfoca. */
+.task-modal .task-modal__title {
   flex: 1;
   min-width: 0;
+  max-height: 40dvh;
   margin: 0;
+  padding: var(--ds-space-1) var(--ds-space-2);
+  overflow-y: auto;
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
   font: var(--ds-text-title-3);
   font-weight: var(--ds-font-weight-semibold);
   letter-spacing: var(--ds-tracking-title);
-  overflow-wrap: anywhere;
+}
+
+.task-modal .task-modal__title:hover {
+  background: var(--ds-color-fill-quaternary);
+}
+
+.task-modal .task-modal__title:focus {
+  background: transparent;
+  border-color: var(--ds-color-accent);
 }
 
 .task-modal__body {
@@ -109,7 +125,7 @@
 
   .task-modal__header {
     padding-top: var(--ds-space-2);
-    padding-left: var(--ds-space-5);
+    padding-left: var(--ds-space-3);
   }
 
   .task-modal__body {

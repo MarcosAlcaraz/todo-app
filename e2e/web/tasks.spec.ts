@@ -33,7 +33,7 @@ test.describe('tasks', () => {
     await addTask(page, 'Comprar leche');
     await page.getByRole('button', { name: 'Editar «Comprar leche»' }).click();
     const form = page.getByRole('form', { name: 'Detalle de la tarea' });
-    await form.getByLabel('Título').fill('Comprar leche entera');
+    await page.getByRole('dialog').getByLabel('Título').fill('Comprar leche entera');
     await form.getByLabel('Notas').fill('Dos litros');
     await form.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('button', { name: 'Editar «Comprar leche entera»' })).toBeVisible();
