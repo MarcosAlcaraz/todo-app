@@ -15,6 +15,7 @@ const sub = (id: string, taskId: string, title: string): SubtaskDto => ({
   position: `a${id}`,
   createdAt: '2026-01-01T00:00:00Z',
 });
+/** Also after a drop that opens a dialog: dnd-kit swallows clicks for 50 ms. */
 const settle = () => act(() => new Promise((r) => setTimeout(r, 60)));
 
 describe('subtasks in the list and the two-level drag (header-subtareas-cuenta)', () => {
@@ -118,11 +119,13 @@ describe('subtasks in the list and the two-level drag (header-subtareas-cuenta)'
     await screen.findByText('Integral');
     const nested = () => fetchMock.mock.calls.some(([url]) => String(url).endsWith('/nest'));
     (await drag(/^Editar «Leche»/, 2, 2, 50))();
+    await settle();
     const dialog = await screen.findByRole('alertdialog', { name: '¿Convertir en subtarea?' });
     expect(nested()).toBe(false);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(rows()).toEqual(['Pan', '- Integral', 'Leche', 'Sal']);
     (await drag(/^Editar «Leche»/, 2, 2, 50))();
+    await settle();
     await userEvent.click(await screen.findByRole('button', { name: 'Convertir' }));
     await waitFor(() => expect(rows()).toEqual(['Pan', '- Integral', '- Leche', 'Sal']));
   });
