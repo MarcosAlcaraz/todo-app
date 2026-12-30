@@ -14,6 +14,8 @@ test.describe('shared lists (change shared-lists)', () => {
   test('C6.1 + C6.2 «Asignar» appears once someone accepts, searches people and marks the row', async ({
     browser,
   }) => {
+    // Two people, two browsers and two sign-ups: about 25 s on a free machine.
+    test.slow();
     const ownerContext = await browser.newContext({ locale: 'es-MX' });
     const guestContext = await browser.newContext({ locale: 'es-MX' });
     const owner = await ownerContext.newPage();

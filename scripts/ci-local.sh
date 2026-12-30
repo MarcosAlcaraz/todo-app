@@ -55,8 +55,11 @@ check() { in_job check 'pnpm lint; pnpm build; pnpm test'; }
 mobile() { in_job mobile 'pnpm --filter @todo/shared build; pnpm --filter @todo/mobile export:android'; }
 e2e() {
   in_job e2e 'pnpm --filter @todo/shared build
-    pnpm e2e --project=web-desktop --project=admin-desktop
-    pnpm e2e --project=web-mobile-webkit'
+    # Both engines always run, so one failure does not hide the other.
+    result=0
+    pnpm e2e --workers=2 --project=web-desktop --project=admin-desktop || result=1
+    pnpm e2e --workers=2 --project=web-mobile-webkit || result=1
+    exit $result'
 }
 images() {
   (cd "$work/repo" && bash tests/delivery-check.sh) || return 1
