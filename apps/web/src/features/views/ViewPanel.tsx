@@ -5,6 +5,7 @@ import {
   type ListDto,
   type TaskDto,
   type TaskViewKind,
+  shortTitle,
 } from '@todo/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +81,10 @@ export function ViewPanel({ kind, lists }: { kind: TaskViewKind; lists: ListDto[
   async function toggle(task: TaskDto) {
     const completed = !task.completed;
     if ((await setCompleted(task, completed)) && completed) {
-      offer(t('undo.completed', { title: task.title }), () => void setCompleted(task, false));
+      offer(
+        t('undo.completed', { title: shortTitle(task.title) }),
+        () => void setCompleted(task, false),
+      );
     }
   }
 

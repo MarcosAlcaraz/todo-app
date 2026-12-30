@@ -9,19 +9,24 @@ import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cx } from '@ds/ui';
 import {
+  activeAssigneeFilter,
   dropTarget,
   groupTasks,
   initialsOf,
   localIsoDate,
   losesDataAsSubtask,
+  matchesAssignee,
+  otherAssignees,
   positionBefore,
   TASK_TITLE_MAX,
+  type AssigneeFilter,
   type DropRow,
   type DropTarget,
   type ListDto,
   type ListViewMode,
   type SubtaskDto,
   type TaskDto,
+  shortTitle,
 } from '@todo/shared';
 import {
   Fragment,
@@ -35,6 +40,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { api } from '../../api/client';
+import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../lists/ConfirmDialog';
 import { GrowingField } from './GrowingField';
 import { byPosition, mergeById } from './order';
@@ -159,6 +165,8 @@ export function TasksPanel({
   const linkedId = tasks?.some((x) => x.id === wantedTask) ? wantedTask : null;
   const editingId = chosenId === undefined ? linkedId : chosenId;
   const { offer, toast } = useUndo();
+  const { user } = useAuth();
+  const [chosenFilter, setChosenFilter] = useState<AssigneeFilter>('all');
 
   const [subtasks, setSubtasks] = useState<SubtaskDto[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(readShowSubtasks);
@@ -206,6 +214,8 @@ export function TasksPanel({
   // shared-lists: other people change a shared list; pick their changes up on focus and every 30 s.
   const thisList = lists.find((l) => l.id === listId);
   const shared = thisList !== undefined && (thisList.role === 'member' || thisList.memberCount > 0);
+  const others = otherAssignees(tasks ?? [], user?.id);
+  const filter = shared ? activeAssigneeFilter(chosenFilter, others, user?.id) : 'all';
   useEffect(() => {
     if (!shared) return;
     const refresh = () => {
@@ -268,6 +278,8 @@ export function TasksPanel({
     try {
       const task = await api.tasks.create(listId, value);
       setTasks((prev) => mergeById(prev, [task]));
+      // A task just added is never hidden by the filter.
+      if (!matchesAssignee(task, filter)) setChosenFilter('all');
       setTitle('');
     } catch {
       setMessage(t('tasks.actionError'));
@@ -294,7 +306,10 @@ export function TasksPanel({
     const completed = !task.completed;
     if (!(await setCompleted(task, completed))) return;
     if (completed) {
-      offer(t('undo.completed', { title: task.title }), () => void setCompleted(task, false));
+      offer(
+        t('undo.completed', { title: shortTitle(task.title) }),
+        () => void setCompleted(task, false),
+      );
     }
   }
 
@@ -330,7 +345,7 @@ export function TasksPanel({
     mapBoth((x) => (x.id === task.id ? null : x));
     setEditingId(null);
     offer(
-      t('undo.deleted', { title: task.title }),
+      t('undo.deleted', { title: shortTitle(task.title) }),
       () => setTasks((prev) => mergeById(prev, [task])),
       () => {
         api.tasks.remove(task.id).catch(() => {
@@ -355,8 +370,10 @@ export function TasksPanel({
   }
 
   const sorted = [...(tasks ?? [])].sort(byPosition);
-  const pending = sorted.filter((x) => !x.completed);
-  const completed = sorted.filter((x) => x.completed);
+  const shown = sorted.filter((x) => matchesAssignee(x, filter));
+  const pending = shown.filter((x) => !x.completed);
+  const completed = shown.filter((x) => x.completed);
+  const found = results?.filter((x) => matchesAssignee(x, filter));
   // One modal per panel, outside the list (change task-detail-modal); search results may hold it too.
   const editingTask =
     editingId == null
@@ -707,6 +724,21 @@ export function TasksPanel({
           />
           {t('tasks.showSubtasks')}
         </label>
+        {shared && (
+          <label>
+            {t('assign.filter')}
+            <select value={filter} onChange={(e) => setChosenFilter(e.target.value)}>
+              <option value="all">{t('assign.filterAll')}</option>
+              {user && <option value={user.id}>{t('assign.filterMine')}</option>}
+              <option value="none">{t('assign.filterNone')}</option>
+              {others.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.username}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {/* The grouping belongs to the list: only its owner changes it (shared-lists). */}
         {thisList?.role !== 'member' && (
           <label>
@@ -726,14 +758,14 @@ export function TasksPanel({
       </div>
       {message && <p role="alert">{message}</p>}
       {searching ? (
-        results && (
+        found && (
           <section aria-label={t('tasks.searchResults')}>
             <h3>{t('tasks.searchResults')}</h3>
-            {results.length === 0 ? (
+            {found.length === 0 ? (
               <p>{t('tasks.searchEmpty')}</p>
             ) : (
               <ul aria-label={t('tasks.searchResults')} className="task-list">
-                {[...results].sort(byPosition).map((task) => renderTask(task))}
+                {[...found].sort(byPosition).map((task) => renderTask(task))}
               </ul>
             )}
           </section>
@@ -757,7 +789,7 @@ export function TasksPanel({
         groupedView
       )}
       {!searching && tasks && pending.length === 0 && completed.length === 0 && (
-        <p>{t('tasks.empty')}</p>
+        <p>{t(filter === 'all' ? 'tasks.empty' : 'assign.filterEmpty')}</p>
       )}
       {!searching && completed.length > 0 && (
         <div>

@@ -100,6 +100,47 @@ describe('shared lists (change shared-lists)', () => {
     expect(within(people).getByText('Invitación pendiente')).toBeInTheDocument();
   });
 
+  it('filters a shared list by assignment, and a new task clears the filter (filtro-asignacion)', async () => {
+    const of = (id: string, title: string, position: string, who: ListMemberDto | null) => ({
+      ...makeTask(id, title, position),
+      assignee: who && { id: who.userId, username: who.username },
+    });
+    installFakeApi({
+      lists: [makeList('l1', 'Casa', 'a0', { memberCount: 2 })],
+      tasks: [
+        of('t1', 'Pan', 'a0', owner),
+        of('t2', 'Luz', 'a1', beto),
+        of('t3', 'Gas', 'a2', null),
+        { ...of('t4', 'Agua', 'a3', beto), completed: true },
+      ],
+    });
+    renderAt();
+    const select = await screen.findByRole('combobox', { name: 'Asignación' });
+    await screen.findByRole('button', { name: 'Editar «Pan»' });
+    const titles = () =>
+      screen.queryAllByRole('button', { name: /^Editar «/ }).map((x) => x.textContent);
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((x) => x.textContent),
+    ).toEqual(['Todas', 'Asignadas a mí', 'Sin asignar', 'beto']);
+    await userEvent.selectOptions(select, 'Asignadas a mí');
+    expect(titles()).toEqual(['Pan']);
+    await userEvent.selectOptions(select, 'beto');
+    expect(titles()).toEqual(['Luz', 'Agua']);
+    await userEvent.selectOptions(select, 'Asignadas a mí');
+    await userEvent.type(screen.getByLabelText('Agregar una tarea'), 'Leche{Enter}');
+    expect(await screen.findByRole('button', { name: 'Editar «Leche»' })).toBeInTheDocument();
+    expect(select).toHaveValue('all');
+  });
+
+  it('a list nobody else is in has no assignment filter', async () => {
+    installFakeApi({ tasks: [makeTask('t1', 'Pan', 'a0')] });
+    renderAt();
+    await screen.findByRole('button', { name: 'Editar «Pan»' });
+    expect(screen.queryByRole('combobox', { name: 'Asignación' })).not.toBeInTheDocument();
+  });
+
   it('shows my invitations and accepting adds the list to the sidebar (C3.1, C3.2)', async () => {
     installFakeApi({
       invitations: [

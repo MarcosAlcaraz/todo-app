@@ -1,15 +1,20 @@
 import {
+  activeAssigneeFilter,
   addDays,
   groupTasks,
   localIsoDate,
   losesDataAsSubtask,
+  matchesAssignee,
+  otherAssignees,
   positionBefore,
+  type AssigneeFilter,
   type DropTarget,
   type ListDto,
   type SubtaskDto,
   type TaskDto,
   type TaskScheduleInput,
   type UpdateTaskRequest,
+  shortTitle,
 } from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -39,8 +44,9 @@ import {
 import { byPosition, replaceById, splitTasks } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
-import { todo } from '../../src/session-context';
+import { todo, useSession } from '../../src/session-context';
 import { readShowSubtasks, saveShowSubtasks } from '../../src/show-subtasks';
+import { AssigneeFilterBar } from '../../src/ui/assignee-filter';
 import { KeyboardSpacer } from '../../src/ui/keyboard';
 import { TextField } from '../../src/ui/field';
 import { useListMenu } from '../../src/ui/list-menu';
@@ -76,6 +82,9 @@ export default function ListScreen() {
   const groupLabels = useGroupLabels();
   const [list, setList] = useState<ListDto | null>(null);
   const [tasks, setTasks] = useState<TaskDto[] | null>(null);
+  const { state: session } = useSession();
+  const myId = session.status === 'signedIn' ? session.user.id : undefined;
+  const [chosenFilter, setChosenFilter] = useState<AssigneeFilter>('all');
   const [subtasks, setSubtasks] = useState<SubtaskDto[]>([]);
   const [showSubtasks, setShowSubtasks] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +96,10 @@ export default function ListScreen() {
   const [results, setResults] = useState<TaskDto[] | null>(null);
   // The search bar folds away behind the magnifier in the header.
   const [showSearch, setShowSearch] = useState(false);
+
+  const shared = list ? isShared(list) : false;
+  const others = otherAssignees(tasks ?? [], myId);
+  const filter = shared ? activeAssigneeFilter(chosenFilter, others, myId) : 'all';
 
   const load = useCallback(async () => {
     const show = await readShowSubtasks();
@@ -146,7 +159,7 @@ export default function ListScreen() {
       if ('completed' in changes && task.recurrence) void load();
       if (changes.completed === true) {
         undoQueue.offer(
-          t('undo.completed', { title: task.title }),
+          t('undo.completed', { title: shortTitle(task.title) }),
           () => void change({ ...task, completed: true }, { completed: false }),
         );
       }
@@ -161,6 +174,8 @@ export default function ListScreen() {
       let created = await todo.tasks.create(id, title, schedule);
       if (starred) created = await todo.tasks.update(created.id, { starred: true });
       setTasks((prev) => [...(prev ?? []), created]);
+      // A task just added is never hidden by the filter.
+      if (!matchesAssignee(created, filter)) setChosenFilter('all');
       setError(null);
       if (schedule.dueDate) requestSync(todo);
       return true;
@@ -194,7 +209,7 @@ export default function ListScreen() {
 
   /** Swipe «Borrar»: hidden at once, deleted when «Deshacer» expires. */
   function remove(task: TaskDto) {
-    undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
+    undoQueue.offer(t('undo.deleted', { title: shortTitle(task.title) }), () => undefined, {
       hiddenTaskId: task.id,
       commit: () => {
         todo.tasks
@@ -240,7 +255,8 @@ export default function ListScreen() {
       }),
     [],
   );
-  const visible = (all: TaskDto[]) => (hidden ? all.filter((x) => x.id !== hidden) : all);
+  const visible = (all: TaskDto[]) =>
+    all.filter((x) => x.id !== hidden && matchesAssignee(x, filter));
 
   const searching = query.trim().length > 0;
   const { pending, completed } = splitTasks(visible(tasks ?? []));
@@ -366,7 +382,6 @@ export default function ListScreen() {
   } = drag.controller;
 
   // A shared list shows the others' changes: it reloads every 30 s and on returning to the app.
-  const shared = list ? isShared(list) : false;
   useFocusEffect(
     useCallback(() => {
       if (!shared) return;
@@ -489,6 +504,9 @@ export default function ListScreen() {
           )}
         </View>
       )}
+      {shared && (
+        <AssigneeFilterBar value={filter} myId={myId} others={others} onChange={setChosenFilter} />
+      )}
       <RowDragFrame drag={drag} title={drag.state ? titleOf(drag.state.id) : ''}>
         <SectionList
           ref={setListNode}
@@ -521,6 +539,12 @@ export default function ListScreen() {
                 body={t(
                   includeCompleted ? 'tasks.searchEmptyBody' : 'tasks.searchEmptyBodyCompleted',
                 )}
+              />
+            ) : filter !== 'all' ? (
+              <EmptyState
+                icon="person-outline"
+                title={t('assign.filterEmpty')}
+                body={t('assign.filterEmptyBody')}
               />
             ) : (
               <EmptyState

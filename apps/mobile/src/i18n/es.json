@@ -523,7 +523,13 @@
     "noMatch": "Nadie de la lista coincide.",
     "pick": "Asignar a {{name}}",
     "rowLabel": "Asignada a {{name}}",
-    "hint": "Escribe el nombre o correo de alguien de esta lista."
+    "hint": "Escribe el nombre o correo de alguien de esta lista.",
+    "filter": "Asignación",
+    "filterAll": "Todas",
+    "filterMine": "Asignadas a mí",
+    "filterNone": "Sin asignar",
+    "filterEmpty": "No hay tareas con esta asignación.",
+    "filterEmptyBody": "Elige «Todas» para ver el resto de la lista."
   },
   "quickAdd": {
     "preview": "Se creará para {{what}}"

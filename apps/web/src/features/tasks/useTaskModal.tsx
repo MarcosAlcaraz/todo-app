@@ -1,4 +1,4 @@
-import type { ListDto, TaskDto } from '@todo/shared';
+import { shortTitle, type ListDto, type TaskDto } from '@todo/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
@@ -68,7 +68,7 @@ export function useTaskModal({ tasks, setTasks, lists, offer, onError }: Options
           });
         map((x) => (x.id === task.id ? null : x));
         close();
-        offer(t('undo.deleted', { title: task.title }), restore, () => {
+        offer(t('undo.deleted', { title: shortTitle(task.title) }), restore, () => {
           api.tasks.remove(task.id).catch(() => {
             restore();
             onError();

@@ -468,6 +468,7 @@ export function resolveLocale(
   const first = languages.find((l) => l.toLowerCase().startsWith('en'));
   return first ? 'en' : DEFAULT_LOCALE;
 }
+export * from './assignment.js';
 export * from './brand.js';
 export * from './dates.js';
 import type { Priority } from './dates.js';
@@ -476,6 +477,7 @@ export * from './grouping.js';
 export * from './list-tree.js';
 export * from './recurrence.js';
 export * from './task-drop.js';
+export * from './task-title.js';
 export * from './focus.js';
 export * from './pomodoro.js';
 export * from './transfer.js';

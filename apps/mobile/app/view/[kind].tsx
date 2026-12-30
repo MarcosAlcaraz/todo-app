@@ -6,6 +6,7 @@ import {
   type ListDto,
   type TaskDto,
   type TaskViewKind,
+  shortTitle,
 } from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -78,7 +79,7 @@ export default function ViewScreen() {
   );
 
   function remove(task: TaskDto) {
-    undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
+    undoQueue.offer(t('undo.deleted', { title: shortTitle(task.title) }), () => undefined, {
       hiddenTaskId: task.id,
       commit: () => {
         todo.tasks
@@ -103,7 +104,7 @@ export default function ViewScreen() {
       if (changes.dueDate && kind === 'today') load();
       if (changes.completed === true) {
         undoQueue.offer(
-          t('undo.completed', { title: task.title }),
+          t('undo.completed', { title: shortTitle(task.title) }),
           () => void change({ ...task, completed: true }, { completed: false }),
         );
       }

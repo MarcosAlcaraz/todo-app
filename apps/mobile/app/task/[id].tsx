@@ -6,6 +6,7 @@ import {
   type TagFullDto,
   type TaskDto,
   type UpdateTaskRequest,
+  shortTitle,
 } from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -121,7 +122,7 @@ export default function TaskScreen() {
   /** Leaves at once; the list keeps the task hidden behind «Deshacer» until the delete commits. */
   function remove() {
     if (!task) return;
-    undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
+    undoQueue.offer(t('undo.deleted', { title: shortTitle(task.title) }), () => undefined, {
       hiddenTaskId: task.id,
       commit: () => {
         todo.tasks
