@@ -75,6 +75,11 @@ export function createFakeApi(user: AuthUser) {
       user = { ...user, mustChangePassword: false };
       return json(204);
     }
+    if (path === '/auth/change-username') {
+      if (body?.currentPassword !== password) return json(401, { error: 'invalid_credentials' });
+      user = { ...user, username: body.username };
+      return json(200, { user });
+    }
     if (path === '/lists') return json(200, { lists: [] });
     return json(404, { error: 'not_found' });
   };

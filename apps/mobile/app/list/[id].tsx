@@ -1,8 +1,22 @@
-import type { ListDto, TaskDto, TaskScheduleInput, UpdateTaskRequest } from '@todo/shared';
+import {
+  addDays,
+  groupTasks,
+  localIsoDate,
+  losesDataAsSubtask,
+  positionBefore,
+  type DropTarget,
+  type ListDto,
+  type SubtaskDto,
+  type TaskDto,
+  type TaskScheduleInput,
+  type UpdateTaskRequest,
+} from '@todo/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AccessibilityInfo,
+  Alert,
   AppState,
   RefreshControl,
   SectionList,
@@ -13,16 +27,25 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dataErrorKey } from '../../src/i18n/errors';
-import { addDays, groupTasks, localIsoDate } from '@todo/shared';
 import { isShared, SHARED_REFRESH_MS } from '../../src/lib/sharing';
-import { replaceById, splitTasks } from '../../src/lib/tasks';
+import {
+  dropRows,
+  ROW_STEPS,
+  stepTarget,
+  taskItem,
+  withSubtasks,
+  type ListItem,
+} from '../../src/lib/task-rows';
+import { byPosition, replaceById, splitTasks } from '../../src/lib/tasks';
 import { undoQueue } from '../../src/lib/undo';
 import { requestSync } from '../../src/notifications';
 import { todo } from '../../src/session-context';
+import { readShowSubtasks, saveShowSubtasks } from '../../src/show-subtasks';
 import { KeyboardSpacer } from '../../src/ui/keyboard';
 import { TextField } from '../../src/ui/field';
 import { useListMenu } from '../../src/ui/list-menu';
 import { QuickAdd } from '../../src/ui/quick-add';
+import { DragRow, RowDragFrame, useRowDrag } from '../../src/ui/row-drag';
 import { useGroupLabels } from '../../src/ui/schedule';
 import { UndoBar, useUndoOffer } from '../../src/ui/undo';
 import { Button, ErrorText } from '../../src/ui/components';
@@ -33,10 +56,18 @@ import {
   listStyles,
   PromptDialog,
   SectionTitle,
+  SubtaskRow,
   TaskRow,
+  type RowMoves,
 } from '../../src/ui/todo';
 
 const SEARCH_DELAY_MS = 300;
+const STEP_LABELS = {
+  up: 'tasks.moveUp',
+  down: 'tasks.moveDown',
+  nest: 'tasks.nest',
+  promote: 'tasks.promote',
+} as const;
 
 export default function ListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,6 +76,8 @@ export default function ListScreen() {
   const groupLabels = useGroupLabels();
   const [list, setList] = useState<ListDto | null>(null);
   const [tasks, setTasks] = useState<TaskDto[] | null>(null);
+  const [subtasks, setSubtasks] = useState<SubtaskDto[]>([]);
+  const [showSubtasks, setShowSubtasks] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -55,33 +88,31 @@ export default function ListScreen() {
   // The search bar folds away behind the magnifier in the header.
   const [showSearch, setShowSearch] = useState(false);
 
-  const load = useCallback(() => {
-    Promise.all([todo.lists.get(id), todo.tasks.of(id)])
-      .then(([loadedList, loadedTasks]) => {
-        setList(loadedList);
-        setTasks(loadedTasks);
-        setError(null);
-      })
-      .catch((e: unknown) => setError(dataErrorKey(e)))
-      .finally(() => setRefreshing(false));
+  const load = useCallback(async () => {
+    const show = await readShowSubtasks();
+    setShowSubtasks(show);
+    try {
+      const [loadedList, loadedTasks, loadedSubtasks] = await Promise.all([
+        todo.lists.get(id),
+        todo.tasks.of(id),
+        // A server older than the app does not know this route: the list still opens without them.
+        show ? todo.subtasks.ofList(id).catch(() => null) : [],
+      ]);
+      setList(loadedList);
+      setTasks(loadedTasks);
+      if (loadedSubtasks) setSubtasks(loadedSubtasks);
+      setError(null);
+    } catch (e) {
+      setError(dataErrorKey(e));
+    } finally {
+      setRefreshing(false);
+    }
   }, [id]);
 
-  useFocusEffect(load);
-
-  // A shared list shows the others' changes: it reloads every 30 s and on returning to the app.
-  const shared = list ? isShared(list) : false;
   useFocusEffect(
     useCallback(() => {
-      if (!shared) return;
-      const timer = setInterval(load, SHARED_REFRESH_MS);
-      const subscription = AppState.addEventListener('change', (state) => {
-        if (state === 'active') load();
-      });
-      return () => {
-        clearInterval(timer);
-        subscription.remove();
-      };
-    }, [shared, load]),
+      void load();
+    }, [load]),
   );
 
   // Search runs a moment after the last keystroke; a blank query shows the normal view.
@@ -112,7 +143,7 @@ export default function ListScreen() {
       apply(task.id, await todo.tasks.update(task.id, changes));
       if ('completed' in changes) requestSync(todo);
       // A recurring task creates (or, when reopened, takes back) its next occurrence.
-      if ('completed' in changes && task.recurrence) load();
+      if ('completed' in changes && task.recurrence) void load();
       if (changes.completed === true) {
         undoQueue.offer(
           t('undo.completed', { title: task.title }),
@@ -139,6 +170,28 @@ export default function ListScreen() {
     }
   }
 
+  async function toggleSubtask(subtask: SubtaskDto) {
+    const apply = (next: SubtaskDto) => {
+      setSubtasks((prev) => replaceById(prev, next.id, next));
+      // The counter of its task goes along.
+      const step = next.completed ? 1 : -1;
+      setTasks(
+        (prev) =>
+          prev?.map((x) =>
+            x.id === next.taskId ? { ...x, subtaskDone: x.subtaskDone + step } : x,
+          ) ?? prev,
+      );
+    };
+    const changed = { ...subtask, completed: !subtask.completed };
+    apply(changed);
+    try {
+      await todo.subtasks.update(subtask.id, { completed: changed.completed });
+    } catch (e) {
+      apply(subtask);
+      setError(dataErrorKey(e));
+    }
+  }
+
   /** Swipe «Borrar»: hidden at once, deleted when «Deshacer» expires. */
   function remove(task: TaskDto) {
     undoQueue.offer(t('undo.deleted', { title: task.title }), () => undefined, {
@@ -160,8 +213,17 @@ export default function ListScreen() {
     onRename: () => setRenaming(true),
     onDeleted: () => router.back(),
     onLeft: () => router.back(),
-    onReset: () => load(),
+    onReset: () => void load(),
     onError: setError,
+    extra: {
+      key: 'subtasks',
+      label: t(showSubtasks ? 'tasks.hideSubtasks' : 'tasks.showSubtasks'),
+      icon: 'git-branch-outline',
+      onPick: () => {
+        setShowSubtasks(!showSubtasks);
+        void saveShowSubtasks(!showSubtasks).then(load, load);
+      },
+    },
   });
 
   // A delete waiting in the undo bar hides its task; once committed the task leaves the list.
@@ -182,24 +244,186 @@ export default function ListScreen() {
 
   const searching = query.trim().length > 0;
   const { pending, completed } = splitTasks(visible(tasks ?? []));
-  const sections = searching
-    ? [{ key: 'results', title: null as string | null, data: visible(results ?? []) }]
+  const shownSubtasks = showSubtasks ? subtasks : [];
+  const viewMode = list?.viewMode ?? 'free';
+  const sections: { key: string; title: string | null; data: ListItem[] }[] = searching
+    ? [{ key: 'results', title: null, data: visible(results ?? []).map(taskItem) }]
     : [
-        ...groupTasks(pending, list?.viewMode ?? 'free', groupLabels, localIsoDate()).map((g) => ({
+        ...groupTasks(pending, viewMode, groupLabels, localIsoDate()).map((g) => ({
           key: g.key,
           title: g.label,
-          data: g.tasks,
+          data: withSubtasks(g.tasks, shownSubtasks),
         })),
         ...(completed.length > 0
           ? [
               {
                 key: 'completed',
                 title: `${showCompleted ? '▾' : '▸'} ${t('tasks.completed', { count: completed.length })}`,
-                data: showCompleted ? completed : [],
+                data: showCompleted ? completed.map(taskItem) : [],
               },
             ]
           : []),
       ];
+
+  // Only the list's own order can be changed by hand; the other views sort by themselves.
+  const canMove = viewMode === 'free' && !searching;
+  const rows = canMove ? dropRows(withSubtasks(pending, shownSubtasks)) : [];
+  const titleOf = (rowId: string) =>
+    tasks?.find((x) => x.id === rowId)?.title ?? subtasks.find((x) => x.id === rowId)?.title ?? '';
+
+  const describe = (rowId: string, target: DropTarget) => {
+    const title = titleOf(rowId);
+    if (target.level === 'subtask') {
+      return t('tasks.dropAsSubtask', { title, parent: titleOf(target.parentId) });
+    }
+    return target.beforeId
+      ? t('tasks.dropBefore', { title, next: titleOf(target.beforeId) })
+      : t('tasks.dropLast', { title });
+  };
+
+  /** Changes of level and of subtasks: the list is read again once the server has done them. */
+  async function changeLevel(action: () => Promise<unknown>) {
+    try {
+      await action();
+      await load();
+      return true;
+    } catch (e) {
+      setError(dataErrorKey(e));
+      return false;
+    }
+  }
+
+  async function nest(task: TaskDto, parentId: string, beforeId: string | null) {
+    const done = await changeLevel(() => todo.tasks.nest(task.id, { parentId, beforeId }));
+    // Its reminder went away with the task.
+    if (done) requestSync(todo);
+    return done;
+  }
+
+  /** The new order shows at once and goes back if the server refuses. */
+  async function reorder(task: TaskDto, beforeId: string | null) {
+    const position = positionBefore([...(tasks ?? [])].sort(byPosition), task.id, beforeId);
+    const place = (at: string) =>
+      setTasks((prev) => prev?.map((x) => (x.id === task.id ? { ...x, position: at } : x)) ?? prev);
+    place(position);
+    try {
+      place((await todo.tasks.move(task.id, beforeId)).position);
+      return true;
+    } catch (e) {
+      place(task.position);
+      setError(dataErrorKey(e));
+      return false;
+    }
+  }
+
+  /** Where a row was dropped, or sent with an accessibility action. */
+  async function moveRow(rowId: string, target: DropTarget, announce = false) {
+    const message = describe(rowId, target);
+    const say = (done: boolean) => {
+      if (done && announce) AccessibilityInfo.announceForAccessibility(message);
+    };
+    const { beforeId } = target;
+    const task = pending.find((x) => x.id === rowId);
+    if (!task) {
+      say(
+        await changeLevel(() =>
+          target.level === 'subtask'
+            ? todo.subtasks.move(rowId, { taskId: target.parentId, beforeId })
+            : todo.subtasks.promote(rowId, { beforeId }),
+        ),
+      );
+    } else if (target.level === 'task') {
+      say(await reorder(task, beforeId));
+    } else if (losesDataAsSubtask(task)) {
+      const { parentId } = target;
+      Alert.alert(
+        t('tasks.nestTitle'),
+        t('tasks.nestBody', { title: task.title, parent: titleOf(parentId) }),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          {
+            text: t('tasks.nestConfirm'),
+            style: 'destructive',
+            onPress: () => void nest(task, parentId, beforeId).then(say),
+          },
+        ],
+      );
+    } else say(await nest(task, target.parentId, beforeId));
+  }
+
+  const drag = useRowDrag({
+    rows,
+    enabled: canMove,
+    onDrop: (rowId, target) => void moveRow(rowId, target),
+  });
+  const {
+    isActive: isDragging,
+    lift,
+    letGo,
+    setList: setListNode,
+    onScroll,
+    onContentSizeChange,
+  } = drag.controller;
+
+  // A shared list shows the others' changes: it reloads every 30 s and on returning to the app.
+  const shared = list ? isShared(list) : false;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shared) return;
+      // Never under a row being dragged: the list would change under the finger.
+      const refresh = () => {
+        if (!isDragging()) void load();
+      };
+      const timer = setInterval(refresh, SHARED_REFRESH_MS);
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh();
+      });
+      return () => {
+        clearInterval(timer);
+        subscription.remove();
+      };
+    }, [shared, load, isDragging]),
+  );
+
+  const movesOf = (item: ListItem): RowMoves => ({
+    onLift: () => lift(item.id),
+    onLetGo: letGo,
+    steps: ROW_STEPS.flatMap((step) => {
+      const target = stepTarget(rows, item.id, step);
+      return target
+        ? [
+            {
+              name: step,
+              label: t(STEP_LABELS[step]),
+              onPress: () => void moveRow(item.id, target, true),
+            },
+          ]
+        : [];
+    }),
+  });
+
+  const openTask = (taskId: string) =>
+    router.push({ pathname: '/task/[id]', params: { id: taskId } });
+
+  const renderRow = (item: ListItem, moves?: RowMoves) =>
+    item.kind === 'subtask' ? (
+      <SubtaskRow
+        subtask={item.subtask}
+        taskTitle={item.task.title}
+        onToggle={() => void toggleSubtask(item.subtask)}
+        onOpen={() => openTask(item.task.id)}
+        moves={moves}
+      />
+    ) : (
+      <TaskRow
+        task={item.task}
+        onToggle={() => void change(item.task, { completed: !item.task.completed })}
+        onTomorrow={() => void change(item.task, { dueDate: addDays(localIsoDate(), 1) })}
+        onDelete={() => remove(item.task)}
+        onOpen={() => openTask(item.id)}
+        moves={moves}
+      />
+    );
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -265,58 +489,69 @@ export default function ListScreen() {
           )}
         </View>
       )}
-      <SectionList
-        sections={sections}
-        keyExtractor={(task) => task.id}
-        contentContainerStyle={listStyles.content}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load();
-            }}
-          />
-        }
-        ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
-        ListEmptyComponent={
-          !tasks ? undefined : searching ? (
-            <EmptyState
-              icon="search"
-              title={t('tasks.searchEmptyTitle', { query: query.trim() })}
-              body={t(
-                includeCompleted ? 'tasks.searchEmptyBody' : 'tasks.searchEmptyBodyCompleted',
-              )}
+      <RowDragFrame drag={drag} title={drag.state ? titleOf(drag.state.id) : ''}>
+        <SectionList
+          ref={setListNode}
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          // While dragging the list only scrolls by itself, near its edges.
+          scrollEnabled={!drag.state}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          onContentSizeChange={onContentSizeChange}
+          contentContainerStyle={listStyles.content}
+          stickySectionHeadersEnabled={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              enabled={!drag.state}
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void load();
+              }}
             />
-          ) : (
-            <EmptyState
-              icon="checkbox-outline"
-              title={t(completed.length > 0 ? 'tasks.allDoneTitle' : 'tasks.emptyTitle')}
-              body={t(completed.length > 0 ? 'tasks.allDoneBody' : 'tasks.emptyBody')}
-            />
-          )
-        }
-        renderSectionHeader={({ section }) =>
-          section.title ? (
-            <SectionTitle
-              onPress={section.key === 'completed' ? () => setShowCompleted((v) => !v) : undefined}
-            >
-              {section.title}
-            </SectionTitle>
-          ) : null
-        }
-        renderItem={({ item }) => (
-          <TaskRow
-            task={item}
-            onToggle={() => void change(item, { completed: !item.completed })}
-            onTomorrow={() => void change(item, { dueDate: addDays(localIsoDate(), 1) })}
-            onDelete={() => remove(item)}
-            onOpen={() => router.push({ pathname: '/task/[id]', params: { id: item.id } })}
-          />
-        )}
-      />
+          }
+          ListHeaderComponent={error ? <ErrorText>{t(error)}</ErrorText> : undefined}
+          ListEmptyComponent={
+            !tasks ? undefined : searching ? (
+              <EmptyState
+                icon="search"
+                title={t('tasks.searchEmptyTitle', { query: query.trim() })}
+                body={t(
+                  includeCompleted ? 'tasks.searchEmptyBody' : 'tasks.searchEmptyBodyCompleted',
+                )}
+              />
+            ) : (
+              <EmptyState
+                icon="checkbox-outline"
+                title={t(completed.length > 0 ? 'tasks.allDoneTitle' : 'tasks.emptyTitle')}
+                body={t(completed.length > 0 ? 'tasks.allDoneBody' : 'tasks.emptyBody')}
+              />
+            )
+          }
+          renderSectionHeader={({ section }) =>
+            section.title ? (
+              <SectionTitle
+                onPress={
+                  section.key === 'completed' ? () => setShowCompleted((v) => !v) : undefined
+                }
+              >
+                {section.title}
+              </SectionTitle>
+            ) : null
+          }
+          renderItem={({ item, section }) =>
+            canMove && section.key !== 'completed' ? (
+              <DragRow drag={drag} id={item.id}>
+                {renderRow(item, movesOf(item))}
+              </DragRow>
+            ) : (
+              renderRow(item)
+            )
+          }
+        />
+      </RowDragFrame>
       {!searching && list && (
         <View style={listStyles.footer}>
           <QuickAdd onAdd={add} />

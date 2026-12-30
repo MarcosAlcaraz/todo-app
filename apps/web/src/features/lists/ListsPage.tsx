@@ -1,6 +1,7 @@
-import type { ListDto } from '@todo/shared';
+import type { ListDto, UpdateListRequest } from '@todo/shared';
 import { LIST_NAME_MAX, listTree, TASK_VIEW_KINDS } from '@todo/shared';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { EllipsisVertical } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../api/client';
@@ -10,6 +11,7 @@ import { ProcessInbox } from '../views/ProcessInbox';
 import { ViewPanel } from '../views/ViewPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { refreshBadge } from '../settings/badge';
+import { ListMenu, type ListMenuAt } from './ListMenu';
 import { ListSettings } from './ListSettings';
 import { Invitations } from '../sharing/Invitations';
 
@@ -30,6 +32,10 @@ export function ListsPage({ process = false }: { process?: boolean }) {
   const [busy, setBusy] = useState(false);
 
   const [resetCount, setResetCount] = useState(0);
+  const [menu, setMenu] = useState<ListMenuAt | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  /** Panel of the open list asked for from its context menu; `n` reopens it when asked again. */
+  const [panel, setPanel] = useState<{ id: string; kind: 'share' | 'options'; n: number }>();
 
   useEffect(() => {
     let active = true;
@@ -121,6 +127,37 @@ export function ListsPage({ process = false }: { process?: boolean }) {
     [t],
   );
 
+  /** Actions of the context menu, on any list (open or not). */
+  async function saveFromMenu(list: ListDto, changes: UpdateListRequest) {
+    setMessage(null);
+    try {
+      await onListChange(await api.lists.update(list.id, changes), changes.archived === true);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  async function resetFromMenu(list: ListDto) {
+    setMessage(null);
+    try {
+      replaceList(await api.lists.reset(list.id));
+      if (list.id === listId) setResetCount((n) => n + 1);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  const openMenu = (list: ListDto) => (e: MouseEvent) => {
+    // The rename field keeps the browser's own menu.
+    if (renamingId === list.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // The context-menu key has no pointer position: open it at the list.
+    const box = e.currentTarget.getBoundingClientRect();
+    const byKey = e.clientX === 0 && e.clientY === 0;
+    setMenu({ list, x: byKey ? box.left : e.clientX, y: byKey ? box.bottom : e.clientY });
+  };
+
   async function createList(e: FormEvent) {
     e.preventDefault();
     const name = newName.trim();
@@ -200,6 +237,7 @@ export function ListsPage({ process = false }: { process?: boolean }) {
           to={`/lists/${list.id}`}
           title={list.name}
           aria-current={list.id === listId ? 'page' : undefined}
+          onClick={() => setPanel(undefined)}
         >
           <span
             className="list-dot"
@@ -241,32 +279,21 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             {list.doneCount}/{list.taskCount}
           </span>
         )}
-        {/* Iconos compactos (nombre accesible y tooltip traducidos): dejan el ancho al nombre. */}
-        {list.role === 'owner' && (
-          <span className="list-actions">
-            <button
-              type="button"
-              aria-label={`${t('lists.rename')}: ${list.name}`}
-              title={t('lists.rename')}
-              onClick={() => {
-                setRenamingId(list.id);
-                setRenameValue(list.name);
-              }}
-            >
-              <span aria-hidden="true">✎</span>
-            </button>
-            {!list.inbox && (
-              <button
-                type="button"
-                aria-label={`${t('lists.delete')}: ${list.name}`}
-                title={t('lists.delete')}
-                onClick={() => setDeleting(list)}
-              >
-                <span aria-hidden="true">✕</span>
-              </button>
-            )}
-          </span>
-        )}
+        <span className="list-actions">
+          <button
+            type="button"
+            aria-label={t('lists.menu', { name: list.name })}
+            title={t('lists.options')}
+            aria-haspopup="menu"
+            aria-expanded={menu?.list.id === list.id}
+            onClick={(e) => {
+              const box = e.currentTarget.getBoundingClientRect();
+              setMenu({ list, x: box.left, y: box.bottom + 4 });
+            }}
+          >
+            <EllipsisVertical size={16} aria-hidden="true" />
+          </button>
+        </span>
       </>
     );
 
@@ -296,7 +323,12 @@ export function ListsPage({ process = false }: { process?: boolean }) {
           {loadFailed && <p role="alert">{t('lists.loadError')}</p>}
           <ul>
             {tree.active.map(({ list, children }) => (
-              <ListDropTarget key={list.id} listId={list.id} disabled={!canDropOn(list.id)}>
+              <ListDropTarget
+                key={list.id}
+                listId={list.id}
+                disabled={!canDropOn(list.id)}
+                onContextMenu={openMenu(list)}
+              >
                 {renderItem(list)}
                 {children.length > 0 && (
                   <ul className="sublists" aria-label={t('lists.sublistsOf', { name: list.name })}>
@@ -305,6 +337,7 @@ export function ListsPage({ process = false }: { process?: boolean }) {
                         key={child.id}
                         listId={child.id}
                         disabled={!canDropOn(child.id)}
+                        onContextMenu={openMenu(child)}
                       >
                         {renderItem(child)}
                       </ListDropTarget>
@@ -376,7 +409,8 @@ export function ListsPage({ process = false }: { process?: boolean }) {
                 </Link>
               )}
               <ListSettings
-                key={`settings-${current.id}`}
+                key={`settings-${current.id}-${panel?.id === current.id ? panel.n : 0}`}
+                initialPanel={panel?.id === current.id ? panel.kind : undefined}
                 list={current}
                 lists={lists ?? []}
                 onChange={(updated, refetch) => void onListChange(updated, refetch)}
@@ -398,6 +432,24 @@ export function ListsPage({ process = false }: { process?: boolean }) {
             lists && lists.length === 0 && <p>{t('lists.empty')}</p>
           )}
         </div>
+        {menu && (
+          <ListMenu
+            key={menu.list.id}
+            at={menu}
+            onRename={() => {
+              setRenamingId(menu.list.id);
+              setRenameValue(menu.list.name);
+            }}
+            onDelete={() => setDeleting(menu.list)}
+            onReset={() => void resetFromMenu(menu.list)}
+            onSave={(changes) => void saveFromMenu(menu.list, changes)}
+            onPanel={(kind) => {
+              setPanel((prev) => ({ id: menu.list.id, kind, n: (prev?.n ?? 0) + 1 }));
+              void navigate(`/lists/${menu.list.id}`);
+            }}
+            onClose={closeMenu}
+          />
+        )}
         {deleting && (
           <ConfirmDialog
             title={t('lists.deleteTitle')}

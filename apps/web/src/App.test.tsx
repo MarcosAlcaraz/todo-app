@@ -32,8 +32,26 @@ describe('web App', () => {
     expect(screen.getByLabelText('Idioma')).toBeInTheDocument();
   });
 
+  it('keeps theme, colour and language behind one menu; Escape and a click outside close it', async () => {
+    renderApp();
+    const button = screen.getByRole('button', { name: 'Tema, color e idioma' });
+    expect(screen.getByLabelText('Tema')).not.toBeVisible();
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Tema', 'Elegir el color de la app', 'Idioma']) {
+      expect(screen.getByLabelText(name)).toBeVisible();
+    }
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByLabelText('Tema')).not.toBeVisible();
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole('heading', { level: 1 }));
+    expect(screen.getByLabelText('Tema')).not.toBeVisible();
+  });
+
   it('applies and remembers the theme and accent chosen on this device', async () => {
     renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Tema, color e idioma' }));
     await userEvent.selectOptions(screen.getByLabelText('Tema'), 'dark');
     await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
     await userEvent.click(screen.getByRole('button', { name: 'Verde azulado' }));
@@ -47,6 +65,7 @@ describe('web App', () => {
 
   it('accepts any colour and derives readable tones from it', async () => {
     renderApp();
+    await userEvent.click(screen.getByRole('button', { name: 'Tema, color e idioma' }));
     await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
     await userEvent.type(screen.getByLabelText('Código de color (#rrggbb)'), 'E91E63');
     await userEvent.click(screen.getByRole('button', { name: 'Usar' }));
@@ -92,6 +111,7 @@ describe('web App', () => {
     renderApp();
     await vi.waitFor(() => expect(document.documentElement.dataset.accent).toBe('custom'));
     expect(window.localStorage.getItem('todo.accent')).toBe('#336699');
+    await userEvent.click(screen.getByRole('button', { name: 'Tema, color e idioma' }));
     await userEvent.click(screen.getByLabelText('Elegir el color de la app'));
     await userEvent.click(screen.getByRole('button', { name: 'Verde' }));
     const patch = calls.find((c) => c.init?.method === 'PATCH');

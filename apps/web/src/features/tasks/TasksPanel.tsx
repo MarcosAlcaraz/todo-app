@@ -1,21 +1,30 @@
-import { useDraggable, type DragEndEvent } from '@dnd-kit/core';
 import {
-  arrayMove,
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+  useDndMonitor,
+  useDraggable,
+  type Active,
+  type DragEndEvent,
+  type Over,
+} from '@dnd-kit/core';
+import { SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { cx } from '@ds/ui';
 import {
+  dropTarget,
   groupTasks,
   initialsOf,
   localIsoDate,
+  losesDataAsSubtask,
+  positionBefore,
   TASK_TITLE_MAX,
+  type DropRow,
+  type DropTarget,
   type ListDto,
   type ListViewMode,
+  type SubtaskDto,
   type TaskDto,
 } from '@todo/shared';
 import {
+  Fragment,
   useEffect,
   useId,
   useState,
@@ -26,32 +35,14 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { api } from '../../api/client';
+import { ConfirmDialog } from '../lists/ConfirmDialog';
 import { GrowingField } from './GrowingField';
 import { byPosition, mergeById } from './order';
 import { ScheduleChips } from './ScheduleSection';
 import { TagChip } from './TaskDetail';
-import { useTaskDragHandlers } from './TaskDnd';
+import { offsetX, useTaskDragHandlers } from './TaskDnd';
 import { TaskModal } from './TaskModal';
 import { useUndo } from './UndoToast';
-
-const KEY_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-
-/**
- * A key strictly between `a` and `b` (`b = null` means no upper bound), never ending in `0`.
- * Only used for the optimistic order while a move is in flight: the API's answer replaces it.
- */
-function keyBetween(a: string, b: string | null): string {
-  if (b !== null) {
-    let n = 0;
-    while ((a[n] ?? KEY_DIGITS[0]) === b[n]) n++;
-    if (n > 0) return b.slice(0, n) + keyBetween(a.slice(n), b.slice(n));
-  }
-  const lo = a ? KEY_DIGITS.indexOf(a[0]!) : 0;
-  const hi = b !== null ? KEY_DIGITS.indexOf(b[0]!) : KEY_DIGITS.length;
-  if (hi - lo > 1) return KEY_DIGITS[Math.round((lo + hi) / 2)]!;
-  if (b !== null && b.length > 1) return b.slice(0, 1);
-  return KEY_DIGITS[lo]! + keyBetween(a.slice(1), null);
-}
 
 /** Drag bindings handed to a task row: the row listens for pointer/touch, the handle for keys. */
 interface DragBindings {
@@ -116,6 +107,13 @@ function SortableRow({
   });
 }
 
+/** Rows stay put while dragging: a bar shows where the task will land, and at which level. */
+const noShift = () => null;
+
+const SUBTASKS_KEY = 'todo.showSubtasks';
+const readShowSubtasks = () =>
+  typeof localStorage === 'undefined' || localStorage.getItem(SUBTASKS_KEY) !== '0';
+
 interface TasksPanelProps {
   listId: string;
   listName: string;
@@ -162,6 +160,30 @@ export function TasksPanel({
   const editingId = chosenId === undefined ? linkedId : chosenId;
   const { offer, toast } = useUndo();
 
+  const [subtasks, setSubtasks] = useState<SubtaskDto[]>([]);
+  const [showSubtasks, setShowSubtasks] = useState(readShowSubtasks);
+  /** Bumped to read the subtasks of the list again. */
+  const [subtaskVersion, setSubtaskVersion] = useState(0);
+  const reloadSubtasks = () => setSubtaskVersion((n) => n + 1);
+  const [target, setTarget] = useState<DropTarget | null>(null);
+  const [nesting, setNesting] = useState<{
+    task: TaskDto;
+    parentId: string;
+    beforeId: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!showSubtasks) return;
+    let active = true;
+    api.subtasks
+      .ofList(listId)
+      .then((r) => active && setSubtasks(r))
+      .catch(() => active && setMessage(t('tasks.subtaskLoadError')));
+    return () => {
+      active = false;
+    };
+  }, [listId, showSubtasks, subtaskVersion, t]);
+
   const taskCount = tasks?.length;
   const doneCount = tasks?.filter((x) => x.completed).length;
   useEffect(() => {
@@ -190,7 +212,10 @@ export function TasksPanel({
       if (document.visibilityState === 'hidden') return;
       api.tasks
         .list(listId)
-        .then((fresh) => setTasks(fresh))
+        .then((fresh) => {
+          setTasks(fresh);
+          setSubtaskVersion((n) => n + 1);
+        })
         .catch(() => {});
     };
     const timer = setInterval(refresh, SHARED_REFRESH_MS);
@@ -254,7 +279,10 @@ export function TasksPanel({
     try {
       replace(await api.tasks.update(task.id, { completed }));
       // A recurring task creates (or, when reopened, takes back) its next occurrence.
-      if (task.recurrence) setTasks(await api.tasks.list(listId));
+      if (task.recurrence) {
+        setTasks(await api.tasks.list(listId));
+        reloadSubtasks();
+      }
       return true;
     } catch {
       setMessage(t('tasks.actionError'));
@@ -345,18 +373,71 @@ export function TasksPanel({
     }
   }
 
-  /** Optimistic move; the API only rewrites the moved task's position and answers with it. */
+  /** Reads the list again after a change of level or of parent. */
+  async function reload() {
+    const fresh = await api.tasks.list(listId);
+    setTasks(fresh);
+    reloadSubtasks();
+  }
+
+  async function attempt(action: () => Promise<unknown>) {
+    setMessage(null);
+    try {
+      await action();
+      await reload();
+      return true;
+    } catch {
+      setMessage(t('tasks.actionError'));
+      return false;
+    }
+  }
+
+  const subtasksOf = (taskId: string) =>
+    showSubtasks ? subtasks.filter((s) => s.taskId === taskId).sort(byPosition) : [];
+  /** The pending list as it is seen: every task followed by its subtasks. */
+  const rows: DropRow[] = pending.flatMap((task) => [
+    { id: task.id, parentId: null },
+    ...subtasksOf(task.id).map((s) => ({ id: s.id, parentId: task.id })),
+  ]);
+  const targetOf = (active: Active, over: Over | null) =>
+    viewMode === 'free' && !searching && over
+      ? dropTarget(rows, String(active.id), String(over.id), offsetX(active))
+      : null;
+
+  const showTarget = ({ active, over }: { active: Active; over: Over | null }) => {
+    const next = targetOf(active, over);
+    setTarget((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  };
+  useDndMonitor({
+    onDragMove: showTarget,
+    onDragOver: showTarget,
+    onDragEnd: () => setTarget(null),
+    onDragCancel: () => setTarget(null),
+  });
+
   async function onReorder({ active, over }: DragEndEvent) {
-    if (viewMode !== 'free' || !over || active.id === over.id) return;
-    const from = pending.findIndex((x) => x.id === active.id);
-    const to = pending.findIndex((x) => x.id === over.id);
-    if (from < 0 || to < 0) return;
-    const moved = pending[from]!;
-    const beforeId = arrayMove(pending, from, to)[to + 1]?.id ?? null;
-    // Same neighbours the server uses: the predecessor of `beforeId` in the whole list.
-    const rest = sorted.filter((x) => x.id !== moved.id);
-    const at = beforeId === null ? rest.length : rest.findIndex((x) => x.id === beforeId);
-    const guess = keyBetween(rest[at - 1]?.position ?? '', rest[at]?.position ?? null);
+    const drop = targetOf(active, over);
+    if (!drop) return;
+    const id = String(active.id);
+    const { beforeId } = drop;
+    const moved = pending.find((x) => x.id === id);
+    if (!moved) {
+      // A subtask: to a place among subtasks, or out as a task of its own.
+      await attempt(() =>
+        drop.level === 'subtask'
+          ? api.subtasks.move(id, { taskId: drop.parentId, beforeId })
+          : api.subtasks.promote(id, { beforeId }),
+      );
+      return;
+    }
+    if (drop.level === 'subtask') {
+      const { parentId } = drop;
+      if (losesDataAsSubtask(moved)) setNesting({ task: moved, parentId, beforeId });
+      else await attempt(() => api.subtasks.nest(id, { parentId, beforeId }));
+      return;
+    }
+    // Optimistic move; the API only rewrites the moved task's position and answers with it.
+    const guess = positionBefore(sorted, moved.id, beforeId);
     const original = moved.position;
     setMessage(null);
     setTasks((prev) =>
@@ -372,18 +453,100 @@ export function TasksPanel({
     }
   }
 
-  const titleOf = (id: unknown) => tasks?.find((x) => x.id === id)?.title ?? '';
+  const titleOf = (id: unknown) =>
+    tasks?.find((x) => x.id === id)?.title ?? subtasks.find((x) => x.id === id)?.title ?? '';
   // The drag context lives around the sidebar too (TaskDndProvider): dropping a task on another
   // list of the sidebar moves it there (change drag-to-list).
   useTaskDragHandlers({
     onReorder,
     titleOf,
+    describeDrop: (active, over) => {
+      const drop = targetOf(active, over);
+      const title = titleOf(active.id);
+      if (drop?.level === 'subtask') {
+        return t('tasks.dropAsSubtask', { title, parent: titleOf(drop.parentId) });
+      }
+      if (drop?.beforeId) return t('tasks.dropBefore', { title, next: titleOf(drop.beforeId) });
+      return t(drop ? 'tasks.dropLast' : 'tasks.dropSame', { title });
+    },
     onMoveToList: async (taskId, destId) => {
+      if (destId === listId) return false;
       const task = tasks?.find((x) => x.id === taskId);
-      if (!task || destId === listId) return false;
-      return moveToList(task, destId);
+      if (task) return moveToList(task, destId);
+      if (!subtasks.some((s) => s.id === taskId)) return false;
+      return attempt(() => api.subtasks.promote(taskId, { listId: destId }));
     },
   });
+
+  async function toggleSubtask(subtask: SubtaskDto) {
+    setMessage(null);
+    try {
+      const saved = await api.subtasks.update(subtask.id, { completed: !subtask.completed });
+      const next = subtasks.map((s) => (s.id === saved.id ? saved : s));
+      setSubtasks(next);
+      const siblings = next.filter((s) => s.taskId === saved.taskId);
+      setCounts(saved.taskId, siblings.length, siblings.filter((s) => s.completed).length);
+    } catch {
+      setMessage(t('tasks.actionError'));
+    }
+  }
+
+  const rowClass = (id: string, name: string) => {
+    const line = target?.line.rowId === id ? target : null;
+    return cx(name, line && `drop-line drop-line-${line.line.edge} drop-line-${line.level}`);
+  };
+
+  const dragHandle = (drag: DragBindings, title: string) => (
+    <button
+      type="button"
+      ref={drag.setActivatorNodeRef}
+      className="task-handle"
+      {...drag.handleProps}
+      aria-label={t(drag.toListOnly ? 'tasks.dragToList' : 'tasks.reorder', { title })}
+    >
+      ⠿
+    </button>
+  );
+
+  const renderSubtask = (subtask: SubtaskDto, drag?: DragBindings) => (
+    <li
+      key={subtask.id}
+      ref={drag?.setNodeRef}
+      style={drag?.style}
+      {...drag?.rowProps}
+      className={rowClass(
+        subtask.id,
+        subtask.completed ? 'task subtask task-completed' : 'task subtask',
+      )}
+    >
+      {drag && dragHandle(drag, subtask.title)}
+      <input
+        type="checkbox"
+        checked={subtask.completed}
+        aria-label={t('tasks.subtaskComplete', { title: subtask.title })}
+        onChange={() => void toggleSubtask(subtask)}
+      />
+      <button
+        type="button"
+        className="task-title"
+        style={subtask.completed ? { textDecoration: 'line-through' } : undefined}
+        aria-label={t('tasks.subtaskOpen', {
+          title: subtask.title,
+          task: titleOf(subtask.taskId),
+        })}
+        aria-haspopup="dialog"
+        onClick={() => setEditingId(subtask.taskId)}
+      >
+        {subtask.title}
+      </button>
+    </li>
+  );
+
+  /** A task that is not reordered here, with its subtasks under it. */
+  const withSubtasks = (task: TaskDto) => [
+    renderTask(task),
+    ...subtasksOf(task.id).map((s) => renderSubtask(s)),
+  ];
 
   const formatReminder = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -396,21 +559,9 @@ export function TasksPanel({
       ref={drag?.setNodeRef}
       style={drag?.style}
       {...drag?.rowProps}
-      className={task.completed ? 'task task-completed' : 'task'}
+      className={rowClass(task.id, task.completed ? 'task task-completed' : 'task')}
     >
-      {drag && (
-        <button
-          type="button"
-          ref={drag.setActivatorNodeRef}
-          className="task-handle"
-          {...drag.handleProps}
-          aria-label={t(drag.toListOnly ? 'tasks.dragToList' : 'tasks.reorder', {
-            title: task.title,
-          })}
-        >
-          ⠿
-        </button>
-      )}
+      {drag && dragHandle(drag, task.title)}
       <input
         type="checkbox"
         checked={task.completed}
@@ -506,9 +657,10 @@ export function TasksPanel({
             <h3 id={`${groupId}-${group.key}`}>{group.label}</h3>
             <ul aria-labelledby={`${groupId}-${group.key}`} className="task-list">
               {group.tasks.map((task) => (
-                <DraggableRow key={task.id} id={task.id}>
-                  {(drag) => renderTask(task, drag)}
-                </DraggableRow>
+                <Fragment key={task.id}>
+                  <DraggableRow id={task.id}>{(drag) => renderTask(task, drag)}</DraggableRow>
+                  {subtasksOf(task.id).map((s) => renderSubtask(s))}
+                </Fragment>
               ))}
             </ul>
           </section>
@@ -543,6 +695,18 @@ export function TasksPanel({
           />
           {t('tasks.searchIncludeCompleted')}
         </label>
+        <label>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={showSubtasks}
+            onChange={(e) => {
+              setShowSubtasks(e.target.checked);
+              localStorage.setItem(SUBTASKS_KEY, e.target.checked ? '1' : '0');
+            }}
+          />
+          {t('tasks.showSubtasks')}
+        </label>
         {/* The grouping belongs to the list: only its owner changes it (shared-lists). */}
         {thisList?.role !== 'member' && (
           <label>
@@ -575,12 +739,17 @@ export function TasksPanel({
           </section>
         )
       ) : viewMode === 'free' ? (
-        <SortableContext items={pending.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={rows.map((x) => x.id)} strategy={noShift}>
           <ul aria-label={t('tasks.pending')} className="task-list">
             {pending.map((task) => (
-              <SortableRow key={task.id} id={task.id}>
-                {(drag) => renderTask(task, drag)}
-              </SortableRow>
+              <Fragment key={task.id}>
+                <SortableRow id={task.id}>{(drag) => renderTask(task, drag)}</SortableRow>
+                {subtasksOf(task.id).map((s) => (
+                  <SortableRow key={s.id} id={s.id}>
+                    {(drag) => renderSubtask(s, drag)}
+                  </SortableRow>
+                ))}
+              </Fragment>
             ))}
           </ul>
         </SortableContext>
@@ -603,7 +772,7 @@ export function TasksPanel({
           </button>
           {expanded && (
             <ul id={groupId} aria-label={t('tasks.completedGroup')} className="task-list">
-              {completed.map((task) => renderTask(task))}
+              {completed.flatMap(withSubtasks)}
             </ul>
           )}
         </div>
@@ -613,7 +782,10 @@ export function TasksPanel({
           key={editingTask.id}
           task={editingTask}
           onReminder={replace}
-          onSubtaskCounts={(total, done) => setCounts(editingTask.id, total, done)}
+          onSubtaskCounts={(total, done) => {
+            setCounts(editingTask.id, total, done);
+            reloadSubtasks();
+          }}
           onTaskChange={replace}
           onTagDeleted={dropTag}
           otherLists={lists.filter((l) => l.id !== listId)}
@@ -622,6 +794,23 @@ export function TasksPanel({
           onSave={(ti, no) => void save(editingTask, ti, no)}
           onDelete={() => remove(editingTask)}
           onClose={() => setEditingId(null)}
+        />
+      )}
+      {nesting && (
+        <ConfirmDialog
+          title={t('tasks.nestTitle')}
+          body={t('tasks.nestBody', {
+            title: nesting.task.title,
+            parent: titleOf(nesting.parentId),
+          })}
+          confirmLabel={t('tasks.nestConfirm')}
+          cancelLabel={t('tasks.cancel')}
+          onConfirm={() => {
+            const { task, parentId, beforeId } = nesting;
+            setNesting(null);
+            void attempt(() => api.subtasks.nest(task.id, { parentId, beforeId }));
+          }}
+          onCancel={() => setNesting(null)}
         />
       )}
       {toast}

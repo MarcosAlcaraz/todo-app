@@ -178,6 +178,11 @@
   }
 }
 
-.task-modal .detail-delete {
-  margin-left: auto;
+.task-modal .detail-actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  align-items: center;
+  justify-content: space-between;
 }

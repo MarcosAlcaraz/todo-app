@@ -42,7 +42,7 @@ describe('task detail modal (change task-detail-modal)', () => {
     expect(within(dialog).getByRole('region', { name: 'Subtareas' })).toBeInTheDocument();
   });
 
-  it('closes with Escape, ✕, «Listo» and the backdrop, giving focus back to the row', async () => {
+  it('closes with Escape, «Cancelar» and the backdrop, giving focus back to the row', async () => {
     installFakeApi({ tasks: [makeTask('t1', 'Llamar', 'a000')] });
     renderList();
     const opener = await screen.findByRole('button', { name: 'Editar «Llamar»' });
@@ -53,12 +53,12 @@ describe('task detail modal (change task-detail-modal)', () => {
     expect(opener).toHaveFocus();
 
     await userEvent.click(opener);
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-    await noDialog();
-    expect(opener).toHaveFocus();
-
-    await userEvent.click(opener);
-    await userEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    const names = within(screen.getByRole('form', { name: 'Detalle de la tarea' }))
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(names).toEqual(['Cancelar', 'Borrar tarea', 'Guardar']);
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await noDialog();
 
     await userEvent.click(opener);

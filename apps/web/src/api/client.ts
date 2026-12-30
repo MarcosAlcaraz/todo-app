@@ -18,6 +18,10 @@ import type {
   TaskResponse,
   TasksResponse,
   UpdateSubtaskRequest,
+  NestTaskRequest,
+  MoveSubtaskRequest,
+  PromoteSubtaskRequest,
+  ChangeUsernameRequest,
   UpdateTaskRequest,
   TaskViewKind,
   Preferences,
@@ -101,6 +105,8 @@ export const api = {
   login: (input: Credentials) => post<{ user: ApiUser }>('/auth/login', input).then((r) => r.user),
   changePassword: (input: { currentPassword: string; newPassword: string }) =>
     post<void>('/auth/change-password', input),
+  changeUsername: (input: ChangeUsernameRequest) =>
+    post<{ user: ApiUser }>('/auth/change-username', input).then((r) => r.user),
   logout: () => post<void>('/auth/logout', {}),
   dismissWelcome: () => post<{ user: ApiUser }>('/me/welcome/dismiss', {}).then((r) => r.user),
   me: () => request<{ user: ApiUser }>('/me').then((r) => r.user),
@@ -246,6 +252,17 @@ export const api = {
   subtasks: {
     list: (taskId: string) =>
       request<SubtasksResponse>(`/tasks/${taskId}/subtasks`).then((r) => r.subtasks),
+    /** Subtasks of every task of a list. */
+    ofList: (listId: string) =>
+      request<SubtasksResponse>(`/lists/${listId}/subtasks`).then((r) => r.subtasks),
+    /** Turns a task into a subtask; only its title and state survive. */
+    nest: (taskId: string, input: NestTaskRequest): Promise<SubtaskDto> =>
+      post<SubtaskResponse>(`/tasks/${taskId}/nest`, input).then((r) => r.subtask),
+    move: (id: string, input: MoveSubtaskRequest): Promise<SubtaskDto> =>
+      post<SubtaskResponse>(`/subtasks/${id}/move`, input).then((r) => r.subtask),
+    /** Turns a subtask into a task. */
+    promote: (id: string, input: PromoteSubtaskRequest): Promise<TaskDto> =>
+      post<TaskResponse>(`/subtasks/${id}/promote`, input).then((r) => r.task),
     create: (taskId: string, title: string): Promise<SubtaskDto> =>
       post<SubtaskResponse>(`/tasks/${taskId}/subtasks`, { title }).then((r) => r.subtask),
     update: (id: string, changes: UpdateSubtaskRequest): Promise<SubtaskDto> =>

@@ -34,7 +34,7 @@ async function tagTask(page: Page, title: string, tags: { name: string; color: s
     }
     await expect(section.getByRole('checkbox', { name: `Etiqueta «${name}»` })).toBeChecked();
   }
-  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
 }
 
 const group = (page: Page, name: string) =>

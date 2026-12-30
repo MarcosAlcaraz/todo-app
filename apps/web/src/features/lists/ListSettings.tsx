@@ -15,6 +15,8 @@ interface ListSettingsProps {
   onMembersChanged: () => void;
   /** shared-lists: I left this list. */
   onLeft: () => void;
+  /** Panel already unfolded (opened from the list's context menu). */
+  initialPanel?: 'share' | 'options';
 }
 
 /**
@@ -28,12 +30,13 @@ export function ListSettings({
   onReset,
   onMembersChanged,
   onLeft,
+  initialPanel,
 }: ListSettingsProps) {
   const { t } = useTranslation();
   const id = useId();
   const owner = list.role === 'owner';
-  const [open, setOpen] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [open, setOpen] = useState(initialPanel === 'options');
+  const [sharing, setSharing] = useState(initialPanel === 'share');
   const [error, setError] = useState(false);
   const candidates = parentCandidates(list, lists);
 

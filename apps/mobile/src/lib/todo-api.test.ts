@@ -171,4 +171,25 @@ describe('todo API (mobile)', () => {
     expect(calls[1]!.body).toEqual({ identifier: 'beto@example.com' });
     expect(calls[5]!.body).toEqual({ assigneeId: 'u2' });
   });
+
+  it('calls the routes that move tasks and subtasks between levels', async () => {
+    const { calls, todo } = setup((_method, path) => {
+      if (path === '/lists/l1/subtasks') return { status: 200, body: { subtasks: [] } };
+      if (path === '/tasks/t1/nest' || path === '/subtasks/s1/move')
+        return { status: 200, body: { subtask: { id: 's1' } } };
+      return { status: 200, body: { task: { id: 't1' } } };
+    });
+    expect(await todo.subtasks.ofList('l1')).toEqual([]);
+    expect(await todo.tasks.move('t1', null)).toEqual({ id: 't1' });
+    expect(await todo.tasks.nest('t1', { parentId: 't2', beforeId: 's2' })).toEqual({ id: 's1' });
+    expect(await todo.subtasks.move('s1', { taskId: 't2', beforeId: null })).toEqual({ id: 's1' });
+    expect(await todo.subtasks.promote('s1', { beforeId: 't3' })).toEqual({ id: 't1' });
+    expect(calls.map((c) => [`${c.method} ${c.url}`, c.body])).toEqual([
+      ['GET /lists/l1/subtasks', undefined],
+      ['POST /tasks/t1/move', { beforeId: null }],
+      ['POST /tasks/t1/nest', { parentId: 't2', beforeId: 's2' }],
+      ['POST /subtasks/s1/move', { taskId: 't2', beforeId: null }],
+      ['POST /subtasks/s1/promote', { beforeId: 't3' }],
+    ]);
+  });
 });

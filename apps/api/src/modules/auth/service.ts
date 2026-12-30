@@ -228,6 +228,31 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     return { ok: true } as const;
   }
 
+  /** Own username change: needs the password; sessions stay open. */
+  async function changeUsername(user: PublicUser, rawUsername: unknown, currentPassword: unknown) {
+    const username = normalizeUsername(rawUsername);
+    if (!username || typeof currentPassword !== 'string') {
+      return {
+        ok: false,
+        code: 'invalid_input',
+        detail:
+          'currentPassword and a username of 3-32 characters (a-z, 0-9, "." or "_") are required',
+      } as const;
+    }
+    const row = await repo.findUserById(db, user.id);
+    if (!row || !(await verifyPassword(row.passwordHash, currentPassword))) {
+      return { ok: false, code: 'invalid_credentials' } as const;
+    }
+    try {
+      const updated = await repo.setUsername(db, user.id, username);
+      if (!updated) return { ok: false, code: 'invalid_credentials' } as const;
+      return { ok: true, user: toPublicUser(updated) } as const;
+    } catch (error) {
+      if (repo.isUniqueViolation(error)) return { ok: false, code: 'username_taken' } as const;
+      throw error;
+    }
+  }
+
   async function logout(token: string) {
     await repo.deleteSessionByTokenHash(db, hash(token));
   }
@@ -332,6 +357,7 @@ export function createAuthService({ db, config }: AuthServiceDeps) {
     login,
     adminLogin,
     changePassword,
+    changeUsername,
     dismissWelcome,
     logout,
     resolveSession,

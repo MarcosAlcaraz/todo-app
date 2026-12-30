@@ -13,7 +13,8 @@ import {
   type Appearance,
   type ThemePreference,
 } from '@todo/shared';
-import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, Palette, SunMoon } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from './api/client';
 import { useAuth } from './features/auth/AuthContext';
@@ -43,7 +44,6 @@ export function AppearanceSelector() {
   const hexId = useId();
   const [appearance, setAppearance] = useState<Appearance>(() => readAppearance(storage()));
   const [hex, setHex] = useState('');
-  const picker = useRef<HTMLDetailsElement>(null);
 
   function apply(next: Appearance) {
     setAppearance(next);
@@ -90,23 +90,6 @@ export function AppearanceSelector() {
     };
   }, [signedInId]);
 
-  // Close the picker with Escape or a click outside it.
-  useEffect(() => {
-    const close = (e: Event) => {
-      const el = picker.current;
-      if (!el?.open) return;
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) {
-        el.open = false;
-      }
-    };
-    document.addEventListener('keydown', close);
-    document.addEventListener('pointerdown', close);
-    return () => {
-      document.removeEventListener('keydown', close);
-      document.removeEventListener('pointerdown', close);
-    };
-  }, []);
-
   const shown = accentShades(appearance.accent)[isDark() ? 'dark' : 'light'].accent;
   const typed = normalizeHex(hex);
   const swatch = (accent: AccentChoice, label: string) => (
@@ -123,23 +106,28 @@ export function AppearanceSelector() {
   );
 
   return (
-    <div className="appearance">
-      <label htmlFor={themeId}>{t('appearance.theme')}</label>{' '}
-      <select
-        id={themeId}
-        value={appearance.theme}
-        onChange={(e) => apply({ ...appearance, theme: e.target.value as ThemePreference })}
-      >
-        {THEME_PREFERENCES.map((theme) => (
-          <option key={theme} value={theme}>
-            {t(`appearance.themes.${theme}`)}
-          </option>
-        ))}
-      </select>{' '}
-      <details className="accent-picker" ref={picker}>
-        <summary aria-label={t('appearance.accentOpen')}>
+    <>
+      <div className="header-menu-row">
+        <SunMoon size={18} aria-hidden="true" />
+        <label htmlFor={themeId}>{t('appearance.theme')}</label>
+        <select
+          id={themeId}
+          value={appearance.theme}
+          onChange={(e) => apply({ ...appearance, theme: e.target.value as ThemePreference })}
+        >
+          {THEME_PREFERENCES.map((theme) => (
+            <option key={theme} value={theme}>
+              {t(`appearance.themes.${theme}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <details className="accent-picker">
+        <summary className="header-menu-row" aria-label={t('appearance.accentOpen')}>
+          <Palette size={18} aria-hidden="true" />
+          <span className="header-menu-name">{t('appearance.accent')}</span>
           <span className="accent-dot" style={{ background: shown }} aria-hidden="true" />
-          {t('appearance.accent')}
+          <ChevronDown size={16} aria-hidden="true" className="accent-chevron" />
         </summary>
         <div className="accent-panel" role="group" aria-label={t('appearance.accent')}>
           <p className="accent-heading">{t('appearance.presets')}</p>
@@ -187,6 +175,6 @@ export function AppearanceSelector() {
           <p className="accent-hint">{t(user ? 'appearance.syncHint' : 'appearance.localHint')}</p>
         </div>
       </details>
-    </div>
+    </>
   );
 }

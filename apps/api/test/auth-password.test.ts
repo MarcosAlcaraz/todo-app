@@ -109,4 +109,28 @@ describe.skipIf(!baseUrl)('change password and forced change', () => {
     );
     expect((await webLogin('carol')).res.statusCode).toBe(401);
   });
+
+  it('changes the username with the password; login follows the new name', async () => {
+    await createUser(t.db, 'carol');
+    await createUser(t.db, 'dave');
+    const { cookie } = await webLogin('carol');
+    const rename = (username: string, currentPassword = GOOD_PASSWORD) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/change-username',
+        headers: { cookie, origin: TEST_ORIGIN },
+        payload: { username, currentPassword },
+      });
+    expect((await rename('caro', 'nope-nope-nope')).statusCode).toBe(401);
+    expect((await rename('no válido')).statusCode).toBe(422);
+    const taken = await rename('dave');
+    expect([taken.statusCode, taken.json().error]).toEqual([409, 'username_taken']);
+    const done = await rename(' Caro.Lina ');
+    expect(done.statusCode).toBe(200);
+    expect(done.json().user.username).toBe('caro.lina');
+    const me = await app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie } });
+    expect(me.json().user.username).toBe('caro.lina');
+    expect((await webLogin('carol')).res.statusCode).toBe(401);
+    expect((await webLogin('caro.lina')).res.statusCode).toBe(200);
+  });
 });

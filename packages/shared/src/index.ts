@@ -326,6 +326,25 @@ export interface CreateTaskRequest extends TaskScheduleInput {
 export interface CreateSubtaskRequest {
   title: string;
 }
+/** Turns a task into a subtask of `parentId` (same list), before `beforeId` (null = last). */
+export interface NestTaskRequest {
+  parentId: string;
+  beforeId: string | null;
+}
+/** Puts a subtask in `taskId` (its own task or another of the same list), before `beforeId`. */
+export interface MoveSubtaskRequest {
+  taskId: string;
+  beforeId: string | null;
+}
+/** Turns a subtask into a task: before `beforeId` in its list, or at the end of `listId`. */
+export interface PromoteSubtaskRequest {
+  beforeId?: string | null;
+  listId?: string;
+}
+export interface ChangeUsernameRequest {
+  username: string;
+  currentPassword: string;
+}
 export interface UpdateSubtaskRequest {
   title?: string;
   completed?: boolean;
@@ -456,6 +475,7 @@ import type { Recurrence } from './recurrence.js';
 export * from './grouping.js';
 export * from './list-tree.js';
 export * from './recurrence.js';
+export * from './task-drop.js';
 export * from './focus.js';
 export * from './pomodoro.js';
 export * from './transfer.js';

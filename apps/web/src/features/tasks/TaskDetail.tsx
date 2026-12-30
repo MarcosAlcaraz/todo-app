@@ -292,14 +292,16 @@ function TaskDetailForm({
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
-      {/* One filled button per view: Save. «Done» closes without saving; delete is destructive. */}
-      <Button type="submit">{t('tasks.save')}</Button>
-      <Button variant="tinted" destructive className="detail-delete" onClick={onDelete}>
-        {t('tasks.delete')}
-      </Button>
-      <Button variant="plain" onClick={onClose}>
-        {t('tasks.done')}
-      </Button>
+      {/* One filled button per view: Save, on the right. «Cancel» closes without saving. */}
+      <div className="detail-actions">
+        <Button variant="gray" onClick={onClose}>
+          {t('tasks.cancel')}
+        </Button>
+        <Button variant="tinted" destructive onClick={onDelete}>
+          {t('tasks.delete')}
+        </Button>
+        <Button type="submit">{t('tasks.save')}</Button>
+      </div>
     </form>
   );
 }

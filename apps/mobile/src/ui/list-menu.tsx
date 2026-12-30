@@ -11,7 +11,7 @@ import { Alert } from 'react-native';
 import { dataErrorKey } from '../i18n/errors';
 import { todo } from '../session-context';
 import { usePeopleSheet } from './sharing';
-import { ChoiceDialog } from './todo';
+import { ChoiceDialog, type Choice } from './todo';
 
 type Step = 'menu' | 'color' | 'parent' | 'group' | null;
 
@@ -28,6 +28,7 @@ export function useListMenu({
   onReset,
   onLeft,
   onError,
+  extra,
 }: {
   /** All lists, for the parent choice (loaded on demand when not given). */
   lists?: ListDto[];
@@ -39,6 +40,8 @@ export function useListMenu({
   /** I left a list shared with me (defaults to `onDeleted`). */
   onLeft?: (list: ListDto) => void;
   onError: (key: string) => void;
+  /** An option of the screen itself, not of the list (e.g. «Mostrar subtareas»). */
+  extra?: Choice & { onPick: () => void };
 }) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>(null);
@@ -95,6 +98,7 @@ export function useListMenu({
     ? []
     : target.role === 'member'
       ? [
+          ...(extra ? [extra] : []),
           peopleItem!,
           target.archived
             ? { key: 'restore', label: t('lists.restore') }
@@ -108,6 +112,7 @@ export function useListMenu({
             hint: t(`lists.viewModes.${target.viewMode}`),
             icon: 'layers-outline' as const,
           },
+          ...(extra ? [extra] : []),
           { key: 'color', label: t('lists.color'), icon: 'color-palette-outline' as const },
           ...(!target.inbox && (candidates.length > 0 || target.parentId)
             ? [{ key: 'parent', label: t('lists.parent') }]
@@ -136,6 +141,7 @@ export function useListMenu({
   function pick(key: string) {
     const list = target;
     if (!list) return;
+    if (extra && key === extra.key) return extra.onPick();
     switch (key) {
       case 'rename':
         return onRename(list);
