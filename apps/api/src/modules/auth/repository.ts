@@ -83,6 +83,11 @@ export async function deleteSessionsOfUser(db: Executor, userId: string, exceptS
 }
 
 /** Stores a new hash and settles the "must change" mark (set it with an expiry, or clear it). */
+export async function setUsername(db: Executor, userId: string, username: string) {
+  const [row] = await db.update(users).set({ username }).where(eq(users.id, userId)).returning();
+  return row;
+}
+
 export async function setPassword(
   db: Executor,
   userId: string,

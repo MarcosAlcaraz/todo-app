@@ -254,6 +254,13 @@ export const authPlugin: FastifyPluginCallback<AuthPluginOptions> = (api, option
     },
   );
 
+  api.post('/auth/change-username', { preHandler: authenticate }, async (request, reply) => {
+    const { username, currentPassword } = bodyOf(request);
+    const result = await service.changeUsername(request.user!, username, currentPassword);
+    if (!result.ok) return sendFailure(reply, result);
+    return { user: result.user };
+  });
+
   api.post('/auth/admin/login', async (request, reply) => {
     const { username, password } = bodyOf(request);
     const result = await service.adminLogin(username, password);

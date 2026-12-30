@@ -1,4 +1,4 @@
-import { initialsOf, type TagDto, type TaskDto } from '@todo/shared';
+import { initialsOf, type SubtaskDto, type TagDto, type TaskDto } from '@todo/shared';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Modal, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
@@ -8,6 +8,7 @@ import { Button } from './components';
 import { TextField } from './field';
 import { Icon, type IconName } from './icon';
 import { ScheduleMeta } from './schedule';
+import { LIFT_MS } from './row-drag';
 import { SwipeRow, type SwipeAction } from './swipe';
 import { font, radius, useTheme } from './theme';
 
@@ -133,6 +134,18 @@ export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
   );
 }
 
+/** What a row of a list that can be reordered adds: the long press, and the same without dragging. */
+export interface RowMoves {
+  onLift: () => void;
+  onLetGo: () => void;
+  /** Extra actions for screen readers («Subir», «Convertir en subtarea»…). */
+  steps: { name: string; label: string; onPress: () => void }[];
+}
+
+/** Press props of a row that can be lifted (none when it cannot). */
+const liftProps = (moves?: RowMoves) =>
+  moves && { onLongPress: moves.onLift, delayLongPress: LIFT_MS, onPressOut: moves.onLetGo };
+
 /**
  * One task in a list: check box, title with its details, and the gestures: swipe right to complete,
  * left for «Mañana» and «Borrar». The star is only shown when set (it is changed in the task).
@@ -144,6 +157,7 @@ export function TaskRow({
   onTomorrow,
   onDelete,
   listName,
+  moves,
 }: {
   task: TaskDto;
   onToggle: () => void;
@@ -154,6 +168,8 @@ export function TaskRow({
   onDelete?: () => void;
   /** Shown in cross-list views (Today, Upcoming, Completed). */
   listName?: string;
+  /** Only where the tasks can be reordered. */
+  moves?: RowMoves;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -197,6 +213,7 @@ export function TaskRow({
   const a11yActions = [
     { name: 'toggle', label: t(task.completed ? 'tasks.uncompleteShort' : 'tasks.completeShort') },
     ...actions.map((action) => ({ name: action.key, label: action.label })),
+    ...(moves?.steps ?? []).map(({ name, label }) => ({ name, label })),
   ];
 
   const row = (
@@ -211,11 +228,14 @@ export function TaskRow({
         accessibilityHint={t('tasks.rowHint')}
         accessibilityActions={a11yActions}
         onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'toggle') onToggle();
-          else actions.find((action) => action.key === e.nativeEvent.actionName)?.onPress();
+          const name = e.nativeEvent.actionName;
+          if (name === 'toggle') onToggle();
+          actions.find((action) => action.key === name)?.onPress();
+          moves?.steps.find((step) => step.name === name)?.onPress();
         }}
         style={styles.rowMain}
         onPress={onOpen}
+        {...liftProps(moves)}
       >
         <Text
           style={[
@@ -274,6 +294,74 @@ export function TaskRow({
     >
       {row}
     </SwipeRow>
+  );
+}
+
+/**
+ * A subtask under its task: check box and title. Swiping right completes it and tapping opens the
+ * task, where it is renamed or deleted.
+ */
+export function SubtaskRow({
+  subtask,
+  taskTitle,
+  onToggle,
+  onOpen,
+  moves,
+}: {
+  subtask: SubtaskDto;
+  taskTitle: string;
+  onToggle: () => void;
+  onOpen: () => void;
+  moves?: RowMoves;
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { title, completed } = subtask;
+  const toggleLabel = t(completed ? 'tasks.uncompleteShort' : 'tasks.completeShort');
+  return (
+    <View style={styles.subtaskIndent}>
+      <SwipeRow onSwipeRight={onToggle} rightLabel={toggleLabel}>
+        <View
+          style={[
+            styles.row,
+            styles.subtaskRow,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <CheckBox
+            checked={completed}
+            label={t(completed ? 'tasks.uncomplete' : 'tasks.complete', { title })}
+            onPress={onToggle}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('tasks.subtaskOpen', { title, task: taskTitle })}
+            accessibilityActions={[
+              { name: 'toggle', label: toggleLabel },
+              ...(moves?.steps ?? []).map(({ name, label }) => ({ name, label })),
+            ]}
+            onAccessibilityAction={(e) => {
+              const name = e.nativeEvent.actionName;
+              if (name === 'toggle') onToggle();
+              moves?.steps.find((step) => step.name === name)?.onPress();
+            }}
+            style={styles.rowMain}
+            onPress={onOpen}
+            {...liftProps(moves)}
+          >
+            <Text
+              style={[
+                styles.subtaskTitle,
+                { color: completed ? theme.text2 : theme.text },
+                completed && styles.done,
+              ]}
+            >
+              {title}
+            </Text>
+          </Pressable>
+        </View>
+      </SwipeRow>
+    </View>
   );
 }
 
@@ -704,6 +792,9 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   avatarText: { fontFamily: font.semibold },
   indent: { marginLeft: 24 },
+  subtaskIndent: { marginLeft: 40 },
+  subtaskRow: { minHeight: 44, paddingVertical: 8 },
+  subtaskTitle: { fontFamily: font.regular, fontSize: 15 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   more: { paddingHorizontal: 4, paddingVertical: 4 },
 

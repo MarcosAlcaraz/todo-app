@@ -8,12 +8,15 @@ import {
   useDroppable,
   useSensor,
   useSensors,
+  type Active,
   type Announcements,
   type CollisionDetection,
   type DragEndEvent,
+  type KeyboardCoordinateGetter,
+  type Over,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import type { ListDto } from '@todo/shared';
+import { LEVEL_STEP, type ListDto } from '@todo/shared';
 import {
   createContext,
   useCallback,
@@ -23,6 +26,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEventHandler,
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,12 +38,30 @@ const listIdOf = (id: unknown) =>
 
 /** What the open task panel answers to a drag (change drag-to-list). */
 export interface TaskDragHandlers {
-  /** Reorder inside the list (the over target is another task). */
+  /** Dropped inside the list (over a task or a subtask): reorder or change level. */
   onReorder: (event: DragEndEvent) => void | Promise<void>;
   /** Dropped on a sidebar list: move the task there; resolves to whether it worked. */
   onMoveToList: (taskId: string, listId: string) => Promise<boolean>;
   titleOf: (taskId: unknown) => string;
+  /** What dropping now would do, for screen readers. */
+  describeDrop: (active: Active, over: Over) => string;
 }
+
+/** How far sideways the dragged row is from where it started. */
+export const offsetX = (active: Active) => {
+  const { initial, translated } = active.rect.current;
+  return initial && translated ? translated.left - initial.left : 0;
+};
+
+/** Up and down go to the next row; left and right change the level (task or subtask). */
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { x, y } = args.currentCoordinates;
+  if (event.code === 'ArrowRight' || event.code === 'ArrowLeft') {
+    event.preventDefault();
+    return { x: x + (event.code === 'ArrowRight' ? 1 : -1) * (LEVEL_STEP + 8), y };
+  }
+  return sortableKeyboardCoordinates(event, args);
+};
 
 interface TaskDndValue {
   register: (handlers: TaskDragHandlers) => () => void;
@@ -92,7 +114,7 @@ export function TaskDndProvider({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
   );
   const handlers = useRef<TaskDragHandlers | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -113,8 +135,10 @@ export function TaskDndProvider({
       const listId = listIdOf(over.id);
       return listId
         ? t('tasks.dragOverList', { title: titleOf(active.id), list: nameOf(listId) })
-        : t('tasks.dragOver', { title: titleOf(active.id), over: titleOf(over.id) });
+        : handlers.current?.describeDrop(active, over);
     },
+    onDragMove: ({ active, over }) =>
+      over && listIdOf(over.id) === null ? handlers.current?.describeDrop(active, over) : undefined,
     onDragEnd: ({ active, over }) => {
       const listId = listIdOf(over?.id);
       return listId
@@ -175,6 +199,7 @@ export function useTaskDragHandlers(handlers: TaskDragHandlers) {
         onReorder: (e) => latest.current.onReorder(e),
         onMoveToList: (taskId, listId) => latest.current.onMoveToList(taskId, listId),
         titleOf: (id) => latest.current.titleOf(id),
+        describeDrop: (active, over) => latest.current.describeDrop(active, over),
       }),
     [context],
   );
@@ -184,9 +209,11 @@ export function useTaskDragHandlers(handlers: TaskDragHandlers) {
 export function ListDropTarget({
   listId,
   disabled = false,
+  onContextMenu,
   children,
 }: {
   listId: string;
+  onContextMenu?: MouseEventHandler<HTMLLIElement>;
   /** The open list itself is not a target. */
   disabled?: boolean;
   children: ReactNode;
@@ -200,6 +227,7 @@ export function ListDropTarget({
   return (
     <li
       ref={setNodeRef}
+      onContextMenu={onContextMenu}
       className={
         [active && 'drop-target', isOver && active && 'drop-over'].filter(Boolean).join(' ') ||
         undefined

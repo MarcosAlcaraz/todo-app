@@ -131,12 +131,10 @@ describe('shared lists (change shared-lists)', () => {
     renderAt('/lists/l2');
     const sidebar = await screen.findByRole('navigation', { name: 'Listas' });
     await within(sidebar).findByRole('link', { name: /Casa/ });
-    expect(
-      within(sidebar).queryByRole('button', { name: 'Renombrar: Casa' }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(sidebar).queryByRole('button', { name: 'Eliminar: Casa' }),
-    ).not.toBeInTheDocument();
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Opciones de «Casa»' }));
+    expect(screen.queryByRole('menuitem', { name: 'Renombrar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Borrar' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: '2 personas' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Salir de la lista' }));
     const confirm = screen.getByRole('alertdialog', { name: '¿Salir de la lista?' });

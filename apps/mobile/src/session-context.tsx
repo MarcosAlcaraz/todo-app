@@ -40,6 +40,7 @@ interface SessionValue {
   login(username: string, password: string): Promise<void>;
   logout(): Promise<void>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  changeUsername(username: string, currentPassword: string): Promise<void>;
   retry(): void;
 }
 
@@ -142,6 +143,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await forgetReminders();
         await session.logout();
         setState({ status: 'signedOut' });
+      },
+      async changeUsername(username, currentPassword) {
+        const user = await session.changeUsername(username, currentPassword);
+        setState({ status: 'signedIn', user });
       },
       async changePassword(currentPassword, newPassword) {
         const user = await session.changePassword(currentPassword, newPassword);

@@ -35,7 +35,8 @@
       "new": "New password",
       "hint": "Between 10 and 128 characters, not a common password.",
       "submit": "Change password",
-      "currentHint": "The one you use to sign in now (or the temporary one you were given)."
+      "currentHint": "The one you use to sign in now (or the temporary one you were given).",
+      "others": "Your other sessions will be closed; this one stays open."
     },
     "errors": {
       "invalidCredentials": "Wrong username or password.",
@@ -45,7 +46,9 @@
       "tooManyAttempts": "Too many failed attempts. Wait a few minutes and try again.",
       "invalidInput": "Check the username and password.",
       "network": "Couldn't connect to the server. Check your connection.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "usernameTaken": "That username is already taken.",
+      "invalidUsername": "The username must have 3 to 32 characters: lowercase letters, numbers, dot or underscore."
     },
     "server": "Server: {{host}}",
     "changeServer": "Change server",
@@ -100,7 +103,7 @@
       "due": "Date"
     },
     "viewModeHints": {
-      "free": "In the order you added them.",
+      "free": "In your order: press and hold a task to move it.",
       "tag": "One section per tag.",
       "star": "Starred ★ tasks on top.",
       "priority": "From P1 (urgent) to no priority.",
@@ -136,7 +139,20 @@
     "emptyTitle": "This list is empty",
     "emptyBody": "Type your first task below. You can put the date in the text: «Pay bill tomorrow 9am».",
     "allDoneTitle": "All done!",
-    "allDoneBody": "No pending tasks left in this list."
+    "allDoneBody": "No pending tasks left in this list.",
+    "showSubtasks": "Show subtasks",
+    "hideSubtasks": "Hide subtasks",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "nest": "Turn into a subtask",
+    "promote": "Turn into a task",
+    "subtaskOpen": "Subtask “{{title}}”: open “{{task}}”",
+    "dropAsSubtask": "“{{title}}” will become a subtask of “{{parent}}”.",
+    "dropBefore": "“{{title}}” will go before “{{next}}”.",
+    "dropLast": "“{{title}}” will go last.",
+    "nestTitle": "Turn into a subtask?",
+    "nestBody": "“{{title}}” will become a subtask of “{{parent}}”. A subtask only keeps its title: its notes, dates, priority, star, tags, reminder and assignee will be lost.",
+    "nestConfirm": "Convert"
   },
   "task": {
     "title": "Title",
@@ -396,7 +412,10 @@
     "email": "Email",
     "emailHint": "Optional. Other people on this server can invite you to their lists with it. It is not verified and no emails are sent.",
     "emailSaved": "Email saved.",
-    "emailPlaceholder": "you@example.com"
+    "emailPlaceholder": "you@example.com",
+    "usernameHint": "You sign in with it, and people find you by it to share lists. Changing it asks for your password.",
+    "usernameSaved": "Username changed. Use it the next time you sign in.",
+    "usernameSave": "Change username"
   },
   "focus": {
     "title": "Focus",

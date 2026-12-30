@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "It's Done - ToDo",
-    "welcome": "Bienvenido. Organiza tu día con listas y tareas."
+    "welcome": "Bienvenido. Organiza tu día con listas y tareas.",
+    "menu": "Tema, color e idioma"
   },
   "language": {
     "label": "Idioma",
@@ -86,7 +87,8 @@
     "restore": "Restaurar",
     "progress": "{{done}} de {{total}} completadas",
     "sublistsOf": "Sublistas de {{name}}",
-    "inbox": "entrada"
+    "inbox": "entrada",
+    "menu": "Opciones de «{{name}}»"
   },
   "offline": {
     "banner": "Sin conexión. Necesitas internet para ver y cambiar tus tareas."
@@ -127,14 +129,11 @@
     "title": "Título",
     "notes": "Notas",
     "save": "Guardar",
-    "close": "Cerrar",
-    "done": "Listo",
     "completed": "Completadas ({{count}})",
     "pending": "Tareas pendientes",
     "reorder": "Reordenar «{{title}}»",
-    "dragInstructions": "Para reordenar, pulsa Espacio, usa las flechas arriba y abajo y vuelve a pulsar Espacio para soltar. Escape cancela.",
+    "dragInstructions": "Para mover, pulsa Espacio, usa las flechas arriba y abajo y vuelve a pulsar Espacio para soltar. Antes de soltar, la flecha derecha la deja como subtarea de la tarea de encima y la izquierda la saca. Escape cancela.",
     "dragStart": "Tomaste «{{title}}».",
-    "dragOver": "«{{title}}» está sobre «{{over}}».",
     "dragEnd": "Soltaste «{{title}}».",
     "dragCancel": "Reordenar «{{title}}» se canceló.",
     "groupBy": "Agrupar por",
@@ -175,7 +174,17 @@
     "groupDue": "Fecha",
     "dragToList": "Arrastrar «{{title}}» a otra lista",
     "dragOverList": "«{{title}}» está sobre la lista «{{list}}». Suelta para moverla allí.",
-    "movedToList": "«{{title}}» se movió a «{{list}}»."
+    "movedToList": "«{{title}}» se movió a «{{list}}».",
+    "cancel": "Cancelar",
+    "showSubtasks": "Mostrar subtareas",
+    "subtaskOpen": "Subtarea «{{title}}»: abrir «{{task}}»",
+    "dropAsSubtask": "«{{title}}» quedará como subtarea de «{{parent}}».",
+    "dropBefore": "«{{title}}» quedará antes de «{{next}}».",
+    "dropLast": "«{{title}}» quedará al final.",
+    "dropSame": "«{{title}}» se queda donde está.",
+    "nestTitle": "¿Convertir en subtarea?",
+    "nestBody": "«{{title}}» pasará a ser subtarea de «{{parent}}». Una subtarea solo guarda el título: se perderán sus notas, fechas, prioridad, estrella, etiquetas, recordatorio y asignación.",
+    "nestConfirm": "Convertir"
   },
   "appearance": {
     "theme": "Tema",
@@ -322,7 +331,13 @@
     "emailHint": "Opcional. Otras personas de este servidor pueden invitarte a sus listas con él. No se verifica ni se envían correos.",
     "emailSaved": "Correo guardado.",
     "emailTaken": "Otra cuenta ya usa ese correo.",
-    "emailInvalid": "Escribe un correo válido o déjalo vacío."
+    "emailInvalid": "Escribe un correo válido o déjalo vacío.",
+    "account": "Tu cuenta",
+    "preferences": "Preferencias",
+    "usernameHint": "Con él inicias sesión y te encuentran para compartir listas. Para cambiarlo te pedimos la contraseña.",
+    "usernameSaved": "Usuario cambiado. Úsalo la próxima vez que inicies sesión.",
+    "usernameInvalid": "El usuario debe tener de 3 a 32 caracteres: letras minúsculas, números, punto o guion bajo.",
+    "usernameSave": "Cambiar usuario"
   },
   "focus": {
     "title": "Pomodoro",

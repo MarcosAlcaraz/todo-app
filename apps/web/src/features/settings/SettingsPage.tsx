@@ -5,10 +5,11 @@ import { Link } from 'react-router';
 import { api, ApiError } from '../../api/client';
 import { offsetLabel } from '../tasks/ReminderSection';
 import { BackupSection } from './BackupSection';
+import { UsernameForm } from './UsernameForm';
 import { SessionsSection } from './SessionsSection';
 import { badgeEnabled, badgeSupported, setBadgeEnabled } from './badge';
 
-/** Account settings: email, default reminder, icon badge, password. */
+/** Account data (username, email, password), default reminder, icon badge, backup and sessions. */
 export function SettingsPage() {
   const { t } = useTranslation();
   const id = useId();
@@ -78,6 +79,8 @@ export function SettingsPage() {
     <section className="settings-page" aria-labelledby={`${id}-title`}>
       <Link to="/">{t('tagsPage.back')}</Link>
       <h2 id={`${id}-title`}>{t('settings.title')}</h2>
+      <h3>{t('settings.account')}</h3>
+      <UsernameForm />
       <form onSubmit={(e) => void saveEmail(e)} className="settings-email">
         <label htmlFor={`${id}-email`}>{t('settings.email')}</label>
         <input
@@ -95,6 +98,10 @@ export function SettingsPage() {
         <p className="hint">{t('settings.emailHint')}</p>
         {emailNote && <p role={emailNote.kind}>{emailNote.text}</p>}
       </form>
+      <p>
+        <Link to="/change-password">{t('auth.changePassword.title')}</Link>
+      </p>
+      <h3>{t('settings.preferences')}</h3>
       <label htmlFor={`${id}-default`}>{t('settings.defaultReminder')}</label>
       <select
         id={`${id}-default`}
@@ -125,9 +132,6 @@ export function SettingsPage() {
       )}
       <BackupSection />
       <SessionsSection />
-      <p>
-        <Link to="/change-password">{t('auth.changePassword.title')}</Link>
-      </p>
       {message && <p role="alert">{message}</p>}
     </section>
   );

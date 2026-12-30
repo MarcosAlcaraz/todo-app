@@ -12,7 +12,9 @@ async function addSubtask(page: Page, title: string) {
   const field = page.getByLabel('Agregar una subtarea');
   await field.fill(title);
   await field.press('Enter');
-  await expect(page.getByRole('checkbox', { name: `Completar subtarea «${title}»` })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('checkbox', { name: `Completar subtarea «${title}»` }),
+  ).toBeVisible();
 }
 
 const subtaskLabels = (page: Page) =>
@@ -44,7 +46,9 @@ test.describe('subtasks', () => {
     await page.reload();
     await expect(page.getByLabel('Subtareas completadas: 0 de 2')).toHaveText('0/2');
     await page.getByRole('button', { name: 'Editar «Mudanza»' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Completar subtarea «Cajas»' })).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('checkbox', { name: 'Completar subtarea «Cajas»' }),
+    ).toBeVisible();
     expect(await subtaskLabels(page)).toEqual([
       'Completar subtarea «Cajas»',
       'Completar subtarea «Camión»',
@@ -56,10 +60,42 @@ test.describe('subtasks', () => {
   }) => {
     await addSubtask(page, 'Cajas');
     await addSubtask(page, 'Camión');
-    await page.getByRole('checkbox', { name: 'Completar subtarea «Cajas»' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('checkbox', { name: 'Completar subtarea «Cajas»' })
+      .click();
     await expect(page.getByLabel('Subtareas completadas: 1 de 2')).toHaveText('1/2');
     await expect(
       page.getByRole('list', { name: 'Subtareas' }).getByText('Cajas', { exact: true }),
     ).toHaveCSS('text-decoration-line', 'line-through');
+  });
+});
+
+test.describe('two-level drag', () => {
+  test.use({ locale: 'es-MX' });
+
+  test('dragging right nests a task under the one above; left takes it out', async ({ page }) => {
+    test.skip(test.info().project.name !== 'web-desktop', 'mouse drag runs on the desktop project');
+    await registerNewUser(page);
+    await addTask(page, 'Mudanza');
+    await addTask(page, 'Cajas');
+    const list = page.getByRole('list', { name: 'Tareas pendientes' });
+    const drag = async (name: string, dx: number, bar: string) => {
+      const box = (await page.getByRole('button', { name }).boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 8 });
+      await expect(list.locator(bar)).toHaveCount(1);
+      await page.mouse.up();
+    };
+    await drag('Reordenar «Cajas»', 60, '.drop-line-subtask');
+    await expect(page.getByLabel('Subtareas completadas: 0 de 1')).toBeVisible();
+    await expect(list.getByRole('button', { name: /^Editar/ })).toHaveText(['Mudanza']);
+    await page.reload();
+    await expect(list.getByRole('button', { name: /^Subtarea «Cajas»/ })).toBeVisible();
+    await drag('Reordenar «Cajas»', -60, '.drop-line-task');
+    await expect(list.getByRole('button', { name: /^Editar/ })).toHaveText(['Mudanza', 'Cajas']);
   });
 });

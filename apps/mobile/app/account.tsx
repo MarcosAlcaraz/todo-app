@@ -9,6 +9,7 @@ import { BackupSettings } from '../src/ui/backup';
 import { SessionsSettings } from '../src/ui/sessions';
 import { EmailSetting } from '../src/ui/sharing';
 import { ReminderSettings } from '../src/ui/reminder-settings';
+import { UsernameSetting } from '../src/ui/username';
 import { Body, Button, ErrorText, Screen, Title } from '../src/ui/components';
 import { font, useTheme } from '../src/ui/theme';
 import { installedVersion, setUpdatesEnabled, updatesEnabled, updatesRepo } from '../src/updates';
@@ -38,7 +39,13 @@ export default function AccountScreen() {
       <Body>{t('account.signedInAs', { username: state.user.username })}</Body>
       {server && <Body muted>{t('auth.server', { host: displayServer(server) })}</Body>}
       {server && isInsecure(server) && <ErrorText>{t('server.insecure')}</ErrorText>}
+      <UsernameSetting username={state.user.username} />
       <EmailSetting />
+      <Button
+        title={t('auth.changePassword.title')}
+        variant="plain"
+        onPress={() => router.push('/password')}
+      />
       <AppearanceSettings />
       <ReminderSettings />
       <Text style={{ color: theme.text, fontFamily: font.semibold, fontSize: 16 }}>

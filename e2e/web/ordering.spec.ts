@@ -47,6 +47,8 @@ test.describe('ordering', () => {
       test.info().project.name !== 'web-mobile-chromium',
       'touch drag runs on the mobile Chromium project',
     );
+    // The sidebar comes first on a phone: bring the rows into the screen before touching them.
+    await page.getByRole('button', { name: 'Reordenar «C»' }).scrollIntoViewIfNeeded();
     const from = (await page.getByRole('button', { name: 'Reordenar «C»' }).boundingBox())!;
     const to = (await page.getByRole('button', { name: 'Reordenar «A»' }).boundingBox())!;
     const x = from.x + from.width / 2;

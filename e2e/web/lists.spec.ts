@@ -21,7 +21,8 @@ test.describe('lists', () => {
     await page.getByLabel('Nombre de la nueva lista').press('Enter');
     await expect(page.getByRole('link', { name: 'Compras', exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Renombrar: Compras' }).click();
+    await page.getByRole('button', { name: 'Opciones de «Compras»' }).click();
+    await page.getByRole('menuitem', { name: 'Renombrar' }).click();
     await page.getByLabel('Nuevo nombre de la lista').fill('Super');
     await page.getByLabel('Nuevo nombre de la lista').press('Enter');
     await expect(page.getByRole('link', { name: 'Super', exact: true })).toBeVisible();
@@ -31,7 +32,8 @@ test.describe('lists', () => {
     await page.getByLabel('Agregar una tarea').press('Enter');
     await expect(page.getByRole('button', { name: 'Editar «Leche»' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Borrar: Super' }).click();
+    await page.getByRole('button', { name: 'Opciones de «Super»' }).click();
+    await page.getByRole('menuitem', { name: 'Borrar' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar lista' }).click();
     await expect(page.getByRole('link', { name: 'Super', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Editar «Leche»' })).toHaveCount(0);

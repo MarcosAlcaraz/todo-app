@@ -43,6 +43,68 @@
   -webkit-backdrop-filter: blur(20px);
 }
 
+/* ---------- Menú contextual de una lista ---------- */
+
+.list-menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+.list-menu > button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  text-align: left;
+  background: transparent;
+  border-radius: 8px;
+}
+
+.list-menu > button:hover,
+.list-menu > button:focus-visible {
+  background: var(--fill);
+}
+
+.list-menu > .danger {
+  color: var(--danger);
+}
+
+.list-menu-check {
+  margin-left: auto;
+}
+
+.list-menu-colors {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.list-menu-color {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: transparent;
+  border: 1.5px solid var(--separator);
+  border-radius: 50%;
+}
+
+.list-menu-color[aria-checked='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
 /* ---------- Página de listas ---------- */
 
 .lists-page {
@@ -439,6 +501,44 @@
   padding: 40px 0;
   text-align: center;
   color: var(--text-2);
+}
+
+/* header-subtareas-cuenta: subtasks under their task, and the bar that shows where a drag lands. */
+.subtask {
+  padding-left: 48px;
+}
+
+.subtask .task-title {
+  font-size: 14px;
+}
+
+.drop-line {
+  position: relative;
+}
+
+.drop-line::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 4px;
+  pointer-events: none;
+  content: '';
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.drop-line-top::after {
+  top: -2px;
+}
+
+.drop-line-bottom::after {
+  bottom: -2px;
+}
+
+/* Shorter, indented like the subtasks: it lands inside the task above. */
+.drop-line-subtask::after {
+  left: 48px;
 }
 
 /* ---------- Detalle de la tarea ---------- */
@@ -1141,24 +1241,75 @@
   flex-basis: 100%;
 }
 
-/* custom-accent: colour picker in the header */
-.accent-picker {
+/* header-subtareas-cuenta: «⋮» menu of the header (theme, colour, language) */
+.header-menu {
   position: relative;
 }
 
-.accent-picker > summary {
+.header-menu-button {
   display: inline-flex;
-  gap: 6px;
   align-items: center;
-  padding: 4px 10px;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+}
+
+.header-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 72px);
+  padding: 8px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+.header-menu-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+
+.header-menu-row > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.header-menu-row > label,
+.header-menu-name {
+  flex: 1;
+}
+
+.header-menu-row select {
+  padding-block: 5px;
+  font-size: 14px;
+}
+
+.accent-picker > summary {
   list-style: none;
   cursor: pointer;
-  border: 1px solid var(--separator);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+}
+
+.accent-picker > summary:hover {
+  background: var(--fill);
 }
 
 .accent-picker > summary::-webkit-details-marker {
   display: none;
+}
+
+.accent-picker[open] .accent-chevron {
+  transform: rotate(180deg);
 }
 
 .accent-dot {
@@ -1168,16 +1319,7 @@
 }
 
 .accent-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 30;
-  width: min(340px, calc(100vw - 32px));
-  padding: 14px;
-  background: var(--surface);
-  border: 1px solid var(--separator);
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  padding: 4px 8px 12px;
 }
 
 .accent-heading {
