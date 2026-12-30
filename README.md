@@ -175,6 +175,7 @@ pnpm lint             # ESLint + Prettier
 pnpm build            # compila shared, api, web, admin y revisa tipos de mobile
 pnpm test             # Vitest (api, shared, web, admin, mobile)
 pnpm exec playwright install && pnpm e2e   # pruebas end-to-end
+bash scripts/ci-local.sh                   # lo mismo que GitHub Actions, en contenedores aislados (solo commits de confianza)
 ```
 
 App Android: `pnpm --filter @todo/mobile start` (Expo), `pnpm --filter @todo/mobile typecheck` y

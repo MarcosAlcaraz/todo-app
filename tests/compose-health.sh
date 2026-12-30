@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# A throwaway project: the cleanup below deletes volumes.
+export COMPOSE_PROJECT_NAME="todo-health-$$" COMPOSE_FILE=docker-compose.yml
+
 cleanup() { docker compose down -v --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
