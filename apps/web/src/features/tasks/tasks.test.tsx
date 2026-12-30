@@ -120,7 +120,7 @@ describe('tasks', () => {
     renderList();
     await userEvent.click(await screen.findByRole('button', { name: 'Editar «Uno»' }));
     const form = screen.getByRole('form', { name: 'Detalle de la tarea' });
-    const title = within(form).getByLabelText('Título');
+    const title = screen.getByRole('textbox', { name: 'Título' });
     await userEvent.clear(title);
     await userEvent.type(title, 'Uno bis');
     await userEvent.type(within(form).getByLabelText('Notas'), 'con notas');

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { api } from '../../api/client';
 import { AssignSection } from './AssignSection';
+import { GrowingField } from './GrowingField';
 import { ReminderSection } from './ReminderSection';
 import { ScheduleSection } from './ScheduleSection';
 import { byPosition, mergeById } from './order';
@@ -34,9 +35,14 @@ export interface TaskDetailProps {
   onClose: () => void;
 }
 
-/** Edit panel: title and notes, saved with the Save button. */
+/**
+ * Edit panel: notes and the rest of the task. The title is edited in the modal header, which belongs to
+ * this form through `formId`; the Save button saves both.
+ */
 export function TaskDetail({
   task,
+  title,
+  formId,
   onReminder,
   onSubtaskCounts,
   onTaskChange,
@@ -47,16 +53,15 @@ export function TaskDetail({
   onSave,
   onDelete,
   onClose,
-}: TaskDetailProps) {
-  const [title, setTitle] = useState(task.title);
+}: TaskDetailProps & { title: string; formId: string }) {
   const [notes, setNotes] = useState(task.notes ?? '');
   const { t } = useTranslation();
   return (
     <div className="task-detail">
       <TaskDetailForm
+        id={formId}
         title={title}
         notes={notes}
-        setTitle={setTitle}
         setNotes={setNotes}
         onSave={onSave}
         onDelete={onDelete}
@@ -250,9 +255,9 @@ function TagsSection({
 }
 
 interface TaskDetailFormProps {
+  id: string;
   title: string;
   notes: string;
-  setTitle: (v: string) => void;
   setNotes: (v: string) => void;
   onSave: (title: string, notes: string) => void;
   onDelete: () => void;
@@ -260,9 +265,9 @@ interface TaskDetailFormProps {
 }
 
 function TaskDetailForm({
+  id,
   title,
   notes,
-  setTitle,
   setNotes,
   onSave,
   onDelete,
@@ -271,6 +276,7 @@ function TaskDetailForm({
   const { t } = useTranslation();
   return (
     <form
+      id={id}
       className="detail-form"
       aria-label={t('tasks.detailTitle')}
       onSubmit={(e) => {
@@ -278,14 +284,6 @@ function TaskDetailForm({
         if (title.trim()) onSave(title.trim(), notes);
       }}
     >
-      <label>
-        {t('tasks.title')}
-        <input
-          value={title}
-          maxLength={TASK_TITLE_MAX}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </label>
       <label>
         {t('tasks.notes')}
         <textarea
@@ -397,12 +395,12 @@ function Subtasks({
         ))}
       </ul>
       <form onSubmit={(e) => void add(e)}>
-        <input
+        <GrowingField
           aria-label={t('tasks.subtaskAdd')}
           placeholder={t('tasks.subtaskAdd')}
           value={title}
           maxLength={TASK_TITLE_MAX}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={setTitle}
         />
       </form>
       {message && <p role="alert">{message}</p>}

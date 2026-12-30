@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { api } from '../../api/client';
+import { GrowingField } from './GrowingField';
 import { byPosition, mergeById } from './order';
 import { ScheduleChips } from './ScheduleSection';
 import { TagChip } from './TaskDetail';
@@ -517,12 +518,12 @@ export function TasksPanel({
     <div className="tasks-panel">
       <h2>{listName}</h2>
       <form className="add-task" onSubmit={(e) => void add(e)}>
-        <input
+        <GrowingField
           aria-label={t('tasks.addLabel')}
           placeholder={t('tasks.addLabel')}
           value={title}
           maxLength={TASK_TITLE_MAX}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={setTitle}
         />
       </form>
       <div className="tasks-toolbar">
